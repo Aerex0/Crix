@@ -1,0 +1,135 @@
+"""Configuration for Crix.
+
+Sources, later ones win:
+  1. built-in defaults (each subsystem passes its own default to ``cfg.get``)
+  2. ``~/.config/crix/config.toml``  (or $CRIX_CONFIG)
+  3. ``.env`` in the working dir and ``~/.config/crix/.env`` (API keys live here)
+  4. environment variables ``CRIX__SECTION__KEY=value`` (double underscore = dot)
+
+Subsystems own their keys. Read them with a dotted path and a default:
+
+    from crix.config import get_config
+    engine = get_config().get("voice.stt.engine", "faster-whisper")
+
+Every key a module reads must be documented in ``config.example.toml``.
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover
+    load_dotenv = None  # type: ignore
+
+
+def _xdg(var: str, fallback: str) -> Path:
+    return Path(os.environ.get(var) or Path.home() / fallback)
+
+
+CONFIG_DIR = _xdg("XDG_CONFIG_HOME", ".config") / "crix"
+DATA_DIR = _xdg("XDG_DATA_HOME", ".local/share") / "crix"
+CACHE_DIR = _xdg("XDG_CACHE_HOME", ".cache") / "crix"
+STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state") / "crix"
+
+
+def _coerce(value: str) -> Any:
+    low = value.strip().lower()
+    if low in {"true", "yes", "on"}:
+        return True
+    if low in {"false", "no", "off"}:
+        return False
+    for cast in (int, float):
+        try:
+            return cast(value)
+        except ValueError:
+            pass
+    return value
+
+
+def _set_dotted(data: dict, dotted: str, value: Any) -> None:
+    parts = dotted.split(".")
+    node = data
+    for part in parts[:-1]:
+        node = node.setdefault(part, {})
+    node[parts[-1]] = value
+
+
+@dataclass
+class Config:
+    data: dict[str, Any] = field(default_factory=dict)
+    path: Path | None = None
+
+    def get(self, dotted: str, default: Any = None) -> Any:
+        node: Any = self.data
+        for part in dotted.split("."):
+            if not isinstance(node, dict) or part not in node:
+                return default
+            node = node[part]
+        return node
+
+    def section(self, dotted: str) -> dict[str, Any]:
+        value = self.get(dotted, {})
+        return value if isinstance(value, dict) else {}
+
+    def set(self, dotted: str, value: Any) -> None:
+        """Set a value in memory (e.g. from CLI flags). Not persisted."""
+        _set_dotted(self.data, dotted, value)
+
+    # Well-known paths -------------------------------------------------
+    @property
+    def config_dir(self) -> Path:
+        return CONFIG_DIR
+
+    @property
+    def data_dir(self) -> Path:
+        p = Path(self.get("paths.data_dir", DATA_DIR)).expanduser()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    @property
+    def cache_dir(self) -> Path:
+        p = Path(self.get("paths.cache_dir", CACHE_DIR)).expanduser()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    @property
+    def state_dir(self) -> Path:
+        p = Path(self.get("paths.state_dir", STATE_DIR)).expanduser()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+
+def load_config(path: str | Path | None = None) -> Config:
+    if load_dotenv is not None:
+        load_dotenv(CONFIG_DIR / ".env", override=False)
+        load_dotenv(Path.cwd() / ".env", override=False)
+
+    cfg_path = Path(path or os.environ.get("CRIX_CONFIG") or CONFIG_DIR / "config.toml").expanduser()
+    data: dict[str, Any] = {}
+    if cfg_path.exists():
+        with cfg_path.open("rb") as fh:
+            data = tomllib.load(fh)
+
+    for key, value in os.environ.items():
+        if key.startswith("CRIX__"):
+            dotted = key[len("CRIX__"):].lower().replace("__", ".")
+            _set_dotted(data, dotted, _coerce(value))
+
+    return Config(data=data, path=cfg_path if cfg_path.exists() else None)
+
+
+@lru_cache(maxsize=1)
+def get_config() -> Config:
+    return load_config()
+
+
+def reset_config() -> None:
+    """For tests: drop the cached config."""
+    get_config.cache_clear()
