@@ -1,0 +1,43 @@
+"""Shared fixtures for perception tests: a fake AT-SPI helper and a fake input backend."""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from crix.perception import atspi
+
+from perception_fixtures import SNAPSHOT, WINDOW, FakeClient, FakeInput  # noqa: E402,F401
+
+
+
+@pytest.fixture
+def fake_atspi(monkeypatch):
+    client = FakeClient()
+    atspi.set_client(client)
+    monkeypatch.setattr(atspi, "active_window", lambda: WINDOW)
+    monkeypatch.setattr(atspi, "list_windows", lambda: [WINDOW])
+    monkeypatch.setattr(atspi, "enabled", lambda: True)
+    yield client
+    atspi.set_client(None)
+
+
+@pytest.fixture
+def fake_input(monkeypatch):
+    inp = FakeInput()
+    monkeypatch.setattr(atspi, "_input", lambda: inp)
+    try:
+        import crix.tools.screen as ts
+
+        monkeypatch.setattr(ts, "_input", lambda: inp)
+    except Exception:  # noqa: BLE001
+        pass
+    return inp
+
+
+@pytest.fixture
+def no_ocr(monkeypatch):
+    from crix.perception import screen
+
+    monkeypatch.setattr(screen, "ocr_available", lambda: (False, "tesseract is not installed"))

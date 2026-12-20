@@ -1,0 +1,62 @@
+# Maintainer: aerex
+pkgname=crix-git
+_pkgname=crix
+pkgver=0.2.0.r0.g0000000
+pkgrel=1
+pkgdesc="Voice-controlled AI operator for the Linux desktop (Wayland/X11, offline-capable)"
+arch=('any')
+url="https://github.com/aerex/Crix"
+license=('MIT')
+depends=(
+  'python' 'python-openai' 'python-httpx' 'python-dotenv' 'python-yaml' 'python-rich'
+  'python-psutil' 'python-rapidfuzz' 'python-numpy' 'python-pillow' 'python-aiohttp'
+  'python-mcp' 'python-ddgs' 'python-gobject' 'gtk3' 'gtk-layer-shell' 'at-spi2-core'
+  'wl-clipboard' 'grim' 'slurp' 'playerctl' 'libnotify'
+  # python-mcp and python-ddgs come from the AUR
+)
+makedepends=('git' 'python-build' 'python-installer' 'python-hatchling')
+optdepends=(
+  'ydotool: keyboard and mouse control on Wayland'
+  'wtype: fast Unicode typing on wlroots compositors'
+  'xdotool: keyboard and mouse control on X11'
+  'brightnessctl: screen brightness'
+  'networkmanager: wifi control'
+  'wireplumber: volume control'
+  'espeak-ng: instant offline voice'
+  'portaudio: microphone (with python-sounddevice)'
+  'python-sounddevice: microphone input'
+  'python-onnxruntime: wake word, VAD and Kokoro TTS'
+  'python-faster-whisper: offline speech-to-text (AUR)'
+  'ffmpeg: voice from the phone remote'
+  'qrencode: QR code for the phone remote'
+  'tesseract: OCR fallback'
+  'ollama: fully offline LLM'
+)
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+source=("$_pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$_pkgname"
+  local ver
+  ver="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
+  printf '%s.r%s.g%s' "$ver" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$_pkgname"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$_pkgname"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm755 install.sh "$pkgdir/usr/share/$_pkgname/install.sh"
+  # systemd --user unit runs the system-wide binary
+  sed 's|%h/.local/bin/crix|/usr/bin/crix|' packaging/crix.service | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/crix.service"
+  install -Dm644 packaging/crix.desktop "$pkgdir/usr/share/applications/crix.desktop"
+  install -Dm644 packaging/crix-overlay.desktop "$pkgdir/usr/share/$_pkgname/crix-overlay.desktop"
+}

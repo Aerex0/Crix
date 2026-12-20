@@ -1,21 +1,85 @@
 [project]
 name = "crix"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "Voice-controlled AI operator for the Linux desktop. Talk to your computer; it does the work."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
+keywords = ["voice-assistant", "linux", "wayland", "hyprland", "gnome", "kde", "ai-agent", "accessibility", "mcp"]
 dependencies = [
+    "openai>=1.60",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "rich>=13.7",
+    "psutil>=6.0",
+    "rapidfuzz>=3.9",
+    "numpy>=1.26",
+    "pillow>=11.0",
+    "aiohttp>=3.10",
+    "mcp>=1.6",
+    "ddgs>=9.0",
+]
+
+[project.optional-dependencies]
+voice = [
+    "sounddevice>=0.5",
+    "onnxruntime>=1.20; sys_platform != 'linux' or platform_machine != 'x86_64'",
+    # On x86-64 Linux use the GPU build; it falls back to CPU when there is no NVIDIA GPU.
+    "onnxruntime-gpu>=1.20; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "faster-whisper>=1.1",
+    "kokoro-onnx>=0.4",
+    "soundfile>=0.12",
+]
+# NVIDIA GPU acceleration for speech (Whisper via cuBLAS, Kokoro via CUDA/cuDNN).
+# Everything installs into the venv (~2 GB); system CUDA is not touched.
+gpu = [
+    "nvidia-cublas-cu12>=12.4; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "onnxruntime-gpu[cuda,cudnn]>=1.20; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+wakeword = [
+    "livekit-wakeword",  # local ONNX wake-word engine only; no LiveKit server involved
+]
+browser = [
     "browser-use==0.12.6",
-    "livekit-agents[silero,turn-detector]~=1.4",
-    "livekit-plugins-noise-cancellation~=0.2",
-    "livekit-wakeword",
-    "pillow>=12.1.1",
-    "pyaudio>=0.2.14",
+]
+ocr = [
     "pytesseract>=0.3.13",
-    "python-dotenv>=1.2.1",
-    "python-xlib>=0.33",
-    "tavily-python>=0.7.22",
+]
+search = [
+    "tavily-python>=0.7",
+]
+all = [
+    "crix[voice,wakeword,browser,ocr,search]",
+]
+
+[project.scripts]
+crix = "crix.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crix"]
+
+[tool.uv]
+# faster-whisper and kokoro-onnx depend on the CPU "onnxruntime". It shares a module
+# name with "onnxruntime-gpu", so drop it where the GPU build is used.
+override-dependencies = [
+    "onnxruntime>=1.20; sys_platform != 'linux' or platform_machine != 'x86_64'",
 ]
 
 [tool.uv.sources]
 livekit-wakeword = { git = "https://github.com/livekit/livekit-wakeword.git" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

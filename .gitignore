@@ -15,9 +15,18 @@ crix.log
 ydotool.txt
 
 # Local assistant memory
-MEMORY.md
-memory/
+/MEMORY.md
+/memory/
 
 # Wake word data (generated)
-data/
+/data/
 models/*.onnx
+
+# Local planning / notes (kept on disk, not published)
+PROJECT.md
+ROADMAP.md
+docs/ARCHITECTURE.md
+crix-capabilities.md
+
+# Test / tool caches
+.pytest_cache/
