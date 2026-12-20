@@ -162,7 +162,11 @@ class LiveKitWake:
 
 # -------------------------------------------------------------- transcript
 _FILLERS = {"hey", "hi", "hello", "ok", "okay", "yo", "oh", "a", "um", "uh", "so", "and"}
-_ALIASES = {"incanta", "cricks", "krix", "kricks", "crick", "cryx", "crics", "incantax", "cryx", "creeks", "kriks", "cricks"}
+_ALIASES = {"incanta", "encanta", "incanto", "encanto", "incanter", "incantor", "inkanta",
+            "incantra", "incantar", "incantah", "encantah", "incantia"}
+
+
+_SPLIT_PREFIXES = {"in", "en", "an", "inn", "ink", "un"}
 
 
 def _phonetic(word: str) -> str:
@@ -181,14 +185,21 @@ def match_wake(text: str, phrases: list[str] | None = None, *, min_ratio: float 
     names = [p.lower().split()[-1] for p in (phrases or ["incanta"]) if p.strip()]
     targets = {_phonetic(n) for n in names} | ({_phonetic(a) for a in _ALIASES} if "incanta" in names else set())
     words = text.split()
+
+    def hit(ph: str) -> bool:
+        return ph in targets or any(len(ph) >= 3 and fuzz.ratio(ph, t) >= min_ratio for t in targets)
+
     for i, raw in enumerate(words[:4]):
         tok = re.sub(r"[^\w']", "", raw.lower())
         if not tok:
             continue
-        ph = _phonetic(tok)
-        if ph in targets or any(len(ph) >= 3 and fuzz.ratio(ph, t) >= min_ratio for t in targets):
-            remainder = " ".join(words[i + 1:]).lstrip(" ,.!?;:-").strip()
-            return True, remainder
+        if hit(_phonetic(tok)):
+            return True, " ".join(words[i + 1:]).lstrip(" ,.!?;:-").strip()
+        # Whisper often splits the name: "in canta", "en canta".
+        if tok in _SPLIT_PREFIXES and i + 1 < len(words):
+            nxt = re.sub(r"[^\w']", "", words[i + 1].lower())
+            if nxt and hit(_phonetic(tok + nxt)):
+                return True, " ".join(words[i + 2:]).lstrip(" ,.!?;:-").strip()
         if tok not in _FILLERS:
             return False, ""
     return False, ""

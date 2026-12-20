@@ -10,9 +10,11 @@ from incanta.voice.wakeword import TranscriptWake, match_wake
 
 @pytest.mark.parametrize("text,ok,rest", [
     ("Hey Incanta, open Firefox.", True, "open Firefox."),
-    ("Hey Cricks.", True, ""),
+    ("Hey in canta, open files.", True, "open files."),
     ("Okay incanta what time is it", True, "what time is it"),
-    ("Krix!", True, ""),
+    ("Encanta!", True, ""),
+    ("I live in Canada now", False, ""),
+    ("I can't do it", False, ""),
     ("Chris is here", False, ""),
     ("I told incanta about it", False, ""),
     ("hello world", False, ""),
