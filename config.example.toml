@@ -71,6 +71,11 @@ router = true            # deterministic fast path for volume/media/workspace/ti
 progress_after = 12.0    # say "Still working on it." once if silent this many seconds
 persona = ""             # extra instructions appended to the system prompt
 
+[agent.screen]           # screen mode: the model writes one command per line, run as each line arrives
+mode = "auto"            # auto (UI tasks, or when the model asks via use_screen) | always | never
+max_steps = 15           # look -> lines -> settle rounds per request
+history = 3              # earlier steps (lines + results) resent each step; only the newest frame is sent
+
 # ============================================================
 # ==== voice ====
 # ============================================================
