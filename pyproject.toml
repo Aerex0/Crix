@@ -1,5 +1,5 @@
 [project]
-name = "crix"
+name = "incanta"
 version = "0.2.0"
 description = "Voice-controlled AI operator for the Linux desktop. Talk to your computer; it does the work."
 readme = "README.md"
@@ -50,11 +50,11 @@ search = [
     "tavily-python>=0.7",
 ]
 all = [
-    "crix[voice,wakeword,browser,ocr,search]",
+    "incanta[voice,wakeword,browser,ocr,search]",
 ]
 
 [project.scripts]
-crix = "crix.cli:main"
+incanta = "incanta.cli:main"
 
 [dependency-groups]
 dev = [
@@ -67,7 +67,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/crix"]
+packages = ["src/incanta"]
 
 [tool.uv]
 # faster-whisper and kokoro-onnx depend on the CPU "onnxruntime". It shares a module
