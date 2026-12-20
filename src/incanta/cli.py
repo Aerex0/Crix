@@ -35,6 +35,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "doctor": ("incanta.doctor", "check the setup and suggest fixes"),
     "bench": ("incanta.bench", "run the IncantaBench task suite"),
     "capture": ("incanta.perception.capture.cli", "screen frames: probe, grant once, measure"),
+    "replay": ("incanta.core.clock", "latency timeline of a recorded session"),
     "undo": ("incanta.safety.undo", "revert recent actions"),
     "skills": ("incanta.skills.cli", "manage skills"),
     "macros": ("incanta.skills.cli", "record and replay macros"),
