@@ -17,6 +17,10 @@ Requests (server mode)::
     {"id": 3, "cmd": "snapshot", "pid": 123, "app": "gedit", "max_depth": 40,
      "only_interactive": true, "max_elements": 1500, "title": "window title hint"}
     {"id": 4, "cmd": "act", "eid": "123/0.2.1", "action": "click", "text": null}
+    {"id": 5, "cmd": "elements", "pid": 123, "title": "..", "max_elements": 400, "watch": true}
+    {"id": 6, "cmd": "el_act", "key": "123:/org/a11y/atspi/accessible/42", "action": "press",
+     "role": "push button", "name": "Send", "rect": [10, 20, 80, 30], "text": null}
+    {"id": 7, "cmd": "wait_change", "since": 12345.6, "pid": 123, "timeout_ms": 1500}
 
 Responses: ``{"id": .., "ok": true, ...}`` or ``{"id": .., "ok": false, "error": ".."}``.
 
@@ -38,9 +42,10 @@ try:
     import gi
 
     gi.require_version("Atspi", "2.0")
-    from gi.repository import Atspi  # type: ignore
+    from gi.repository import Atspi, GLib  # type: ignore
 except Exception as _e:  # pragma: no cover - depends on system
     Atspi = None
+    GLib = None
     _IMPORT_ERROR = f"{type(_e).__name__}: {_e}"
 else:
     _IMPORT_ERROR = ""
@@ -338,6 +343,11 @@ def act(eid: str, action: str, text: str | None = None) -> dict:
     obj = _resolve(eid)
     if obj is None:
         return {"ok": False, "error": "element not found (UI changed?)"}
+    return act_obj(obj, action, text)
+
+
+def act_obj(obj, action: str, text: str | None = None) -> dict:
+    """Run one action on a live accessible: focus | set_text | select | click | toggle | expand."""
     try:
         if action == "focus":
             if obj.get_component_iface() is not None and Atspi.Component.grab_focus(obj):
@@ -379,6 +389,347 @@ def act(eid: str, action: str, text: str | None = None) -> dict:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
 
+# ---------------------------------------------------------------------------
+# Element table (fast path for incanta.perception.elements)
+# ---------------------------------------------------------------------------
+#
+# ``elements`` answers "what can I act on in the focused window" in one round
+# trip. Where the toolkit implements the Collection interface (GTK3 and other
+# ATK apps, Firefox) a single GetMatches call returns every showing actionable
+# node, so only those nodes cost a property read; elsewhere a pruned walk does
+# the same job. Each element carries a stable key (pid + D-Bus object path):
+# toolkits keep that path for the object's lifetime, so the same button keeps
+# the same key between snapshots, and ``el_act`` can find it again cheaply.
+
+EL_ROLES = (
+    "push button", "toggle button", "check box", "radio button", "menu item",
+    "check menu item", "radio menu item", "combo box", "entry", "text", "spin button",
+    "slider", "link", "page tab", "list item", "tree item", "table cell", "switch",
+    "button", "tool button", "split button", "menu", "search box", "editbar",
+)
+EL_STATES = (
+    "focused", "checked", "selected", "pressed", "expanded", "editable", "enabled",
+    "sensitive", "multi_line", "read_only", "indeterminate", "modal",
+)
+LAYER_ROLES = {"window", "menu", "popup menu", "dialog", "alert", "file chooser"}
+_INT_MIN = -(2 ** 31)
+
+_el_handles: dict[str, object] = {}
+
+
+def _el_states(obj) -> list[str]:
+    try:
+        return [n for n in (st.value_nick.replace("-", "_") for st in obj.get_state_set().get_states())
+                if n in EL_STATES or n in ("showing", "visible", "defunct")]
+    except Exception:
+        return ["defunct"]
+
+
+def _key(obj, pid: int) -> str | None:
+    path = getattr(obj, "path", None)
+    return f"{pid}:{path}" if path else None
+
+
+def _visible_in(b, clip) -> bool:
+    """True when the rect is real and at least partly inside the clip rect."""
+    if not b or b[2] <= 0 or b[3] <= 0 or b[0] <= _INT_MIN or b[1] <= _INT_MIN:
+        return False
+    if not clip or clip[2] <= 0 or clip[3] <= 0:
+        return True
+    return not (b[0] >= clip[0] + clip[2] or b[1] >= clip[1] + clip[3]
+                or b[0] + b[2] <= clip[0] or b[1] + b[3] <= clip[1])
+
+
+def _el_record(obj, pid: int, role: str, clip, layer: str) -> dict | None:
+    """Read one candidate node; None when it is hidden, off-screen or secret."""
+    if role == "password text":
+        return None
+    states = _el_states(obj)
+    if "showing" not in states or "defunct" in states:
+        return None
+    if role == "text" and "editable" not in states:
+        return None  # static text runs: not actionable, and very numerous
+    b = _extents(obj, Atspi.CoordType.SCREEN)
+    if not _visible_in(b, clip):
+        return None
+    key = _key(obj, pid)
+    if key is None:
+        return None
+    name = (_safe(obj.get_name) or "").strip()
+    if not name:
+        name = (_safe(obj.get_description) or "").strip()
+    value = None
+    if "editable" in states or role in ("combo box", "spin button", "slider", "entry"):
+        value = _text_value(obj, role)
+    _el_handles[key] = obj
+    rec = {"k": key, "r": role, "n": name[:160], "s": [s for s in states if s in EL_STATES], "b": b}
+    if value is not None:
+        rec["v"] = value[:160]
+    if layer:
+        rec["l"] = layer
+    return rec
+
+
+def _role_enum(names):
+    out = []
+    for n in names:
+        attr = n.upper().replace(" ", "_")
+        r = getattr(Atspi.Role, attr, None)
+        if r is not None:
+            out.append(r)
+    return out
+
+
+def _collect_matches(frame, limit: int):
+    """All showing nodes with an actionable role, via one Collection call. None if unsupported."""
+    try:
+        if frame.get_collection_iface() is None:
+            return None
+        ss = Atspi.StateSet.new([Atspi.StateType.SHOWING])
+        rule = Atspi.MatchRule.new(ss, Atspi.CollectionMatchType.ALL, None, Atspi.CollectionMatchType.NONE,
+                                   _role_enum(EL_ROLES), Atspi.CollectionMatchType.ANY, None,
+                                   Atspi.CollectionMatchType.NONE, False)
+        return list(Atspi.Collection.get_matches(frame, rule, Atspi.CollectionSortOrder.CANONICAL, limit, True))
+    except Exception:
+        return None
+
+
+def _walk_matches(frame, limit: int, max_depth: int, budget_s: float):
+    """Pruned depth-first walk for toolkits without Collection (GTK4, Qt, Chromium)."""
+    wanted = set(EL_ROLES)
+    out: list = []
+    deadline = time.monotonic() + budget_s
+    truncated = False
+
+    def walk(obj, depth):
+        nonlocal truncated
+        if len(out) >= limit or time.monotonic() > deadline:
+            truncated = True
+            return
+        role = _safe(obj.get_role_name) or ""
+        if role == "password text":
+            return  # never descend into secrets
+        if depth > 0:
+            st = _el_states(obj)
+            if "showing" not in st:
+                return
+        if role in wanted and depth > 0:
+            out.append(obj)
+        if depth >= max_depth:
+            return
+        n = _safe(obj.get_child_count) or 0
+        for i in range(min(n, 300)):
+            ch = _safe(lambda: obj.get_child_at_index(i))
+            if ch is not None:
+                walk(ch, depth + 1)
+
+    walk(frame, 0)
+    return out, truncated
+
+
+def _layer_frames(app, main_idx: int):
+    """Other showing top-levels of the app that sit on top: open menus, popovers, dialogs."""
+    out = []
+    for j in range(min(_safe(app.get_child_count) or 0, 20)):
+        if j == main_idx:
+            continue
+        w = _safe(lambda: app.get_child_at_index(j))
+        if w is None:
+            continue
+        role = _safe(w.get_role_name) or ""
+        if role in LAYER_ROLES and "showing" in _el_states(w):
+            out.append((j, w, role))
+    return out[:4]
+
+
+def elements(pid=None, app=None, title=None, max_elements=1000, max_depth=60, budget_ms=400, method="auto") -> dict:
+    """Actionable, visible elements of the app's focused window, open menus/dialogs first."""
+    t0 = time.monotonic()
+    a = _find_app(pid, app)
+    if a is None:
+        return {"ok": False, "error": "application not on the accessibility bus"}
+    apid = _safe(a.get_process_id) or 0
+    frames = _pick_frames(a, title, False)
+    if not frames:
+        return {"ok": False, "error": "application has no windows"}
+    main_idx, main = frames[0]
+    if len(_el_handles) > 5000:
+        _el_handles.clear()
+    out: list[dict] = []
+    used = "collection"
+    truncated = False
+    seen: set[str] = set()
+    targets = [(j, w, role) for j, w, role in _layer_frames(a, main_idx)] + [(main_idx, main, "")]
+    for j, frame, layer in targets:
+        clip = _extents(frame, Atspi.CoordType.SCREEN)
+        nodes = _collect_matches(frame, max_elements) if method != "walk" else None
+        # Some toolkits advertise Collection but answer with nothing: walk instead.
+        if nodes is None or (not nodes and (_safe(frame.get_child_count) or 0) > 0):
+            used = "walk"
+            left = max(0.05, budget_ms / 1000 - (time.monotonic() - t0))
+            nodes, cut = _walk_matches(frame, max_elements, max_depth, left)
+            truncated = truncated or cut
+        elif len(nodes) >= max_elements:
+            truncated = True
+        for obj in nodes:
+            role = _safe(obj.get_role_name) or ""
+            rec = _el_record(obj, apid, role, clip, layer)
+            if rec is not None and rec["k"] not in seen:
+                seen.add(rec["k"])
+                out.append(rec)
+    return {
+        "ok": True,
+        "app": _safe(a.get_name) or "",
+        "pid": apid,
+        "toolkit": _safe(a.get_toolkit_name) or "",
+        "frame": {"index": main_idx, "key": _key(main, apid) or "", "name": _safe(main.get_name) or "",
+                  "screen": _extents(main, Atspi.CoordType.SCREEN)},
+        "elements": out,
+        "method": used,
+        "truncated": truncated,
+        "ms": round((time.monotonic() - t0) * 1000, 1),
+    }
+
+
+def _same_rect(a, b, tol: int = 4) -> bool:
+    return bool(a) and bool(b) and all(abs(int(x) - int(y)) <= tol for x, y in zip(a, b))
+
+
+def el_act(key: str, action: str, role: str = "", name: str = "", rect=None, text=None) -> dict:
+    """Act on a keyed element after re-reading it; refuse when it is not what the table showed."""
+    obj = _el_handles.get(key)
+    if obj is None:
+        return {"ok": False, "error": "stale_target", "detail": "element is gone (window changed)"}
+    states = _el_states(obj)
+    cur_role = _safe(obj.get_role_name) or ""
+    if "defunct" in states or "showing" not in states:
+        return {"ok": False, "error": "stale_target", "detail": "element is no longer shown"}
+    if cur_role == "password text":
+        return {"ok": False, "error": "refused", "detail": "password fields are off limits"}
+    cur_name = (_safe(obj.get_name) or "").strip() or (_safe(obj.get_description) or "").strip()
+    cur_rect = _extents(obj, Atspi.CoordType.SCREEN)
+    if cur_role != role:
+        return {"ok": False, "error": "stale_target", "detail": f"role is now {cur_role!r}"}
+    if cur_name[:160] != (name or ""):
+        return {"ok": False, "error": "stale_target", "detail": f"name is now {cur_name[:60]!r}"}
+    if rect is not None and not _same_rect(cur_rect, rect):
+        return {"ok": False, "error": "stale_target", "detail": f"moved to {cur_rect}"}
+    if "enabled" not in states and "sensitive" not in states and action != "focus":
+        return {"ok": False, "error": "disabled", "detail": "element is disabled"}
+    try:
+        if action == "press":
+            r = act_obj(obj, "click")
+        elif action == "focus":
+            r = act_obj(obj, "focus")
+        elif action in ("set", "type"):
+            r = _type_obj(obj, text or "", replace=(action == "set"))
+        else:
+            return {"ok": False, "error": "bad_action", "detail": action}
+    except Exception as e:
+        return {"ok": False, "error": "failed", "detail": f"{type(e).__name__}: {e}"}
+    if not r.get("ok"):
+        return {"ok": False, "error": "failed", "detail": r.get("error", "")}
+    return {"ok": True, "method": r.get("method", "")}
+
+
+def _type_obj(obj, text: str, replace: bool) -> dict:
+    """Insert at the caret (type) or replace the contents (set) through EditableText."""
+    ET = Atspi.EditableText
+    if obj.get_editable_text_iface() is None:
+        return {"ok": False, "error": "element is not editable text"}
+    if obj.get_component_iface() is not None:
+        _safe(lambda: Atspi.Component.grab_focus(obj))
+    if replace:
+        return act_obj(obj, "set_text", text)
+    pos = 0
+    if obj.get_text_iface() is not None:
+        pos = _safe(lambda: Atspi.Text.get_caret_offset(obj))
+        if pos is None or pos < 0:
+            pos = _safe(lambda: Atspi.Text.get_character_count(obj)) or 0
+    if ET.insert_text(obj, pos, text, len(text.encode())):
+        return {"ok": True, "method": "insert_text"}
+    return {"ok": False, "error": "toolkit refused to insert text"}
+
+
+# ---------------------------------------------------------------------------
+# Change events (settle signal)
+# ---------------------------------------------------------------------------
+#
+# ``watch`` subscribes once to the events that mean "the UI reacted" and keeps
+# a short timestamped log; ``wait_change`` answers from the log or parks until
+# the next matching event. Timestamps use CLOCK_MONOTONIC, which Python's
+# time.monotonic() shares across processes, so the caller's ``since`` compares
+# directly. This only works in the GLib-loop server below.
+
+WATCH_KINDS = (
+    "object:state-changed:focused", "object:state-changed:checked", "object:state-changed:selected",
+    "object:state-changed:expanded", "object:state-changed:showing", "object:state-changed:sensitive",
+    "object:property-change:accessible-name", "object:children-changed", "object:text-changed",
+    "object:property-change:accessible-value", "window:activate", "window:create", "window:destroy",
+)
+
+
+class _Watch:
+    def __init__(self) -> None:
+        from collections import deque
+
+        self.log = deque(maxlen=512)
+        self.listener = None
+        self.waiter = None  # (rid, since, pid, timeout_source)
+        self.reply = None   # callable(dict) set by the server
+
+    def start(self) -> bool:
+        if self.listener is not None:
+            return True
+        try:
+            self.listener = Atspi.EventListener.new(self._on_event)
+            for kind in WATCH_KINDS:
+                self.listener.register(kind)
+            return True
+        except Exception:
+            self.listener = None
+            return False
+
+    def _on_event(self, ev, *_a) -> None:
+        t = time.monotonic()
+        try:
+            src = ev.source
+            pid = _safe(src.get_process_id) if src is not None else None
+        except Exception:
+            pid = None
+        kind = getattr(ev, "type", "") or ""
+        self.log.append((t, pid, kind))
+        w = self.waiter
+        if w is not None and t > w[1] and (not w[2] or w[2] == pid):
+            self._finish(True, t, kind)
+
+    def find(self, since: float, pid):
+        for t, p, kind in self.log:
+            if t > since and (not pid or pid == p):
+                return t, kind
+        return None
+
+    def _finish(self, changed: bool, t=None, kind: str = "") -> None:
+        w, self.waiter = self.waiter, None
+        if w is None:
+            return
+        rid, since, _pid, src = w
+        if src is not None and changed:
+            _safe(lambda: GLib.source_remove(src))
+        if self.reply is not None:
+            self.reply({"id": rid, "ok": True, "changed": changed, "t": t, "kind": kind})
+
+
+_WATCH = None
+
+
+def _watch():
+    global _WATCH
+    if _WATCH is None:
+        _WATCH = _Watch()
+    return _WATCH
+
+
 def handle(req: dict) -> dict:
     cmd = req.get("cmd")
     if cmd == "ping":
@@ -399,28 +750,122 @@ def handle(req: dict) -> dict:
         )
     if cmd == "act":
         return act(str(req.get("eid", "")), str(req.get("action", "click")), req.get("text"))
+    if cmd == "elements":
+        resp = elements(
+            pid=req.get("pid"),
+            app=req.get("app"),
+            title=req.get("title"),
+            max_elements=int(req.get("max_elements", 1000)),
+            max_depth=int(req.get("max_depth", 60)),
+            budget_ms=int(req.get("budget_ms", 400)),
+            method=str(req.get("method", "auto")),
+        )
+        if req.get("watch") and _LOOP is not None:
+            resp["watching"] = _watch().start()
+        return resp
+    if cmd == "el_act":
+        return el_act(str(req.get("key", "")), str(req.get("action", "")), str(req.get("role", "")),
+                      str(req.get("name", "")), req.get("rect"), req.get("text"))
+    if cmd == "watch":
+        if _LOOP is None:
+            return {"ok": False, "error": "events need the GLib server"}
+        return {"ok": _watch().start()}
     return {"ok": False, "error": f"unknown cmd {cmd!r}"}
 
 
-def serve() -> None:
-    out = sys.stdout
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            req = json.loads(line)
-        except Exception as e:
-            out.write(json.dumps({"ok": False, "error": f"bad json: {e}"}) + "\n")
-            out.flush()
-            continue
-        try:
+def _wait_change(req: dict, reply) -> dict | None:
+    """Answer now if a matching event is logged, else park until one arrives or time runs out."""
+    if _LOOP is None or Atspi is None:
+        return {"ok": False, "error": "events need the GLib server"}
+    w = _watch()
+    if not w.start():
+        return {"ok": False, "error": "could not subscribe to accessibility events"}
+    since = float(req.get("since", 0.0))
+    pid = req.get("pid")
+    hit = w.find(since, pid)
+    if hit is not None:
+        return {"ok": True, "changed": True, "t": hit[0], "kind": hit[1]}
+    if w.waiter is not None:
+        w._finish(False)
+    timeout_ms = max(10, min(int(req.get("timeout_ms", 1000)), 10000))
+    rid = req.get("id")
+
+    def on_timeout():
+        if w.waiter is not None and w.waiter[0] == rid:
+            w._finish(False)
+        return False
+
+    w.reply = reply
+    w.waiter = (rid, since, pid, None)
+    src = GLib.timeout_add(timeout_ms, on_timeout)
+    w.waiter = (rid, since, pid, src)
+    return None
+
+
+_LOOP = None
+
+
+def _respond(out, resp: dict) -> None:
+    out.write(json.dumps(resp) + "\n")
+    out.flush()
+
+
+def _dispatch(line: str, out) -> None:
+    line = line.strip()
+    if not line:
+        return
+    try:
+        req = json.loads(line)
+    except Exception as e:
+        _respond(out, {"ok": False, "error": f"bad json: {e}"})
+        return
+    try:
+        if req.get("cmd") == "wait_change":
+            resp = _wait_change(req, lambda r: _respond(out, r))
+            if resp is None:
+                return  # answered later from the event loop
+        else:
             resp = handle(req)
-        except Exception as e:  # never die
-            resp = {"ok": False, "error": f"{type(e).__name__}: {e}"}
-        resp["id"] = req.get("id")
-        out.write(json.dumps(resp) + "\n")
-        out.flush()
+    except Exception as e:  # never die
+        resp = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    resp["id"] = req.get("id")
+    _respond(out, resp)
+
+
+def serve() -> None:
+    """JSON-lines server. With GLib it runs a main loop so accessibility events get delivered."""
+    global _LOOP
+    out = sys.stdout
+    if GLib is None or Atspi is None:
+        for line in sys.stdin:
+            _dispatch(line, out)
+        return
+    import os
+
+    fd = sys.stdin.fileno()
+    buf = bytearray()
+    _LOOP = GLib.MainLoop()
+
+    def on_input(_fd, cond):
+        if cond & (GLib.IOCondition.HUP | GLib.IOCondition.ERR):
+            chunk = b""
+        else:
+            chunk = os.read(fd, 1 << 16)
+        if not chunk:
+            if buf:
+                _dispatch(buf.decode("utf-8", "replace"), out)
+            _LOOP.quit()
+            return False
+        buf.extend(chunk)
+        while b"\n" in buf:
+            i = buf.index(b"\n")
+            line = bytes(buf[:i]).decode("utf-8", "replace")
+            del buf[:i + 1]
+            _dispatch(line, out)
+        return True
+
+    GLib.io_add_watch(fd, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR, on_input)
+    _LOOP.run()
 
 
 def main(argv: list[str]) -> int:
