@@ -27,6 +27,7 @@ Usage:
     llm = get_llm()                       # role "main"
     resp = await llm.chat(messages, tools=REGISTRY.openai_schemas())
     async for chunk in llm.stream(messages, tools=...): ...
+    async for text in llm.stream_text(messages, stats=stats): ...   # plain text deltas
 """
 
 from __future__ import annotations
@@ -359,12 +360,13 @@ class LLMClient:
         params.update(kw)
         return params
 
-    async def _create(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, kw: dict[str, Any]) -> Any:
+    async def _create(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, kw: dict[str, Any],
+                      skip: set[str] | None = None) -> Any:
         """Call chat.completions.create on each target until one works."""
         import openai
 
         errors: list[tuple[str, str]] = []
-        ordered = self._ordered(await self.targets())
+        ordered = [t for t in self._ordered(await self.targets()) if not skip or t.key not in skip]
         for i, t in enumerate(ordered):
             last = i == len(ordered) - 1
             for attempt in range(2):
@@ -417,6 +419,48 @@ class LLMClient:
         async for chunk in resp:
             yield chunk
 
+    async def stream_text(self, messages: list[dict[str, Any]], *, stats: "StreamStats | None" = None,
+                          **kw: Any) -> AsyncIterator[str]:
+        """Stream plain text deltas (no tools), for replies parsed as they arrive.
+
+        Falls back to the next model when a target fails before its first
+        token, including a stream that opens fine and then dies or stays
+        empty. Once text has been yielded the caller may already have acted on
+        it, so a later failure is raised instead of silently starting over.
+        ``stats`` records which model answered and the time to first token.
+        """
+        stats = stats if stats is not None else StreamStats()
+        stats.started = time.monotonic()
+        skip: set[str] = set()
+        while True:
+            resp = await self._create(messages, None, {**kw, "stream": True}, skip=skip)
+            target = self.current
+            stats.target = target.key if target else ""
+            got_text = False
+            try:
+                async for chunk in resp:
+                    text = _delta_text(chunk)
+                    if not text:
+                        continue
+                    if not got_text:
+                        got_text = True
+                        stats.first_token_at = time.monotonic()
+                    stats.chars += len(text)
+                    yield text
+            except Exception as e:  # noqa: BLE001 - fallback only before the first token
+                if got_text or target is None or isinstance(e, asyncio.CancelledError):
+                    raise
+                log.info("%s failed before its first token (%s); falling back", target.key, _short(e))
+                self._cooldown[target.key] = time.monotonic() + 30
+                skip.add(target.key)
+                stats.fallbacks += 1
+                continue
+            if got_text or target is None:
+                return
+            log.info("%s sent an empty reply; trying the next model", target.key)
+            skip.add(target.key)
+            stats.fallbacks += 1
+
     async def complete(self, prompt: str, system: str | None = None, **kw: Any) -> str:
         """Convenience: one prompt in, text out."""
         msgs: list[dict[str, Any]] = []
@@ -430,6 +474,33 @@ class LLMClient:
         """A sibling client pinned to another model on the same provider."""
         return LLMClient(replace(self.settings, model=model, fallbacks=[], auto_fallbacks=False,
                                  offline_fallback=False, cross_provider_fallback=False), self._models_fn)
+
+
+@dataclass
+class StreamStats:
+    """Timing of one streamed reply (monotonic seconds)."""
+
+    target: str = ""
+    started: float = 0.0
+    first_token_at: float | None = None
+    chars: int = 0
+    fallbacks: int = 0
+
+    @property
+    def ttft_ms(self) -> float | None:
+        """Time to first token, or None if no text arrived."""
+        if self.first_token_at is None:
+            return None
+        return round((self.first_token_at - self.started) * 1000, 1)
+
+
+def _delta_text(chunk: Any) -> str:
+    """The visible text of one stream chunk ("" for role, tool or usage chunks)."""
+    choices = getattr(chunk, "choices", None)
+    if not choices:
+        return ""
+    delta = getattr(choices[0], "delta", None)
+    return (getattr(delta, "content", None) or "") if delta is not None else ""
 
 
 def _model_problem(exc: Exception) -> bool:
