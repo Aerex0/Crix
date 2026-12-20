@@ -12,6 +12,7 @@ Config:
     temperature = 0.3
     fallbacks = []           # tried in order on 429/errors: "model-id" (same provider) or "provider:model-id"
     auto_fallbacks = true    # after a pinned model, try the provider's ranked list
+    cross_provider_fallback = true  # then the best model of every other provider you have a key for
     offline_fallback = true  # finally try local Ollama
     max_retry_wait = 4.0     # seconds we will sleep for a 429 Retry-After before moving on
     timeout = 25.0           # per request; a stuck model falls back sooner
@@ -107,6 +108,7 @@ class LLMSettings:
     fallbacks: list[str] = field(default_factory=list)
     offline_fallback: bool = True
     auto_fallbacks: bool = True
+    cross_provider_fallback: bool = True
     max_retry_wait: float = 4.0
     timeout: float = 25.0
 
@@ -144,6 +146,7 @@ def resolve_settings(role: str = "main", provider: str | None = None) -> LLMSett
         fallbacks=list(fallbacks),
         offline_fallback=bool(merged.get("offline_fallback", True)),
         auto_fallbacks=bool(merged.get("auto_fallbacks", True)),
+        cross_provider_fallback=bool(merged.get("cross_provider_fallback", True)),
         max_retry_wait=float(merged.get("max_retry_wait", 4.0)),
         timeout=float(merged.get("timeout", 25.0)),
     )
@@ -196,6 +199,12 @@ def build_targets(s: LLMSettings, models_fn: Any) -> list[Target]:
         out += _expand(prov, model, s, models_fn)
     if s.auto_fallbacks and s.model not in {AUTO, ""}:
         out += _expand(s.provider, AUTO, s, models_fn)   # same provider's ranked list
+    if s.cross_provider_fallback:
+        # Other providers the user has a key for: their best model each, in AUTO_ORDER.
+        for prov in AUTO_ORDER:
+            env = PROVIDERS[prov].key_env
+            if prov != s.provider and env and os.environ.get(env):
+                out += _expand(prov, AUTO, s, models_fn)[:2]
     if s.offline_fallback and s.provider != "ollama":
         out += _expand("ollama", AUTO, s, models_fn)[:1]
     seen: set[str] = set()
@@ -211,6 +220,38 @@ def _default_models_fn(provider: str, role: str) -> list[str]:
     from crix.brain.models import candidates
 
     return candidates(provider, role)
+
+
+def _blocks_path() -> Any:
+    from crix.config import get_config
+
+    return get_config().cache_dir / "llm_blocked.json"
+
+
+def _load_blocks() -> dict[str, float]:
+    """Quota refusals survive restarts (e.g. one-shot `crix do`). Stored as wall-clock expiry."""
+    import json
+
+    try:
+        raw = json.loads(_blocks_path().read_text())
+    except Exception:  # noqa: BLE001
+        return {}
+    now_wall, now_mono = time.time(), time.monotonic()
+    return {k: now_mono + (until - now_wall) for k, until in raw.items() if until > now_wall}
+
+
+def _save_block(key: str, seconds: float) -> None:
+    import json
+
+    try:
+        path = _blocks_path()
+        raw = json.loads(path.read_text()) if path.exists() else {}
+        now = time.time()
+        raw = {k: v for k, v in raw.items() if v > now}
+        raw[key] = now + seconds
+        path.write_text(json.dumps(raw))
+    except Exception:  # noqa: BLE001
+        log.debug("could not persist model block", exc_info=True)
 
 
 class AllModelsFailed(RuntimeError):
@@ -255,7 +296,7 @@ class LLMClient:
         self._models_fn = models_fn or _default_models_fn
         self._targets: list[Target] | None = None
         self._clients: dict[tuple[str, str], Any] = {}
-        self._cooldown: dict[str, float] = {}
+        self._cooldown: dict[str, float] = _load_blocks()
         self.current: Target | None = None
         # Kept for callers that want the raw SDK client of the primary endpoint.
         self.client = self._client_for(Target(settings.provider, settings.model, settings.base_url, settings.api_key))
@@ -339,6 +380,12 @@ class LLMClient:
                         log.info("%s rate-limited; retrying in %.1fs", t.key, delay)
                         await asyncio.sleep(delay)
                         continue
+                    if "FreeUsageLimit" in str(e) or "subscribe" in str(e).lower():
+                        # Quota/plan refusal, not a short burst: skip this model for hours.
+                        self._cooldown[t.key] = time.monotonic() + 6 * 3600
+                        _save_block(t.key, 6 * 3600)
+                        log.info("%s refused (free quota or plan); falling back", t.key)
+                        break
                     self._cooldown[t.key] = time.monotonic() + max(wait or 0, self.COOLDOWN_429)
                     log.info("%s rate-limited; falling back", t.key)
                 except (openai.APIConnectionError, openai.APITimeoutError) as e:
@@ -379,7 +426,8 @@ class LLMClient:
 
     def with_model(self, model: str) -> "LLMClient":
         """A sibling client pinned to another model on the same provider."""
-        return LLMClient(replace(self.settings, model=model, fallbacks=[], auto_fallbacks=False, offline_fallback=False), self._models_fn)
+        return LLMClient(replace(self.settings, model=model, fallbacks=[], auto_fallbacks=False,
+                                 offline_fallback=False, cross_provider_fallback=False), self._models_fn)
 
 
 def _model_problem(exc: Exception) -> bool:

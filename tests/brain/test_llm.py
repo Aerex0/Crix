@@ -9,7 +9,7 @@ from crix.brain.llm import AllModelsFailed, LLMClient, LLMSettings, Target, buil
 
 def settings(**kw):
     base = dict(provider="openrouter", model="auto", base_url="http://x", api_key="k", temperature=0.3, role="main",
-                fallbacks=[], offline_fallback=False, max_retry_wait=0.01)
+                fallbacks=[], offline_fallback=False, cross_provider_fallback=False, max_retry_wait=0.01)
     base.update(kw)
     return LLMSettings(**base)
 
@@ -83,3 +83,23 @@ def test_build_targets_orders_and_dedupes():
     s = settings(model="m1", fallbacks=["m2", "m1", "gemini:gemini-flash-latest"])
     keys = [t.key for t in build_targets(s, lambda p, r: ["m3"])]
     assert keys == ["openrouter:m1", "openrouter:m2", "gemini:gemini-flash-latest", "openrouter:m3"]
+
+
+def test_cross_provider_fallback_uses_other_keys(monkeypatch):
+    for env in ("OPENCODE_API_KEY", "OPENROUTER_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY",
+                "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY"):
+        monkeypatch.delenv(env, raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "g")
+    s = settings(provider="opencode", cross_provider_fallback=True)
+    keys = [t.key for t in build_targets(s, lambda p, r: [f"{p}-best", f"{p}-2nd", f"{p}-3rd"])]
+    assert keys == ["opencode:opencode-best", "opencode:opencode-2nd", "opencode:opencode-3rd",
+                    "gemini:gemini-best", "gemini:gemini-2nd"]
+
+
+def test_quota_refusal_is_remembered(tmp_path, monkeypatch):
+    from crix.brain import llm as L
+
+    monkeypatch.setattr(L, "_blocks_path", lambda: tmp_path / "blocked.json")
+    L._save_block("opencode:free-model", 3600)
+    blocks = L._load_blocks()
+    assert "opencode:free-model" in blocks
