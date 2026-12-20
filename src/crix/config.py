@@ -33,10 +33,27 @@ def _xdg(var: str, fallback: str) -> Path:
     return Path(os.environ.get(var) or Path.home() / fallback)
 
 
-CONFIG_DIR = _xdg("XDG_CONFIG_HOME", ".config") / "crix"
-DATA_DIR = _xdg("XDG_DATA_HOME", ".local/share") / "crix"
-CACHE_DIR = _xdg("XDG_CACHE_HOME", ".cache") / "crix"
-STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state") / "crix"
+def config_dir() -> Path:
+    return _xdg("XDG_CONFIG_HOME", ".config") / "crix"
+
+
+def _data_dir() -> Path:
+    return _xdg("XDG_DATA_HOME", ".local/share") / "crix"
+
+
+def _cache_dir() -> Path:
+    return _xdg("XDG_CACHE_HOME", ".cache") / "crix"
+
+
+def _state_dir() -> Path:
+    return _xdg("XDG_STATE_HOME", ".local/state") / "crix"
+
+
+# Import-time snapshots, kept for callers that only need a default path.
+CONFIG_DIR = config_dir()
+DATA_DIR = _data_dir()
+CACHE_DIR = _cache_dir()
+STATE_DIR = _state_dir()
 
 
 def _coerce(value: str) -> Any:
@@ -85,33 +102,33 @@ class Config:
     # Well-known paths -------------------------------------------------
     @property
     def config_dir(self) -> Path:
-        return CONFIG_DIR
+        return config_dir()
 
     @property
     def data_dir(self) -> Path:
-        p = Path(self.get("paths.data_dir", DATA_DIR)).expanduser()
+        p = Path(self.get("paths.data_dir", _data_dir())).expanduser()
         p.mkdir(parents=True, exist_ok=True)
         return p
 
     @property
     def cache_dir(self) -> Path:
-        p = Path(self.get("paths.cache_dir", CACHE_DIR)).expanduser()
+        p = Path(self.get("paths.cache_dir", _cache_dir())).expanduser()
         p.mkdir(parents=True, exist_ok=True)
         return p
 
     @property
     def state_dir(self) -> Path:
-        p = Path(self.get("paths.state_dir", STATE_DIR)).expanduser()
+        p = Path(self.get("paths.state_dir", _state_dir())).expanduser()
         p.mkdir(parents=True, exist_ok=True)
         return p
 
 
 def load_config(path: str | Path | None = None) -> Config:
-    if load_dotenv is not None:
-        load_dotenv(CONFIG_DIR / ".env", override=False)
+    if load_dotenv is not None and not os.environ.get("CRIX_NO_DOTENV"):
+        load_dotenv(config_dir() / ".env", override=False)
         load_dotenv(Path.cwd() / ".env", override=False)
 
-    cfg_path = Path(path or os.environ.get("CRIX_CONFIG") or CONFIG_DIR / "config.toml").expanduser()
+    cfg_path = Path(path or os.environ.get("CRIX_CONFIG") or config_dir() / "config.toml").expanduser()
     data: dict[str, Any] = {}
     if cfg_path.exists():
         with cfg_path.open("rb") as fh:
