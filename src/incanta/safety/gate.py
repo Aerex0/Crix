@@ -272,6 +272,9 @@ MULTILINE_ROLES = frozenset({"text", "document text", "document frame", "paragra
 NON_ACTION_ROLES = frozenset({"menu", "menu bar", "page tab", "page tab list", "tab", "tab list", "heading",
                               "label", "static", "panel", "frame", "window", "section", "separator", "filler",
                               "tool bar", "status bar", "scroll bar", "image", "icon"})
+PRESSABLE_ROLES = frozenset({"push button", "button", "toggle button", "link", "menu item", "check menu item",
+                             "radio menu item", "check box", "radio button", "list item", "table cell",
+                             "tree item", "combo box", "split button", "push button menu"})
 DIALOG_ROLES = frozenset({"dialog", "alert", "alert dialog", "file chooser", "color chooser", "font chooser"})
 _ADDRESS_BAR = re.compile(r"(?i)^(address and search bar|search or enter address|search with \w+ or enter address|"
                           r"urlbar-input|location|address)$")
@@ -666,8 +669,9 @@ def _check_type(step: UIStep, ctx: Any, target: Any, app: str) -> Verdict:
         if _app_in(app, CHAT_APPS) or return_may_send(target, app) or (target is None and step.label
                                                                         and _CHAT_LIKE.search(str(step.label))):
             return confirm(f"type a message with Enter {where} (it may send)", Risk.MEDIUM, "send")
-    if name and _CREDENTIAL.search(" ".join(r for r in words.readings(name))):
-        return confirm(f"type into the sensitive field \"{name[:40]}\"", Risk.HIGH, "credential")
+    for label in {name, str(step.label or "")}:
+        if label and any(_CREDENTIAL.search(r) for r in words.readings(label)):
+            return confirm(f"type into the sensitive field \"{label[:40]}\"", Risk.HIGH, "credential")
 
     # Fast path: one plain line into an ordinary named field, not in a dialog.
     if (target is not None and not has_break and _role(target) in SINGLE_LINE_ROLES | MULTILINE_ROLES
@@ -704,16 +708,46 @@ def _check_key(step: UIStep, ctx: Any, target: Any, app: str, table: Any = None)
     return _level(int(Risk.LOW), ctx, "press " + " ".join(_fmt(c) for c in step.keys))
 
 
+def press_chain(target: Any, table: Any) -> list[Any]:
+    """The element a click lands on plus its ancestors up to the first pressable one.
+
+    A pixel click usually hits the icon or label *inside* a button; the
+    button's name is what matters, so the floor reads the whole chain.
+    """
+    if target is None:
+        return []
+    chain = [target]
+    if _role(target) in PRESSABLE_ROLES or table is None:
+        return chain
+    els = list(_get(table, "elements", None) or [])
+    ancestors = [e for e in els if e is not target and _inside(e, target) and _role(e) not in DIALOG_ROLES]
+    ancestors.sort(key=lambda e: (-len(_get(e, "path") or ()), _area(e)))
+    for a in ancestors:
+        chain.append(a)
+        if _role(a) in PRESSABLE_ROLES:
+            break
+    return chain
+
+
 def _check_press(step: UIStep, ctx: Any, target: Any, app: str, table: Any) -> Verdict:
-    role = _role(target)
-    pressable = target is None or role not in NON_ACTION_ROLES
-    name = _name(target)
+    chain = press_chain(target, table)
+    pressable = target is None or any(_role(e) not in NON_ACTION_ROLES for e in chain)
     dialog = dialog_text(target, table)
-    for candidate, rule in ((name, "floor"), (str(step.label or ""), "floor.label")):
-        v = _floor(candidate, dialog if candidate is name else "", pressable=pressable, rule=rule)
+    names = [_name(e) for e in chain if _name(e).strip()]
+    button = next((e for e in chain if _role(e) in PRESSABLE_ROLES and _name(e).strip()), None)
+    primary = _name(button) if button is not None else (names[0] if names else "")
+    others = [n for n in names if n != primary]
+    if words.backs_out(primary):
+        others = []  # "Cancel" with a cancel icon inside: never the floor
+    # The dialog's text goes with the button itself; the model's words for the target are read too.
+    candidates = [(primary, dialog, "floor")] + [(n, "", "floor") for n in others]
+    candidates.append((str(step.label or ""), "", "floor.label"))
+    for candidate, dlg_text, rule in candidates:
+        v = _floor(candidate, dlg_text, pressable=pressable, rule=rule)
         if v:
             return v
-    if target is not None and is_text_input(target) and role in SINGLE_LINE_ROLES and name and step.kind == "press":
+    name = primary
+    if target is not None and is_text_input(target) and _role(target) in SINGLE_LINE_ROLES and name and step.kind == "press":
         return allow(f'focus "{name[:40]}"', Risk.LOW, "fast")
     what = f'press "{name[:40]}"' if name else ("click" if step.kind == "click" else "press")
     if step.kind == "click" and target is None:
@@ -773,7 +807,7 @@ def check(action: Any, ctx: Any = None, target: Any = None, *, table: Any = None
             target = tbl.get(step.el_id)
         elif step.kind == "click" and step.x is not None and step.y is not None and hasattr(tbl, "at"):
             target = tbl.at(step.x, step.y)
-    if target is None and step.kind in ("key", "type") and ctx is not None:
+    if target is None and step.kind in ("key", "type") and step.el_id is None and not step.label and ctx is not None:
         target = (getattr(ctx, "state", {}) or {}).get("focused_element")
     app = _app(target, ctx) or str(_get(tbl, "app", "") or "").lower()
 
