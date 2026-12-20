@@ -27,6 +27,7 @@ TOOL_MODULES = [
     "memory",        # long-term memory            (platform)
     "skills",        # skills, macros, routines    (platform)
     "reminders",     # timers, reminders, watchers (platform)
+    "appmaps",       # learned UI paths, per-app notes (platform)
     "incanta.integrations.mcp_client",  # tools proxied from configured MCP servers
     "incanta.core.modes",  # set_act_mode + "guide me" / "drive mode" fast path
 ]
