@@ -1,0 +1,87 @@
+"""Tiny in-process event bus.
+
+Everything user-visible flows through here so the overlay, web UI, phone remote
+and logs can follow along without the agent knowing about them.
+
+Event kinds (``kind`` string, payload is a dict):
+  state          {"state": "idle"|"listening"|"thinking"|"acting"|"speaking"|"error"}
+  wake           {"name": str, "confidence": float}
+  transcript     {"text": str, "final": bool}          what the user said
+  reply          {"text": str, "final": bool}          what Incanta says (streamed chunks)
+  tool_call      {"name", "args", "risk"}
+  tool_result    {"name", "ok", "output", "elapsed"}
+  confirm        {"id", "prompt", "risk"}              waiting for a yes/no
+  confirm_result {"id", "approved": bool}
+  plan           {"steps": [str]}                      optional plan narration
+  notify         {"title", "body", "urgency"}          proactive notices (watchers)
+  job_finished   {"id", "command", "code", "output"}   a background shell job ended
+  level          {"level": 0..1}                       mic loudness, for UI animation
+  error          {"message"}
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable
+
+log = logging.getLogger("incanta.events")
+
+
+@dataclass
+class Event:
+    kind: str
+    data: dict[str, Any] = field(default_factory=dict)
+    ts: float = field(default_factory=time.time)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "ts": self.ts, **self.data}
+
+
+Handler = Callable[[Event], Awaitable[None] | None]
+
+
+class EventBus:
+    def __init__(self) -> None:
+        self._handlers: list[tuple[set[str] | None, Handler]] = []
+        self._queues: list[asyncio.Queue[Event]] = []
+
+    def subscribe(self, handler: Handler, kinds: set[str] | None = None) -> Callable[[], None]:
+        entry = (kinds, handler)
+        self._handlers.append(entry)
+        return lambda: self._handlers.remove(entry) if entry in self._handlers else None
+
+    def queue(self, maxsize: int = 1000) -> asyncio.Queue[Event]:
+        """Get a queue that receives every event (for websocket fan-out)."""
+        q: asyncio.Queue[Event] = asyncio.Queue(maxsize=maxsize)
+        self._queues.append(q)
+        return q
+
+    def drop_queue(self, q: asyncio.Queue[Event]) -> None:
+        if q in self._queues:
+            self._queues.remove(q)
+
+    def emit(self, kind: str, **data: Any) -> None:
+        ev = Event(kind, data)
+        for kinds, handler in list(self._handlers):
+            if kinds is not None and kind not in kinds:
+                continue
+            try:
+                res = handler(ev)
+                if asyncio.iscoroutine(res):
+                    try:
+                        asyncio.get_running_loop().create_task(res)
+                    except RuntimeError:
+                        res.close()
+            except Exception:  # noqa: BLE001
+                log.exception("event handler failed for %s", kind)
+        for q in list(self._queues):
+            try:
+                q.put_nowait(ev)
+            except asyncio.QueueFull:
+                pass
+
+
+BUS = EventBus()
