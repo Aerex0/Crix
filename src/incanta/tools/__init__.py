@@ -23,6 +23,7 @@ TOOL_MODULES = [
     "files",         # find/open/move/trash files  (system)
     "shell",         # guarded shell               (safety)
     "web",           # search, open url, browser agent (platform)
+    "apps",          # browser DevTools, URL schemes, D-Bus app inventory
     "memory",        # long-term memory            (platform)
     "skills",        # skills, macros, routines    (platform)
     "reminders",     # timers, reminders, watchers (platform)
