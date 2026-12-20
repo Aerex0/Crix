@@ -285,6 +285,9 @@ class CrixAgent:
         cfg = get_config()
         self.ctx = ctx
         self.registry = registry
+        from crix.brain.toolselect import ToolSelector  # also registers load_tools
+
+        self.tool_selector = ToolSelector(registry)
         self._llm = llm
         self.use_router = use_router and bool(cfg.get("agent.router", True))
         self.max_steps = int(cfg.get("agent.max_steps", 25))
@@ -428,11 +431,12 @@ class CrixAgent:
         self.history.append({"role": "user", "content": text})
         if images:
             await self._attach_images(images, "The user shared this image.")
-        tools = self.registry.openai_schemas()
+        self.tool_selector.begin_turn(text, self.ctx)
         self._last_said = time.monotonic()
         nudged = False
         for step in range(self.max_steps):
             self.ctx.emit("state", state="thinking")
+            tools = self.tool_selector.schemas(self.ctx)  # recomputed: load_tools can add categories
             messages = [{"role": "system", "content": system}, *self._trimmed()]
             content, calls, extra = await self._complete(messages, tools, say)
             muted = bool(extra.pop("_muted", False))
@@ -563,6 +567,7 @@ class CrixAgent:
             schema = json.dumps(spec.parameters)[:600]
             return ToolResult(ok=False, output=f"Invalid arguments for {call.name}: {error}. Call it again with a JSON object matching this schema: {schema}")
         call.arguments = json.dumps(args)
+        self.tool_selector.note_used(call.name)
         return await self.registry.call(call.name, args, self.ctx)
 
     def _result_text(self, call: ToolCall, result: ToolResult) -> str:
