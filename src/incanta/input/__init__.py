@@ -13,8 +13,12 @@ Selection (config ``input.backend`` = auto|ydotool|wtype|xdotool):
 
 Pointer moves go through the desktop's own cursor warp when it has one
 (Hyprland ``movecursor``, sway ``seat cursor set``), which is exact under
-scaling. Non-ASCII text that the backend can't type is pasted through the
-clipboard, and the previous clipboard is restored afterwards.
+scaling. ``get_input()`` returns the backend wrapped in the input guard
+(``incanta.input.guard``): kill switch, takeover pause, companion cursor and
+optional human-like glide; ``input.guard = false`` turns it off.
+
+Non-ASCII text that the backend can't type is pasted through the clipboard,
+and the previous clipboard is restored afterwards.
 """
 
 from __future__ import annotations
@@ -205,11 +209,31 @@ def make_backend(name: str) -> InputBackend:
     return NullInput(NO_BACKEND)
 
 
+def guarded(inner: InputBackend) -> InputBackend:
+    """Wrap ``inner`` in the input guard (kill switch, takeover, companion, glide)."""
+    from incanta.core.killswitch import remember_loop
+    from incanta.input.guard import GuardedInput
+    from incanta.input.pointer import choose_warp, desktop_warp
+
+    remember_loop()
+    warp_name, warp = choose_warp()
+    _, read_pos = desktop_warp()
+    log.info("pointer placement: %s, %s", warp_name, _cfg("input.pointer.motion", "teleport"))
+    return GuardedInput(inner, warp=warp, read_pos=read_pos)
+
+
 @lru_cache(maxsize=1)
 def get_input() -> InputBackend:
     name = choose_backend(str(_cfg("input.backend", "auto")))
     log.info("input backend: %s", name)
-    return make_backend(name)
+    inner = make_backend(name)
+    if not bool(_cfg("input.guard", True)):
+        return inner
+    try:
+        return guarded(inner)
+    except Exception:  # noqa: BLE001  (never lose input because a nicety failed)
+        log.warning("input guard unavailable; posting unguarded", exc_info=True)
+        return inner
 
 
 def reset_input() -> None:
@@ -226,6 +250,7 @@ __all__ = [
     "clipboard_read",
     "clipboard_write",
     "get_input",
+    "guarded",
     "make_backend",
     "paste_text",
     "reset_input",
