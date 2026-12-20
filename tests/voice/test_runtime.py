@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from voicefakes import FakeAgent, FakeMic, FakePlayer, FakeSTT, FakeTTS, FakeVAD, silence, speechlike, wait_for
 
-from crix.voice.runtime import RuntimeSettings, State, VoiceRuntime
-from crix.voice.vad import EndpointConfig
-from crix.voice.wakeword import WakeHit
+from incanta.voice.runtime import RuntimeSettings, State, VoiceRuntime
+from incanta.voice.vad import EndpointConfig
+from incanta.voice.wakeword import WakeHit
 
 
 class FakeWake:
@@ -20,7 +20,7 @@ class FakeWake:
     def process(self, frame, prob):
         if self.fire:
             self.fire = False
-            return WakeHit("crix", 0.99)
+            return WakeHit("incanta", 0.99)
         return None
 
     def reset(self): ...
@@ -87,7 +87,7 @@ async def test_barge_in_stops_playback_and_interrupts(running):
     mic.push(speechlike(15) + silence(10))
     await wait_for(lambda: rt.state is State.SPEAKING)
     turn = rt._turn
-    mic.push(speechlike(5))  # user talks over Crix
+    mic.push(speechlike(5))  # user talks over Incanta
     await wait_for(lambda: rt.state is State.LISTENING)
     assert player.stops >= 1 and agent.interrupted == 1
     await wait_for(lambda: turn.done())

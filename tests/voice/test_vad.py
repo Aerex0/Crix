@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from voicefakes import silence, speechlike
 
-from crix.voice.audio import FRAME_SAMPLES, RingBuffer
-from crix.voice.vad import EndKind, EndpointConfig, Endpointer, EnergyVAD
+from incanta.voice.audio import FRAME_SAMPLES, RingBuffer
+from incanta.voice.vad import EndKind, EndpointConfig, Endpointer, EnergyVAD
 
 
 def run(endpointer, vad, frames):
@@ -65,8 +65,8 @@ def test_ring_buffer_wraps():
 
 
 def _silero_or_skip():
-    from crix.voice.models import models_dir
-    from crix.voice.vad import SileroVAD
+    from incanta.voice.models import models_dir
+    from incanta.voice.vad import SileroVAD
 
     path = models_dir() / "silero_vad.onnx"
     if not path.exists():
@@ -86,8 +86,8 @@ def test_silero_detects_espeak_speech():
     if not shutil.which("espeak-ng"):
         pytest.skip("espeak-ng missing")
     vad = _silero_or_skip()
-    from crix.voice.audio import resample
-    from crix.voice.tts import EspeakTTS
+    from incanta.voice.audio import resample
+    from incanta.voice.tts import EspeakTTS
 
     audio, rate = EspeakTTS().synthesize("Hello there, this is a voice activity test.")
     audio = resample(audio, rate, 16000)

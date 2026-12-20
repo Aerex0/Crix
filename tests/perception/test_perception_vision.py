@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
-from crix.perception import vision
-from crix.perception.screen import ScreenMap
-from crix.perception.vision import parse_coords_reply, parse_mark_reply
+from incanta.perception import vision
+from incanta.perception.screen import ScreenMap
+from incanta.perception.vision import parse_coords_reply, parse_mark_reply
 
 
 @pytest.mark.parametrize("reply,expected", [
@@ -44,7 +44,7 @@ async def test_locate_prefers_atspi(fake_atspi, no_ocr, monkeypatch):
 
 def _fake_capture(monkeypatch):
     img = Image.new("RGB", (800, 600), "white")
-    img.info["crix_map"] = ScreenMap(100, 50, 1.0, 1.0)
+    img.info["incanta_map"] = ScreenMap(100, 50, 1.0, 1.0)
     monkeypatch.setattr(vision, "capture_scope", lambda scope=None: (img, None))
     return img
 
@@ -60,7 +60,7 @@ async def test_locate_falls_back_to_marks(fake_atspi, no_ocr, monkeypatch):
         return n, 1.0
 
     monkeypatch.setattr(vision, "_ask_vision", fake_ask)
-    from crix.core.context import ToolContext
+    from incanta.core.context import ToolContext
     ctx = ToolContext()
     t = await vision.locate("the green tick thing at the bottom", ctx)
     assert t.source == "marks" and t.label == "Spell check"
@@ -76,7 +76,7 @@ async def test_locate_coords_last_resort(fake_atspi, no_ocr, monkeypatch):
         return next(replies), 1.0
 
     monkeypatch.setattr(vision, "_ask_vision", fake_ask)
-    monkeypatch.setattr("crix.perception.marks.detect_boxes", lambda *a, **k: [(10, 10, 50, 20), (100, 100, 50, 20), (300, 300, 80, 30)])
+    monkeypatch.setattr("incanta.perception.marks.detect_boxes", lambda *a, **k: [(10, 10, 50, 20), (100, 100, 50, 20), (300, 300, 80, 30)])
     t = await vision.locate("the settings gear")
     assert t.source == "coords" and (t.x, t.y) == (500, 350)  # 400,300 in image + window origin
 

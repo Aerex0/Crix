@@ -2,8 +2,8 @@ from datetime import datetime
 
 import pytest
 
-from crix.skills.schedule import parse_schedule
-from crix.watchers.timeparse import parse_duration, parse_when
+from incanta.skills.schedule import parse_schedule
+from incanta.watchers.timeparse import parse_duration, parse_when
 
 NOW = datetime(2026, 12, 16, 10, 0)  # a Wednesday
 

@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from crix.desktop import find_apps, list_desktop_entries
-from crix.desktop.base import Window
-from crix.tools.desktop import compute_geometry, window_matches_app
+from incanta.desktop import find_apps, list_desktop_entries
+from incanta.desktop.base import Window
+from incanta.tools.desktop import compute_geometry, window_matches_app
 
 
 def _write(d: Path, name: str, body: str) -> None:

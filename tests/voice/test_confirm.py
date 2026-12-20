@@ -3,8 +3,8 @@ import asyncio
 import numpy as np
 import pytest
 
-from crix.core.confirm import ConfirmBroker
-from crix.voice.runtime import speakable_prompt, voice_confirm
+from incanta.core.confirm import ConfirmBroker
+from incanta.voice.runtime import speakable_prompt, voice_confirm
 
 
 def make(answers, listen_delay=0.0):

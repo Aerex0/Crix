@@ -3,8 +3,8 @@ import re
 import pytest
 import yaml
 
-from crix.core.tools import REGISTRY, Risk, tool
-from crix.skills.loader import SkillLibrary, bundled_dir, parse_skill
+from incanta.core.tools import REGISTRY, Risk, tool
+from incanta.skills.loader import SkillLibrary, bundled_dir, parse_skill
 
 KNOWN_TOOLS = {
     "set_volume", "media_control", "open_app", "focus_window", "look_at_screen", "run_command", "web_search",
@@ -43,7 +43,7 @@ def test_library_match_and_snippet(tmp_path):
     (d / "broken.md").write_text("---\n: [\n---\nbody")
     lib = SkillLibrary([(d, False)])
     assert "test-skill" in lib.skills and len(lib.errors) == 1
-    assert lib.match("hey crix, do the thing please").name == "test-skill"
+    assert lib.match("hey incanta, do the thing please").name == "test-skill"
     assert lib.match("something else") is None
     assert "test-skill: A test." in lib.prompt_snippet()
     text = lib.instructions("test skill", {"who": "Bob"})
@@ -63,9 +63,9 @@ def test_bundled_examples_are_valid():
 
 def test_bundled_examples_use_real_tools():
     """Every snake_case tool a bundled skill mentions must exist in the real registry."""
-    import crix.tools
+    import incanta.tools
 
-    crix.tools.load_all()
+    incanta.tools.load_all()
     real = {t.name for t in REGISTRY.all()}
     params = {p for t in REGISTRY.all() for p in t.parameters.get("properties", {})}
     lib = SkillLibrary([(bundled_dir(), True)])
@@ -75,7 +75,7 @@ def test_bundled_examples_use_real_tools():
 
 
 async def test_run_skill_tool(ctx):
-    import crix.tools.skills  # noqa: F401
+    import incanta.tools.skills  # noqa: F401
 
     res = await REGISTRY.call("run_skill", {"name": "focus-mode", "args": {"minutes": 25}}, ctx)
     assert res.ok and "25 minutes" in res.output and "Execute this plan" in res.output
@@ -113,8 +113,8 @@ def fake_tools():
 
 
 async def test_macro_record_and_replay(fake_tools, ctx):
-    import crix.tools.skills  # noqa: F401
-    from crix.skills import macros
+    import incanta.tools.skills  # noqa: F401
+    from incanta.skills import macros
 
     await REGISTRY.call("start_recording", {"name": "Morning Setup"}, ctx)
     await REGISTRY.call("zz_vol", {"percent": 30}, ctx)
@@ -136,8 +136,8 @@ async def test_macro_record_and_replay(fake_tools, ctx):
 
 
 async def test_macro_replay_declined(fake_tools):
-    from crix.core.context import ToolContext
-    from crix.skills import macros
+    from incanta.core.context import ToolContext
+    from incanta.skills import macros
 
     macros.save_macro(macros.Macro("m", [macros.Step("zz_write", {"text": "x"})]))
 
@@ -149,13 +149,13 @@ async def test_macro_replay_declined(fake_tools):
 
 
 def test_skills_cli(capsys):
-    from crix.skills.cli import main
+    from incanta.skills.cli import main
 
     assert main(["skills", "list"]) == 0
     assert "focus-mode" in capsys.readouterr().out
     assert main(["routines", "test", "every", "weekday", "at", "9"]) == 0
     assert "weekdays at 09:00" in capsys.readouterr().out
     assert main(["skills", "new", "my-thing"]) == 0
-    from crix.skills.loader import user_dir
+    from incanta.skills.loader import user_dir
 
     assert (user_dir() / "my-thing.md").exists()

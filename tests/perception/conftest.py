@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from crix.perception import atspi
+from incanta.perception import atspi
 
 from perception_fixtures import SNAPSHOT, WINDOW, FakeClient, FakeInput  # noqa: E402,F401
 
@@ -28,7 +28,7 @@ def fake_input(monkeypatch):
     inp = FakeInput()
     monkeypatch.setattr(atspi, "_input", lambda: inp)
     try:
-        import crix.tools.screen as ts
+        import incanta.tools.screen as ts
 
         monkeypatch.setattr(ts, "_input", lambda: inp)
     except Exception:  # noqa: BLE001
@@ -38,6 +38,6 @@ def fake_input(monkeypatch):
 
 @pytest.fixture
 def no_ocr(monkeypatch):
-    from crix.perception import screen
+    from incanta.perception import screen
 
     monkeypatch.setattr(screen, "ocr_available", lambda: (False, "tesseract is not installed"))

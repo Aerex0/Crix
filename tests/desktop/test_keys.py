@@ -1,6 +1,6 @@
 import pytest
 
-from crix.input.keys import (
+from incanta.input.keys import (
     KEYS,
     InputError,
     is_plain_ascii,

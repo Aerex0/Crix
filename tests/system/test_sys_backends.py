@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from crix.system import _util, audio, bluetooth, display, media, network, notifications, packages, power, processes
-from crix.system import files as F
-from crix.system._util import CommandError
+from incanta.system import _util, audio, bluetooth, display, media, network, notifications, packages, power, processes
+from incanta.system import files as F
+from incanta.system._util import CommandError
 
 WPCTL_STATUS = """PipeWire 'pipewire-0' [1.6.12, u@h, cookie:1]
  └─ Clients:
@@ -58,7 +58,7 @@ def test_get_set_volume_wpctl(fake):
 def test_volume_clamped_and_undo(fake):
     fake.table["wpctl get-volume"] = "Volume: 0.30\n"
     assert audio.set_volume(500) == 100
-    from crix.safety import undo
+    from incanta.safety import undo
 
     entry = undo.list_entries()[0]
     assert entry["kind"] == "volume" and entry["data"]["previous"] == 30
@@ -373,7 +373,7 @@ def test_find_matches_own_processes(monkeypatch):
 
 def test_notify(fake):
     notifications.notify("Build done", "all green", urgency="low")
-    assert fake.calls[-1] == ["notify-send", "-a", "Crix", "-u", "low", "--", "Build done", "all green"]
+    assert fake.calls[-1] == ["notify-send", "-a", "Incanta", "-u", "low", "--", "Build done", "all green"]
 
 
 # ---------------------------------------------------------------------------
@@ -428,7 +428,7 @@ def test_find_files_real_fd(home):
 
 
 def test_file_ops_with_undo(home):
-    from crix.safety import undo
+    from incanta.safety import undo
 
     a = home / "a.txt"
     F.write_text(a, "one")

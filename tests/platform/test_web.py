@@ -1,4 +1,4 @@
-from crix.integrations import web
+from incanta.integrations import web
 
 HTML = """<html><head><title>Kernel 7.3 released</title><script>var x=1;</script></head>
 <body><nav><a href=/>Home</a><a href=/news>News</a></nav>
@@ -29,8 +29,8 @@ async def test_search_falls_back_to_ddgs(monkeypatch):
 
 
 async def test_web_search_tool(monkeypatch, ctx):
-    import crix.tools.web  # noqa: F401
-    from crix.core.tools import REGISTRY
+    import incanta.tools.web  # noqa: F401
+    from incanta.core.tools import REGISTRY
 
     async def fake(q, n=None):
         return web.SearchResult(q, "42", [web.Source("Answer", "https://a", "it is 42")], "fake")
@@ -41,7 +41,7 @@ async def test_web_search_tool(monkeypatch, ctx):
 
 
 def test_browser_llm_uses_our_settings(monkeypatch):
-    from crix.config import get_config
+    from incanta.config import get_config
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     cfg = get_config()

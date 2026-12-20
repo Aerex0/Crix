@@ -1,6 +1,6 @@
 import asyncio
 
-from crix.voice import ptt
+from incanta.voice import ptt
 
 
 async def test_socket_roundtrip(tmp_path):

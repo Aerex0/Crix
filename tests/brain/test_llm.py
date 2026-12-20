@@ -4,7 +4,7 @@ import httpx
 import openai
 import pytest
 
-from crix.brain.llm import AllModelsFailed, LLMClient, LLMSettings, Target, build_targets, split_fallback
+from incanta.brain.llm import AllModelsFailed, LLMClient, LLMSettings, Target, build_targets, split_fallback
 
 
 def settings(**kw):
@@ -97,7 +97,7 @@ def test_cross_provider_fallback_uses_other_keys(monkeypatch):
 
 
 def test_quota_refusal_is_remembered(tmp_path, monkeypatch):
-    from crix.brain import llm as L
+    from incanta.brain import llm as L
 
     monkeypatch.setattr(L, "_blocks_path", lambda: tmp_path / "blocked.json")
     L._save_block("opencode:free-model", 3600)

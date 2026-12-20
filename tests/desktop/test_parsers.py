@@ -2,17 +2,17 @@
 
 import json
 
-from crix.desktop.generic import parse_wlr_randr, parse_xrandr_listmonitors
-from crix.desktop.gnome import (
+from incanta.desktop.generic import parse_wlr_randr, parse_xrandr_listmonitors
+from incanta.desktop.gnome import (
     gsettings_accel_to_combo,
     parse_display_config,
     parse_gdbus_string,
     parse_window_calls,
 )
-from crix.desktop.hyprland import lua_str, parse_client, parse_monitor
-from crix.desktop.kde import parse_kscreen, parse_kwin_list
-from crix.desktop.sway import parse_outputs, parse_tree
-from crix.desktop.x11 import parse_wmctrl, parse_wmctrl_desktops
+from incanta.desktop.hyprland import lua_str, parse_client, parse_monitor
+from incanta.desktop.kde import parse_kscreen, parse_kwin_list
+from incanta.desktop.sway import parse_outputs, parse_tree
+from incanta.desktop.x11 import parse_wmctrl, parse_wmctrl_desktops
 
 HYPR_CLIENT = {
     "address": "0x557ceaca3ea0", "mapped": True, "hidden": False, "at": [81, 31], "size": [1808, 1018],

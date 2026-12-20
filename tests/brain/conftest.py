@@ -8,21 +8,21 @@ from typing import Any, Literal
 
 import pytest
 
-from crix.config import reset_config
-from crix.core.context import ToolContext
-from crix.core.events import EventBus
-from crix.core.tools import Risk, ToolRegistry, ToolResult, tool
+from incanta.config import reset_config
+from incanta.core.context import ToolContext
+from incanta.core.events import EventBus
+from incanta.core.tools import Risk, ToolRegistry, ToolResult, tool
 
 
 @pytest.fixture(autouse=True)
 def _isolated(tmp_path, monkeypatch):
-    monkeypatch.setenv("CRIX_CONFIG", str(tmp_path / "none.toml"))
-    monkeypatch.setenv("CRIX__PATHS__CACHE_DIR", str(tmp_path / "cache"))
-    monkeypatch.setenv("CRIX__PATHS__STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("INCANTA_CONFIG", str(tmp_path / "none.toml"))
+    monkeypatch.setenv("INCANTA__PATHS__CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("INCANTA__PATHS__STATE_DIR", str(tmp_path / "state"))
     reset_config()
-    import crix.brain.prompt as prompt
+    import incanta.brain.prompt as prompt
 
-    monkeypatch.setattr(prompt, "build_system_prompt", lambda ctx=None, **kw: "You are Crix (test).")
+    monkeypatch.setattr(prompt, "build_system_prompt", lambda ctx=None, **kw: "You are Incanta (test).")
     yield
     reset_config()
 
@@ -69,7 +69,7 @@ def registry() -> ToolRegistry:
     @tool(registry=reg, category="basics")
     def calculate(expression: str) -> str:
         """Calc."""
-        from crix.tools.basics import safe_eval
+        from incanta.tools.basics import safe_eval
 
         return f"{expression} = {safe_eval(expression)}"
 

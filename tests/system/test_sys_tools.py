@@ -2,12 +2,12 @@
 
 import pytest
 
-import crix.tools.files  # noqa: F401
-import crix.tools.shell  # noqa: F401
-import crix.tools.system  # noqa: F401
-from crix.core.context import ToolContext
-from crix.core.tools import REGISTRY, Risk
-from crix.system import _util, processes
+import incanta.tools.files  # noqa: F401
+import incanta.tools.shell  # noqa: F401
+import incanta.tools.system  # noqa: F401
+from incanta.core.context import ToolContext
+from incanta.core.tools import REGISTRY, Risk
+from incanta.system import _util, processes
 
 ROUTER_NAMES = ["set_volume", "change_volume", "mute", "media_control", "set_brightness", "change_brightness",
                 "get_battery", "shutdown", "reboot", "suspend", "run_command", "list_jobs", "job_output",
@@ -72,7 +72,7 @@ async def test_kill_protected_errors(monkeypatch, ctx, asker):
 
 
 async def test_install_package_aur_needs_high(fake, monkeypatch, ctx, asker):
-    from crix.safety import shell
+    from incanta.safety import shell
 
     monkeypatch.setattr(_util, "which", lambda n: f"/usr/bin/{n}" if n in {"pacman", "paru"} else None)
     fake.table["pacman -Q"] = (1, "")
@@ -99,7 +99,7 @@ async def test_install_already_installed(fake, monkeypatch, ctx, asker):
 
 
 async def test_update_system_shows_count(fake, monkeypatch, ctx, asker):
-    from crix.safety import shell
+    from incanta.safety import shell
 
     monkeypatch.setattr(_util, "which", lambda n: f"/usr/bin/{n}" if n in {"pacman", "checkupdates"} else None)
     fake.table["checkupdates"] = "a 1 -> 2\nb 1 -> 2\nc 1 -> 2\n"
@@ -171,7 +171,7 @@ async def test_write_file_refuses_system(ctx):
 
 
 async def test_system_health_tool(monkeypatch, ctx):
-    from crix.system import sysinfo
+    from incanta.system import sysinfo
 
     monkeypatch.setattr(sysinfo, "diagnose", lambda: {"summary": "Your system looks healthy.", "issues": [], "details": {}})
     r = await REGISTRY.call("system_health", {}, ctx)

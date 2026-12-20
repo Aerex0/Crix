@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from crix.core.events import BUS
-from crix.ui import server
+from incanta.core.events import BUS
+from incanta.ui import server
 
 
 class Fake:
@@ -33,7 +33,7 @@ async def make_client(fake, token=None):
 
 
 async def test_index_state_tools_audit(tmp_state):
-    from crix.core.tools import REGISTRY, Risk, tool
+    from incanta.core.tools import REGISTRY, Risk, tool
 
     @tool(risk=Risk.MEDIUM, category="testcat")
     def ui_test_tool(name: str) -> str:
@@ -75,7 +75,7 @@ async def test_index_state_tools_audit(tmp_state):
 
 
 async def test_websocket_roundtrip(tmp_state):
-    from crix.core.confirm import BROKER
+    from incanta.core.confirm import BROKER
 
     fake = Fake()
     client = await make_client(fake)
@@ -92,11 +92,11 @@ async def test_websocket_roundtrip(tmp_state):
         assert kinds[0]["kind"] == "state" and kinds[0]["state"] == "thinking"
         assert kinds[1]["name"] == "set_volume"
 
-        await ws.send_str(json.dumps({"type": "say", "text": "hello crix"}))
+        await ws.send_str(json.dumps({"type": "say", "text": "hello incanta"}))
         ack = json.loads((await asyncio.wait_for(ws.receive(), 2)).data)
         assert ack == {"type": "ack", "ok": True}
         await asyncio.sleep(0.05)
-        assert fake.said == ["hello crix"]
+        assert fake.said == ["hello incanta"]
 
         waiter = asyncio.create_task(BROKER.wait("delete x", 3, timeout=5))
         await asyncio.sleep(0.01)
@@ -148,9 +148,9 @@ async def test_token_auth(tmp_state):
         assert (await client.get("/")).status == 401
         assert (await client.get("/api/state?token=wrong")).status == 401
         r = await client.get("/?token=s3cret")
-        assert r.status == 200 and "crix_token" in r.cookies
+        assert r.status == 200 and "incanta_token" in r.cookies
         assert (await client.get("/api/state", headers={"Authorization": "Bearer s3cret"})).status == 200
-        assert (await client.get("/api/state", headers={"X-Crix-Token": "s3cret"})).status == 200
+        assert (await client.get("/api/state", headers={"X-Incanta-Token": "s3cret"})).status == 200
     finally:
         await client.close()
 
@@ -188,9 +188,9 @@ async def test_audio_endpoint(tmp_state, monkeypatch):
             got["n"] = len(audio)
             return "pause the music"
 
-    mod = types.ModuleType("crix.voice.stt")
+    mod = types.ModuleType("incanta.voice.stt")
     mod.get_stt = lambda: FakeSTT()
-    monkeypatch.setitem(sys.modules, "crix.voice.stt", mod)
+    monkeypatch.setitem(sys.modules, "incanta.voice.stt", mod)
     fake = Fake()
     client = await make_client(fake)
     try:
@@ -206,7 +206,7 @@ async def test_audio_endpoint(tmp_state, monkeypatch):
 
 
 def test_state_tracker():
-    from crix.core.events import EventBus
+    from incanta.core.events import EventBus
 
     bus = EventBus()
     tr = server.StateTracker()
