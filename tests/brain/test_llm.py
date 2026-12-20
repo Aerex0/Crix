@@ -103,3 +103,60 @@ def test_quota_refusal_is_remembered(tmp_path, monkeypatch):
     L._save_block("opencode:free-model", 3600)
     blocks = L._load_blocks()
     assert "opencode:free-model" in blocks
+
+
+# -- streamed text -------------------------------------------------------------
+
+
+def _text_chunk(text):
+    return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+
+
+class FakeStream:
+    def __init__(self, parts, fail_after=None):
+        self.parts, self.fail_after = parts, fail_after
+
+    def __aiter__(self):
+        return self._gen()
+
+    async def _gen(self):
+        for i, p in enumerate(self.parts):
+            if self.fail_after is not None and i == self.fail_after:
+                raise openai.APIConnectionError(request=httpx.Request("POST", "http://x"))
+            yield _text_chunk(p) if p is not None else SimpleNamespace(choices=[])
+
+
+async def test_stream_text_yields_deltas_and_measures_ttft():
+    from incanta.brain.llm import StreamStats
+
+    llm, comps = client_with({"a:free": [FakeStream([None, "click 1 2\n", "done"])], "b:free": [None], "c:free": [None]})
+    stats = StreamStats()
+    out = [t async for t in llm.stream_text([{"role": "user", "content": "x"}], stats=stats)]
+    assert out == ["click 1 2\n", "done"]
+    assert stats.target == "openrouter:a:free" and stats.chars == 14
+    assert stats.ttft_ms is not None and stats.ttft_ms >= 0
+
+
+async def test_stream_text_falls_back_before_the_first_token():
+    from incanta.brain.llm import StreamStats
+
+    llm, comps = client_with({
+        "a:free": [FakeStream(["x"], fail_after=0)],     # dies before any text
+        "b:free": [FakeStream([None, None])],            # opens but says nothing
+        "c:free": [FakeStream(["ok"])],
+    })
+    stats = StreamStats()
+    out = [t async for t in llm.stream_text([{"role": "user", "content": "x"}], stats=stats)]
+    assert out == ["ok"]
+    assert comps.calls == ["a:free", "b:free", "c:free"]
+    assert stats.fallbacks == 2 and stats.target.endswith("c:free")
+
+
+async def test_stream_text_does_not_restart_after_text_was_sent():
+    llm, comps = client_with({"a:free": [FakeStream(["click 1 2\n", "more"], fail_after=1)], "b:free": [FakeStream(["no"])], "c:free": [None]})
+    got = []
+    with pytest.raises(openai.APIConnectionError):
+        async for t in llm.stream_text([{"role": "user", "content": "x"}]):
+            got.append(t)
+    assert got == ["click 1 2\n"]
+    assert comps.calls == ["a:free"]
