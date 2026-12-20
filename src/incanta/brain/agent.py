@@ -10,6 +10,11 @@ Per turn: router fast path → system prompt → stream the model's reply → ru
 any tool calls (with JSON repair and schema checks) → feed results (and
 screenshots, for vision models) back → repeat until the model answers in
 plain text or ``agent.max_steps`` is reached.
+
+UI tasks run in screen mode instead (``use_screen``): each step shows the
+model the newest frame and element table, and the model answers with one
+command per line (``brain/lines.py``). Every line is dispatched the moment its
+newline arrives, so the first action runs while the model is still writing.
 """
 
 from __future__ import annotations
@@ -276,6 +281,48 @@ _VERIFY_HINT = "\n(UI action sent. Verify on screen before reporting success.)"
 
 
 # ---------------------------------------------------------------------------
+# Screen mode choice
+# ---------------------------------------------------------------------------
+
+_SCREEN_CUES = re.compile(
+    r"\b(?:click|tap|double[- ]click|right[- ]click|scroll|drag|button|checkbox|check box|dropdown|drop-down|"
+    r"text ?box|field|form|menu|tab|dialog|popup|pop-up|on (?:the )?screen|this (?:page|window|app|tab)|"
+    r"in (?:the )?(?:browser|app|window)|fill (?:in|out)|type (?:in|into)|select (?:the|an?)\b|toggle the|"
+    r"reply to|compose|send (?:a )?message|settings (?:page|app)|sign in|log in)\b",
+    re.I,
+)
+# Questions about the screen ("what's on screen?") want a look and an answer, not actions.
+_NOT_SCREEN = re.compile(
+    r"^\s*(?:what|what's|whats|who|why|how|where|is|are|does|do i|describe|read|explain)\b|"
+    r"\b(?:what time|remind me|timer|alarm|volume|brightness|weather|calculate)\b",
+    re.I,
+)
+
+USE_SCREEN_SCHEMA = {
+    "type": "function",
+    "function": {
+        "name": "use_screen",
+        "description": "Operate the focused app's UI directly (click, type, press elements) for the given task. "
+                       "Use for anything only doable in an app's window; prefer other tools when one fits.",
+        "parameters": {
+            "type": "object",
+            "properties": {"task": {"type": "string", "description": "What to do in the UI, in one sentence."}},
+            "required": ["task"],
+        },
+    },
+}
+
+
+def use_screen(task: str) -> bool:
+    """True when the request is about working an app's UI rather than calling a tool.
+
+    Deliberately conservative: anything else goes to tool calling, where the
+    model can still switch with the ``use_screen`` tool.
+    """
+    return bool(_SCREEN_CUES.search(task)) and not _NOT_SCREEN.search(task)
+
+
+# ---------------------------------------------------------------------------
 # Agent
 # ---------------------------------------------------------------------------
 
@@ -295,6 +342,13 @@ class IncantaAgent:
         self.max_tool_output = int(cfg.get("agent.max_tool_output", 4000))
         self.stream_replies = bool(cfg.get("agent.stream", True))
         self.progress_after = float(cfg.get("agent.progress_after", 12.0))
+        self.screen_mode = str(cfg.get("agent.screen.mode", "auto")).lower()   # auto | always | never
+        self.screen_max_steps = int(cfg.get("agent.screen.max_steps", 15))
+        self.screen_history = int(cfg.get("agent.screen.history", 3))
+        # Overridable for tests and other front ends: observe(ctx, zoom) and executor(frame, table).
+        self.observe: Any = None
+        self._say: Any = None
+        self.executor_factory: Any = None
         self.history: list[dict[str, Any]] = []
         self._task: asyncio.Task[None] | None = None
         self._vision: dict[str, bool] = {}
@@ -368,10 +422,14 @@ class IncantaAgent:
             self.ctx.emit("reply", text=chunk, final=False)
             queue.put_nowait(chunk)
 
+        self._say = say
         try:
             self.ctx.emit("state", state="thinking")
             if not (await self._fast_path(text, images, say)):
-                await self._loop(text, images, say)
+                if self._wants_screen(text, images):
+                    await self._screen_turn(text, say)
+                else:
+                    await self._loop(text, images, say)
         except asyncio.CancelledError:
             self._repair_after_interrupt()
             self.ctx.emit("reply", text="", final=True, interrupted=True)
@@ -437,6 +495,8 @@ class IncantaAgent:
         for step in range(self.max_steps):
             self.ctx.emit("state", state="thinking")
             tools = self.tool_selector.schemas(self.ctx)  # recomputed: load_tools can add categories
+            if self.screen_mode != "never":
+                tools = [*tools, USE_SCREEN_SCHEMA]
             messages = [{"role": "system", "content": system}, *self._trimmed()]
             content, calls, extra = await self._complete(messages, tools, say)
             muted = bool(extra.pop("_muted", False))
@@ -462,6 +522,142 @@ class IncantaAgent:
                 say("Still working on it.")
                 nudged = True
         say(f"I stopped after {self.max_steps} steps. Tell me if you want me to keep going.")
+
+    # -- screen mode --------------------------------------------------------
+    def _wants_screen(self, text: str, images: list[bytes]) -> bool:
+        if self.screen_mode == "never" or images:
+            return False
+        return self.screen_mode == "always" or use_screen(text)
+
+    async def _screen_turn(self, text: str, say: Any) -> None:
+        """A whole user request handled in screen mode; history keeps a short summary."""
+        self.history.append({"role": "user", "content": text})
+        summary, _ = await self._screen_task(text, say, final=True)
+        self.history.append({"role": "assistant", "content": summary})
+
+    async def _screen_task(self, task: str, say: Any, *, final: bool = False) -> tuple[str, bool]:
+        """Observe, stream lines, dispatch, settle; repeat until ``done`` or the step cap.
+
+        Returns (summary, finished). With ``final`` the summary is also spoken.
+        """
+        from incanta.brain.observe import observe
+
+        observe_fn = self.observe or observe
+        turn_id = str(self.ctx.state.get("turn_id") or uuid.uuid4().hex[:12])
+        steps: list[tuple[str, str]] = []      # (lines the model wrote, what happened)
+        feedback = ""
+        zoom: tuple[int, int, int, int] | None = None
+        empty = 0
+        for step in range(self.screen_max_steps):
+            self.ctx.emit("state", state="thinking")
+            obs = await observe_fn(self.ctx, zoom)
+            messages = await self._screen_messages(task, obs, steps, feedback)
+            report, reply, stats = await self._screen_step(messages, obs, turn_id, step, say)
+            log.info("screen step %d: ttft %s ms, %d line(s), stop=%r", step, stats.ttft_ms, len(report.outcomes), report.stop_reason)
+            if report.done is not None:
+                summary = report.done or "Done."
+                if final:
+                    say(summary)
+                return summary, True
+            if not report.outcomes and not report.skipped:
+                prose = " ".join(reply.prose).strip()
+                if prose:  # the model answered in words: that is the reply
+                    if final:
+                        say(clean_for_speech(prose))
+                    return prose, True
+                empty += 1
+                if empty >= 2:
+                    break
+                feedback = "Your reply had no command lines. Answer with command lines only."
+                continue
+            empty = 0
+            feedback = report.feedback()
+            zoom = _zoom_box(report.inspect)
+            if report.acted:
+                self.ctx.emit("state", state="acting")
+                feedback += await self._settle_note(report, turn_id)
+            steps.append((reply.text.strip(), feedback))
+        summary = f"I stopped after {self.screen_max_steps} screen steps without finishing."
+        if final:
+            say(summary)
+        return summary, False
+
+    async def _screen_step(self, messages: list[dict[str, Any]], obs: Any, turn_id: str, step: int, say: Any) -> tuple[Any, Any, Any]:
+        """Stream one reply; each complete line goes straight to the dispatcher."""
+        from incanta.brain.dispatch import DesktopExecutor, Dispatcher
+        from incanta.brain.lines import LineParser
+        from incanta.brain.llm import StreamStats
+
+        factory = self.executor_factory or (lambda frame, table: DesktopExecutor(frame, table, self.registry))
+        parser = LineParser(elements=obs.table, bounds=obs.bounds,
+                            tools={t.name for t in self.registry.all(llm_only=True)})
+        dispatcher = Dispatcher(self.ctx, factory(obs.frame, obs.table), turn_id=turn_id, say=say)
+        stats = StreamStats()
+        stream = _text_stream(self.llm, messages, stats)
+        first = True
+        try:
+            async for delta in stream:
+                if first:
+                    first = False
+                    self.ctx.emit("llm_first_token", t=stats.first_token_at or time.monotonic(), turn_id=turn_id, step=step,
+                                  ttft_ms=stats.ttft_ms, model=stats.target)
+                for item in parser.feed(delta):
+                    dispatcher.submit(item)
+                if dispatcher.stopped:
+                    break  # done or a failed line: the rest was written for another screen
+            else:
+                for item in parser.flush():
+                    dispatcher.submit(item)
+        except BaseException:
+            await dispatcher.cancel()
+            raise
+        finally:
+            await stream.aclose()
+        report = await dispatcher.finish()
+        return report, parser, stats
+
+    async def _screen_messages(self, task: str, obs: Any, steps: list[tuple[str, str]], feedback: str) -> list[dict[str, Any]]:
+        from incanta.brain.prompt import build_screen_prompt
+
+        frame = getattr(obs, "frame", None)
+        see = frame is not None and await self._can_see(getattr(self.llm, "provider", ""), getattr(self.llm, "model", ""))
+        msgs: list[dict[str, Any]] = [{"role": "system", "content": build_screen_prompt(self.ctx, image=see, table=obs.table is not None)}]
+        for lines, result in steps[-self.screen_history:]:
+            msgs.append({"role": "assistant", "content": lines or "(no lines)"})
+            msgs.append({"role": "user", "content": f"Result:\n{result}"})
+        parts = [f"Task: {task}"]
+        if feedback:
+            parts.append(f"Result of your last lines:\n{feedback}")
+        if obs.table is not None:
+            title = getattr(obs.table, "window_title", "") or ""
+            app = getattr(obs.table, "app", "") or ""
+            parts.append(f"Window: {title} ({app})".replace(" ()", ""))
+            parts.append("Elements:\n" + obs.table.render(max_items=80))
+        if frame is not None and see:
+            parts.append(f"Screenshot: {frame.width}x{frame.height} pixels.")
+        elif frame is not None and obs.table is None:
+            described = await self._describe(frame.jpeg)
+            if described:
+                parts.append("Screen (described): " + described)
+        content: Any = "\n\n".join(parts)
+        if frame is not None and see:
+            images = [frame.jpeg] + ([obs.zoom] if obs.zoom else [])
+            content = [{"type": "text", "text": content}] + [
+                {"type": "image_url", "image_url": {"url": _png_data_url(img)}} for img in images
+            ]
+        msgs.append({"role": "user", "content": content})
+        return msgs
+
+    async def _settle_note(self, report: Any, turn_id: str) -> str:
+        from incanta.brain.observe import settle
+
+        changed, waited, how = await settle(self.ctx, report.last_input_at or time.monotonic())
+        if changed:
+            self.ctx.emit("screen_reacted", t=time.monotonic(), turn_id=turn_id, waited_ms=waited, how=how)
+            return ""
+        if changed is False:
+            return f"\nThe screen did not change after your last action (waited {waited} ms)."
+        return ""
 
     # -- model call ---------------------------------------------------------
     async def _complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], say: Any) -> tuple[str, list[ToolCall], dict[str, Any]]:
@@ -558,6 +754,15 @@ class IncantaAgent:
         return images
 
     async def _run_one(self, call: ToolCall) -> ToolResult:
+        if call.name == "use_screen" and self.screen_mode != "never":
+            try:
+                task = str((_loads_lenient(call.arguments) if call.arguments else {}).get("task") or "")
+            except (ValueError, AttributeError):
+                task = ""
+            if not task:
+                return ToolResult(ok=False, output="use_screen needs a task.")
+            summary, ok = await self._screen_task(task, self._say or (lambda _t: None))
+            return ToolResult(ok=ok, output=summary)
         spec = self.registry.get(call.name)
         if spec is None:
             names = ", ".join(t.name for t in self.registry.all(llm_only=True))[:800]
@@ -667,3 +872,27 @@ def _safe_args_json(raw: str) -> str:
         return json.dumps(parsed if isinstance(parsed, dict) else {})
     except ValueError:
         return "{}"
+
+
+def _zoom_box(spec: dict[str, int] | None) -> tuple[int, int, int, int] | None:
+    if not spec:
+        return None
+    return spec["x"], spec["y"], spec["w"], spec["h"]
+
+
+async def _text_stream(llm: Any, messages: list[dict[str, Any]], stats: Any) -> AsyncIterator[str]:
+    """Plain text deltas from ``llm.stream_text``, or from raw chunks of ``llm.stream``."""
+    if hasattr(llm, "stream_text"):
+        async for text in llm.stream_text(messages, stats=stats):
+            yield text
+        return
+    stats.started = time.monotonic()
+    async for chunk in llm.stream(messages):
+        choices = getattr(chunk, "choices", None)
+        delta = choices[0].delta if choices else None
+        text = getattr(delta, "content", None) if delta is not None else None
+        if text:
+            if stats.first_token_at is None:
+                stats.first_token_at = time.monotonic()
+            stats.chars += len(text)
+            yield text
