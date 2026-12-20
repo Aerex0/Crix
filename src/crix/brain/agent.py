@@ -374,7 +374,12 @@ class CrixAgent:
             self.ctx.emit("reply", text="", final=True, interrupted=True)
             raise
         except Exception as e:  # noqa: BLE001
-            log.exception("turn failed")
+            from crix.brain.llm import AllModelsFailed
+
+            if isinstance(e, AllModelsFailed):
+                log.warning("no model answered: %s", "; ".join(f"{k}: {m[:80]}" for k, m in e.errors))
+            else:
+                log.exception("turn failed")
             self.ctx.emit("error", message=f"{type(e).__name__}: {e}")
             say(self._error_reply(e))
         finally:
