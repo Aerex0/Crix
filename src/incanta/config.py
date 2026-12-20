@@ -49,6 +49,26 @@ def _state_dir() -> Path:
     return _xdg("XDG_STATE_HOME", ".local/state") / "incanta"
 
 
+def migrate_legacy_dirs() -> list[tuple[Path, Path]]:
+    """Move data from the project's old name (Crix) to the new one, once.
+
+    Each old XDG folder (``~/.config/crix`` and friends) is renamed to its
+    ``incanta`` counterpart when the new one does not exist yet, so API keys,
+    downloaded models, memory and the audit log carry over. Returns the moves.
+    """
+    moved = []
+    for var, fallback in (("XDG_CONFIG_HOME", ".config"), ("XDG_DATA_HOME", ".local/share"),
+                          ("XDG_CACHE_HOME", ".cache"), ("XDG_STATE_HOME", ".local/state")):
+        old, new = _xdg(var, fallback) / "crix", _xdg(var, fallback) / "incanta"
+        if old.is_dir() and not new.exists():
+            try:
+                old.rename(new)
+                moved.append((old, new))
+            except OSError:
+                pass
+    return moved
+
+
 # Import-time snapshots, kept for callers that only need a default path.
 CONFIG_DIR = config_dir()
 DATA_DIR = _data_dir()
@@ -124,6 +144,7 @@ class Config:
 
 
 def load_config(path: str | Path | None = None) -> Config:
+    migrate_legacy_dirs()
     if load_dotenv is not None and not os.environ.get("INCANTA_NO_DOTENV"):
         load_dotenv(config_dir() / ".env", override=False)
         load_dotenv(Path.cwd() / ".env", override=False)
