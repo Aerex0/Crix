@@ -1,0 +1,449 @@
+# Crix configuration
+#
+# Copy to ~/.config/crix/config.toml and uncomment what you want to change.
+# Every value shown is the default. API keys go in ~/.config/crix/.env, never here:
+#   OPENCODE_API_KEY=...      (OpenCode Zen / Go, free models)
+#   OPENROUTER_API_KEY=...    (OpenRouter ":free" models)
+#   GOOGLE_API_KEY=...        (Gemini free tier)
+# Any key can also be set from the environment: CRIX__LLM__PROVIDER=ollama
+
+[safety]
+# mode = "normal"          # careful: ask before any action | normal: ask before changes | trusted: ask only before destructive ones
+# dry_run = false          # describe actions instead of doing them
+
+
+# ============================================================
+# ==== brain ====
+# ============================================================
+
+# Crix brain: LLM, model picking, agent loop.  Put these in ~/.config/crix/config.toml.
+# Env override: CRIX__LLM__PROVIDER=openrouter, CRIX__AGENT__MAX_STEPS=40, ...
+
+[llm]
+# auto = first provider whose key is set, in this order:
+#   opencode (OPENCODE_API_KEY), openrouter (OPENROUTER_API_KEY), gemini (GOOGLE_API_KEY),
+#   groq, anthropic, openai, deepseek, mistral; else ollama (local, offline).
+# Presets: opencode (Zen, https://opencode.ai/inference/openai/v1)
+#          opencode-go (Go subscription, https://opencode.ai/inference/go/openai/v1)
+#          openrouter, gemini, groq, ollama, openai, anthropic, deepseek, mistral, custom
+provider = "auto"
+# "auto" = best free, tool-calling, chat-completions model from the provider's /models list
+# (opencode, opencode-go, openrouter, ollama). "" = the preset's default. Or a model id.
+# `crix models` shows the list and what auto picks.
+model = ""
+base_url = ""            # custom endpoints / overrides
+api_key_env = ""         # env var holding the key (default per provider)
+temperature = 0.3
+timeout = 25.0           # seconds per request; a stuck model falls back sooner
+# Tried in order when a model 429s, times out or errors (before any text has streamed):
+#   "model-id" = same provider, "provider:model-id" = another provider (e.g. "ollama:qwen3:8b").
+fallbacks = []
+auto_fallbacks = true    # after a pinned model, also try the provider's ranked auto list
+offline_fallback = true  # finally try local Ollama
+max_retry_wait = 4.0     # max seconds to sleep on a 429 Retry-After before moving on
+auto_cache_hours = 24    # how long the auto-picked ranking is cached in ~/.cache/crix/
+vision_input = "auto"    # true/false to force whether the main model gets screenshots as images
+
+[llm.vision]             # screenshots; inherits every [llm] key
+model = ""
+
+[llm.fast]               # cheap/fast model; inherits every [llm] key
+model = ""
+
+[agent]
+max_steps = 25           # tool-loop iterations per request
+history_tokens = 16000   # rough token budget for conversation history
+max_tool_output = 4000   # chars of each tool result sent to the model
+stream = true            # stream replies sentence by sentence
+router = true            # deterministic fast path for volume/media/workspace/time/... (no LLM)
+progress_after = 12.0    # say "Still working on it." once if silent this many seconds
+persona = ""             # extra instructions appended to the system prompt
+
+# ============================================================
+# ==== voice ====
+# ============================================================
+
+# Crix voice settings. Copy what you need into ~/.config/crix/config.toml.
+# Every value shown is the default. Env override: CRIX__VOICE__STT__MODEL=small.en
+
+[voice]
+followup_s = 6.0           # after a reply, keep listening this long without the wake word (0 = off)
+listen_timeout_s = 7.0     # after the wake word / push-to-talk, give up if nobody speaks
+always_listening = false   # every utterance is a command (headset users; no wake word)
+
+[voice.audio]
+input_device = ""          # "" = system default (PipeWire); index or name substring, see `crix run --list-devices`
+output_device = ""
+output_rate = 24000        # playback stream rate; TTS audio is resampled to it
+frame_ms = 32              # mic frame size (32 ms = 512 samples, what Silero VAD expects)
+preroll_ms = 400           # audio kept from before speech starts, so first syllables aren't cut
+
+[voice.vad]
+engine = "silero"          # silero | energy  (silero downloads silero_vad.onnx, ~2 MB, on first use)
+threshold = 0.5            # speech probability that counts as speech
+silence_ms = 500           # trailing silence that ends an utterance. Lower = snappier, higher = fewer cut-offs
+min_speech_ms = 200        # ignore blips shorter than this
+max_speech_s = 30          # hard cap on one utterance
+model_sha256 = ""          # optionally pin an exact silero_vad.onnx build
+
+[voice.wakeword]
+engine = "auto"            # auto | livekit | transcript | none
+                           #   auto: livekit if a hey_crix.onnx model is found, else transcript
+                           #   livekit: local livekit-wakeword ONNX classifier (no LiveKit server)
+                           #   transcript: tiny Whisper on each speech segment, fuzzy-matches "crix"
+                           #   none: push-to-talk only (`crix ptt`), or always_listening
+model = ""                 # path to a livekit-wakeword .onnx; searched: <data_dir>/models, ./models, repo models/
+threshold = 0.5            # livekit engine score threshold
+debounce_s = 2.0           # livekit engine: minimum seconds between detections
+phrases = ["crix"]         # transcript engine: names that wake Crix
+transcript_model = "tiny.en"  # transcript engine: faster-whisper model used for wake checks
+
+[voice.stt]
+engine = "faster-whisper"  # faster-whisper | openai-compatible
+model = "auto"             # auto = small.en on GPU, base.en on CPU. Multilingual: "small", "large-v3-turbo"
+device = "auto"            # auto | cuda | cpu
+compute_type = "auto"      # auto (float16 on cuda, int8 on cpu) | int8_float16 | int8 | float32
+language = "auto"          # auto | en | de | hi | ...  (".en" models are English only)
+beam_size = 1              # 1 = greedy, fastest
+prompt = "Talking to Crix, my Linux assistant."  # biases spelling of names / jargon
+# openai-compatible (/audio/transcriptions):
+provider = "groq"          # groq (free tier, whisper-large-v3-turbo) | openai | custom
+base_url = ""              # overrides the provider URL
+api_key_env = ""           # env var holding the key (default GROQ_API_KEY / OPENAI_API_KEY)
+api_model = ""             # overrides the provider model
+
+[voice.tts]
+engine = "auto"            # auto (kokoro → piper → espeak) | kokoro | piper | espeak | openai-compatible
+voice = "af_heart"         # kokoro voice: af_heart, af_bella, am_michael, bf_emma, bm_george, ...
+speed = 1.1
+lang = "en-us"
+kokoro_model = "fp32"      # fp32 (310 MB, fastest on CPU) | fp16 (169 MB) | int8 (88 MB; ~6x slower on CPU)
+piper_model = ""           # path to a piper .onnx voice (needs the `piper` binary)
+espeak_voice = "en-us"
+# openai-compatible (/audio/speech):
+base_url = ""
+api_key_env = "OPENAI_API_KEY"
+api_model = "gpt-4o-mini-tts"
+api_voice = "alloy"
+
+[voice.barge_in]
+mode = "vad"               # vad (talk over Crix to interrupt) | wake (only the wake word interrupts) | off
+threshold = 0.7            # VAD probability needed while Crix is talking
+min_ms = 280               # how long you must talk over Crix before it stops
+echo_margin = 2.5          # how much louder than the learned speaker echo your voice must be.
+                           # Tip: PipeWire's echo-cancel module (libpipewire-module-echo-cancel) makes barge-in perfect.
+
+[voice.dictation]
+idle_s = 60                # leave dictation after this much silence
+
+[voice.earcons]
+enabled = true             # soft chimes on wake / done / error (generated, no files)
+volume = 0.25
+
+# Read by `crix run` (owned by the UI):
+# [ui.server]
+# enabled = true           # embed the web dashboard in `crix run`; address comes from ui.host / ui.port
+
+# ============================================================
+# ==== desktop ====
+# ============================================================
+
+# Desktop + input configuration (crix.desktop, crix.input, crix.tools.desktop/input)
+# Put these in ~/.config/crix/config.toml, or override with env vars like
+# CRIX__DESKTOP__ADAPTER=sway.
+
+[desktop]
+# auto | hyprland | sway | gnome | kde | x11 | generic
+# auto checks HYPRLAND_INSTANCE_SIGNATURE, SWAYSOCK, XDG_CURRENT_DESKTOP,
+# KDE_FULL_SESSION and XDG_SESSION_TYPE, in that order.
+adapter = "auto"
+
+# Command that locks the screen. Empty = adapter default
+# (hyprlock on Hyprland, swaylock on sway, the GNOME/KDE ScreenSaver D-Bus API,
+# then `loginctl lock-session`, then `xdg-screensaver lock`).
+lock_command = ""
+
+# Terminal used to run Terminal=true apps from open_app.
+# Empty = $TERMINAL, then foot, kitty, alacritty, wezterm, ghostty, gnome-terminal, konsole, ...
+terminal = ""
+
+# Seconds open_app waits for the new window so it can focus it.
+launch_wait = 5.0
+
+# Gap in pixels around windows placed by arrange_window / split_screen.
+arrange_gap = 4
+
+[desktop.hyprland]
+# Dispatcher dialect. Hyprland >= 0.55 (Lua config) takes `hl.dsp.*` expressions;
+# older versions take `focuswindow address:...`. auto probes once with `repl return 1`.
+# auto | lua | legacy
+dispatch = "auto"
+
+[input]
+# auto | ydotool | wtype | xdotool
+# auto: ydotool if ydotoold's socket exists, xdotool on X11, wtype on Wayland
+# (keyboard only), then ydotool anyway (its errors explain how to start the daemon).
+# ydotoold: `systemctl --user enable --now ydotool` (user must be in the `input` group).
+backend = "auto"
+
+# Delay between key events while typing text (ms). Lower = faster, but some apps drop keys.
+type_delay_ms = 6
+
+# Delay between key events for shortcuts (ms).
+key_delay_ms = 12
+
+# Seconds to wait after a clipboard paste before restoring the previous clipboard.
+# Used for non-ASCII text and paste_text.
+paste_restore_delay = 0.4
+
+# ============================================================
+# ==== perception ====
+# ============================================================
+
+# Perception: screenshots, accessibility tree, set-of-marks, vision grounding.
+# Owned by crix.perception.* and crix.tools.screen. All keys optional.
+
+[perception]
+screenshot_dir = "~/Pictures/Screenshots"  # take_screenshot default folder
+verify_delay = 0.45      # seconds to wait after a click before re-reading the UI to report what changed
+wait_interval = 0.8      # wait_for_text polling interval (seconds)
+list_limit = 120         # max lines list_ui_elements returns
+
+[perception.capture]
+backend = "auto"         # auto | grim | gnome-screenshot | spectacle | scrot | import | pillow
+logical = true           # grim -s 1: image pixels == logical input coordinates (smaller, faster images on HiDPI)
+
+[perception.atspi]
+enabled = true
+python = ""              # interpreter with gi + Atspi 2.0 for the helper; "" = auto (/usr/bin/python3, then python3)
+                         # env CRIX_ATSPI_PYTHON also works
+helper = ""              # override path to atspi_helper.py
+timeout = 8.0            # seconds per helper request; a hung app kills and restarts the helper
+max_depth = 40
+max_elements = 1500
+
+[perception.marks]
+max = 80                 # most numbered marks on one image
+min_size = 10            # smallest detected box side, logical px
+
+[perception.vision]
+enabled = true           # allow vision-LLM grounding (set-of-marks + coordinates) and describe(); model = [llm.vision]
+scope = "window"         # what locate() screenshots: "window" (focused) | "screen"
+max_side = 1568          # images are downscaled to this before being sent to a model
+coords = "auto"          # how to read model coordinates: auto | norm1000 | pixels
+
+[perception.locate]
+atspi_min_score = 80     # fuzzy score (0-100+) an accessibility match needs before it is trusted
+ocr_min_score = 80
+
+[perception.ocr]
+enabled = true
+tesseract = "tesseract"  # optional; without it OCR steps are skipped
+lang = "eng"
+psm = 11                 # tesseract page segmentation: 11 = sparse text (good for UIs)
+timeout = 20
+
+# Accessibility setup (what `crix doctor` checks):
+#   gsettings set org.gnome.desktop.interface toolkit-accessibility true   # GTK, Firefox, Chromium
+#   QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1                                    # Qt / KDE apps (environment.d or hyprland env)
+#   Chromium / Electron (Brave, Chrome, VS Code, Discord...): --force-renderer-accessibility
+#     (add to ~/.config/<browser>-flags.conf or ~/.config/electron-flags.conf)
+
+# ============================================================
+# ==== system ====
+# ============================================================
+
+# Crix system control, files, shell and safety: config keys.
+# Put these in ~/.config/crix/config.toml (all optional; defaults shown).
+
+[shell]
+timeout = 30                   # seconds run_command waits before moving a command to the background
+background_on_timeout = true   # false: stop commands that exceed the timeout instead
+max_output_chars = 4000        # output beyond this is cut to head + tail
+max_jobs = 8                   # concurrent background jobs
+login_env = true               # take PATH from a bash login shell (plus ~/.local/bin, ~/.cargo/bin, ...)
+trash_rm = true                # rewrite a plain `rm` of files in $HOME or /tmp into "move to trash" (undoable)
+allow_sudo = true              # false: refuse every command that needs root
+sudo = "auto"                  # auto | askpass | pkexec | never. auto = `sudo -A` with SUDO_ASKPASS, else pkexec.
+                               # Crix never asks for a password in chat.
+
+[trash]
+backend = "auto"               # auto (native freedesktop trash, gio as fallback) | native | gio
+
+[undo]
+max_entries = 200              # undo journal length (state_dir/undo.jsonl)
+
+[audio]
+max_volume = 100               # hard cap for set/change volume (up to 150 for boost)
+
+[media]
+preferred_players = []         # tie-break order when several players are open, e.g. ["spotify", "mpv"]
+
+[display]
+min_brightness = 5             # never dim below this (avoid a black screen)
+ddcutil = "auto"               # use ddcutil for external monitors when there is no backlight; false to disable
+night_light_temperature = 4000 # kelvin
+night_light_backend = "auto"   # auto | gnome | hyprsunset | wlsunset | gammastep
+
+[network]
+public_ip_url = "https://api.ipify.org"
+speedtest_url = "https://speed.cloudflare.com/__down?bytes="   # byte count is appended
+
+[packages]
+allow_aur = true               # allow installing from the AUR (always needs HIGH confirmation)
+aur_helper = ""                # force paru or yay; empty = auto-detect
+wait_seconds = 25              # wait this long for install/remove before it becomes a background job
+protected = []                 # extra packages Crix must never remove (core packages are built in)
+
+[files]
+search_roots = ["~"]           # where find_files looks by default
+read_max_chars = 6000          # read_file shortens longer files to head + tail
+sensitive = []                 # extra glob patterns treated as secrets (reading them needs HIGH confirmation)
+
+# ============================================================
+# ==== platform ====
+# ============================================================
+
+# Crix platform config: MCP server/client, web, memory, skills, watchers.
+# Copy what you need into ~/.config/crix/config.toml. Every value shown is the default.
+# Any key can also be set from the environment: CRIX__SECTION__KEY=value.
+
+# ---------------------------------------------------------------------------
+# `crix mcp`: expose Crix's tools to Claude Code, Cursor and any other MCP client
+# ---------------------------------------------------------------------------
+#
+# Claude Code:
+#   claude mcp add crix -- crix mcp
+#   (or, from a checkout:  claude mcp add crix -- uv --directory /path/to/Crix run crix mcp)
+#
+# Cursor / Claude Desktop / Windsurf (mcp.json / claude_desktop_config.json):
+#   { "mcpServers": { "crix": { "command": "crix", "args": ["mcp"] } } }
+#
+# Streamable HTTP (remote agents, scripts):
+#   crix mcp --http 8765          ->  http://127.0.0.1:8765/mcp
+#   CRIX_MCP_TOKEN=secret crix mcp --http 8765   (clients send "Authorization: Bearer secret")
+#
+# `crix mcp --list` prints the tools that would be exposed.
+[mcp_server]
+allow_categories = []          # e.g. ["desktop", "screen", "web", "memory"]; empty = everything
+deny_tools = []                # e.g. ["run_command", "browse_web"]
+include_proxied = false        # also re-export tools from [[mcp.servers]] (off avoids MCP loops)
+safety_mode = ""               # override safety.mode for MCP callers; "careful" asks before LOW too
+confirm = "notify"             # notify (Allow/Deny desktop notification) | zenity | deny | allow
+confirm_timeout = 60           # seconds; no answer = deny. The overlay/web UI can answer too.
+host = "127.0.0.1"             # --http bind address
+token = ""                     # --http bearer token (or $CRIX_MCP_TOKEN)
+
+# ---------------------------------------------------------------------------
+# MCP client: use other MCP servers' tools from Crix, as <server>__<tool>
+# ---------------------------------------------------------------------------
+# [[mcp.servers]]
+# name = "github"
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-github"]
+# env = { GITHUB_PERSONAL_ACCESS_TOKEN = "${GITHUB_TOKEN}" }   # ${VAR} expands from the environment
+# risk = "medium"                     # safe | low | medium | high: default for this server's tools
+# tool_risk = { search_repositories = "safe", get_file_contents = "safe" }
+# include = []                        # only these tools (empty = all)
+# exclude = ["delete_repository"]
+# autostart = true                    # false = start on first use (tool list comes from the cache)
+# timeout = 120                       # per-call seconds
+# enabled = true
+#
+# [[mcp.servers]]
+# name = "hass"
+# url = "http://homeassistant.local:8123/mcp_server/sse"   # URLs ending in /sse use SSE, others streamable HTTP
+# headers = { Authorization = "Bearer ${HASS_TOKEN}" }
+# risk = "low"
+
+# ---------------------------------------------------------------------------
+# Web
+# ---------------------------------------------------------------------------
+[web]
+search_provider = "auto"       # auto (Tavily if TAVILY_API_KEY is set, else ddgs) | tavily | ddgs
+max_results = 5
+fetch_max_chars = 6000
+ddgs_backends = ["bing", "google", "duckduckgo", "yahoo", "auto"]   # tried in order (keyless search)
+
+[web.browser]                  # browse_web: browser-use agent
+llm_role = "main"              # which [llm] role drives it (main | fast | vision); any OpenAI-compatible provider
+model = ""                     # override the model just for the browser agent
+schema_in_prompt = true        # put the JSON schema in the prompt (works with free models lacking structured output)
+use_vision = true              # send screenshots to the model (turn off for text-only models)
+headless = false
+chrome_profile = ""            # e.g. "Default" to reuse your Chrome logins (Chrome must be closed)
+max_steps = 25
+
+# ---------------------------------------------------------------------------
+# Memory  (<data_dir>/memory/MEMORY.md + notes/YYYY-MM-DD.md)
+# ---------------------------------------------------------------------------
+[memory]
+enabled = true
+context_chars = 1200           # cap for the facts block in the system prompt
+migrate_legacy = true          # import ./MEMORY.md and ./memory/*.md from a 0.1 checkout, once
+
+[memory.embeddings]            # optional hybrid recall; BM25 alone when model is empty
+model = ""                     # e.g. "nomic-embed-text" (Ollama) or "text-embedding-3-small"
+base_url = ""                  # OpenAI-compatible; default http://localhost:11434/v1
+api_key_env = ""               # env var holding the key, if needed
+
+# ---------------------------------------------------------------------------
+# Skills, macros, routines
+# ---------------------------------------------------------------------------
+[skills]
+dir = "~/.config/crix/skills"  # your skills (override bundled ones by name)
+dirs = []                      # extra skill folders (e.g. a cloned community pack)
+include_examples = true        # load the bundled examples/skills
+disabled = []                  # skill names to hide
+macros_dir = ""                # default <data_dir>/macros
+macro_max_delay = 3.0          # cap on recorded pauses between macro steps (seconds)
+routine_grace = 3600           # run a missed routine if it is at most this late (seconds), else skip to next slot
+routines_llm_fallback = false  # let the fast LLM turn unparseable schedules into cron
+
+# ---------------------------------------------------------------------------
+# Watchers: reminders, notifications, battery, downloads
+# ---------------------------------------------------------------------------
+[watchers]
+desktop_notify = true          # also show reminders/watch results as desktop notifications
+
+[watchers.notifications]       # read important desktop notifications aloud
+enabled = true
+speak = true
+apps = []                      # always announce these apps, e.g. ["Slack", "Signal", "Thunderbird"]
+ignore_apps = ["crix", "notify-send"]
+min_urgency = "critical"       # low | normal | critical, for apps not listed in `apps`
+
+[watchers.battery]
+enabled = true
+threshold = 15                 # warn below this percentage while discharging
+
+[watchers.downloads]
+enabled = false                # announce every finished download in `dir`
+dir = "~/Downloads"
+
+# ============================================================
+# ==== ui ====
+# ============================================================
+
+# Crix UI configuration keys (dashboard, phone remote, overlay orb).
+# Put these in ~/.config/crix/config.toml. Env override: CRIX__UI__PORT=7778 etc.
+
+[ui]
+host = "127.0.0.1"     # bind address for `crix serve` / the embedded dashboard
+port = 7777            # dashboard + /ws + /events + /api/*
+lan = false            # true = bind 0.0.0.0 for the phone remote (a token is then required)
+token = ""             # fixed token for LAN mode; empty = random per run (printed with a QR code).
+                       # The overlay reads it too when the server requires one.
+# Phone microphone: browsers allow getUserMedia only on secure origins. http://localhost works;
+# http://192.168.x.y does not, so over the LAN you get text input unless you serve Crix over
+# HTTPS (e.g. `tailscale serve 7777` or a reverse proxy). Hold-to-talk uploads to POST /api/audio
+# (webm/opus needs ffmpeg; 16-bit WAV works without it) and uses crix.voice.stt.
+
+[ui.overlay]
+enabled = true         # `crix run` may spawn the orb via crix.ui.overlay.spawn()
+python = ""            # interpreter with PyGObject + GTK 3 (default: /usr/bin/python3); env CRIX_OVERLAY_PYTHON
+corner = "top-right"   # top-right | top-left | bottom-right | bottom-left
+margin = 18            # px from the screen edges
+size = 56              # orb diameter, px
+width = 300            # speech bubble width, px
+idle_opacity = 0.55    # orb opacity while idle (it is click-through when idle)
