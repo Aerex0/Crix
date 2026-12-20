@@ -530,3 +530,13 @@ size = 56              # orb diameter, px
 width = 300            # speech bubble width, px
 idle_opacity = 0.55    # orb opacity while idle (it is click-through when idle)
 companion = true       # companion cursor, guide ink and countdown pill (full-screen, click-through)
+
+[telemetry]
+# Per-turn latency timelines (end of speech → transcript → first token → action → screen → reply).
+enabled = true
+record_runs = true          # write runs to <state dir>/runs; see `incanta replay last`
+
+[apps]
+# Ports to probe for a Chromium-family browser started with --remote-debugging-port.
+# Running browsers' command lines and DevToolsActivePort files are checked too.
+cdp_ports = [9222]
