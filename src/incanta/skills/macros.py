@@ -32,6 +32,7 @@ SKIP_TOOLS = {
     "run_skill", "list_skills", "remember", "recall", "forget",
     "add_routine", "list_routines", "remove_routine",
     "list_reminders", "web_search", "fetch_page",
+    "list_app_maps", "show_app_map", "forget_app_map", "teach_app_path", "finish_teaching",
 }
 SKIP_CATEGORIES = {"memory"}
 
@@ -220,3 +221,204 @@ async def play(macro: Macro, ctx: Any, *, speed: float = 1.0, stop_on_error: boo
     finally:
         RECORDER.paused -= 1
     return True, log_lines
+
+
+# ---------------------------------------------------------------------------
+# Teach by doing: the user demonstrates a task, it becomes an app map entry
+# ---------------------------------------------------------------------------
+#
+# Macros above record Incanta's own tool calls. A demonstration records what
+# the *user* does with mouse and keyboard, through accessibility events, and
+# saves it as element locators (``incanta.skills.appmaps``), so it replays on
+# any screen size and survives a moved window.
+#
+# Event feed: the AT-SPI helper's ``watch`` mode prints one JSON object per line
+# (exposed in the venv as an async iterator of dicts):
+#
+#   {"kind": "press",  "t": 12.5, "app": "thunderbird", "role": "push button", "name": "Send",
+#    "rect": [x, y, w, h], "ancestors": ["tool bar:Compose", "dialog:Write"], "states": [...]}
+#                                       (ancestors are "role:name", nearest first)
+#   {"kind": "focus",  ...element fields...}             object:state-changed:focused
+#   {"kind": "text",   ...element fields..., "text": "full field text after the change"}
+#   {"kind": "key",    "app": "...", "keys": "ctrl+Return"}   combos, Return, Escape, Tab only
+#   {"kind": "window", "app": "..."}                     window:activate
+#
+# press = an AT-SPI action invoked or mouse:button released over an element;
+# plain typing arrives as "text" events, never as keys, so nothing typed into a
+# password field is ever seen (the helper drops those events, and so do we).
+
+DEMO_KINDS = {"press", "focus", "text", "key", "window"}
+_DEDUPE_S = 0.08
+
+
+@dataclass
+class DemoElement:
+    """Element-like view of an event's source, enough for an app map locator."""
+
+    role: str
+    name: str
+    rect: tuple[int, int, int, int] | None = None
+    path: tuple[str, ...] = ()          # "role:name" ancestors, outermost first, then itself
+    states: frozenset[str] = frozenset()
+    app: str = ""
+    value: str | None = None
+    id: int = 0
+
+    @classmethod
+    def from_event(cls, ev: dict[str, Any]) -> "DemoElement":
+        rect = ev.get("rect")
+        anc = [str(a) for a in (ev.get("ancestors") or []) if isinstance(a, str)]
+        role, name = str(ev.get("role") or ""), str(ev.get("name") or "")
+        return cls(role, name, tuple(int(v) for v in rect) if isinstance(rect, (list, tuple)) and len(rect) == 4 else None,
+                   tuple(reversed(anc)) + (f"{role}:{name}",), frozenset(str(s).lower() for s in ev.get("states") or ()),
+                   str(ev.get("app") or ""))
+
+    def same_as(self, other: "DemoElement | None") -> bool:
+        return other is not None and (self.role, self.name, self.rect, self.path) == (other.role, other.name, other.rect, other.path)
+
+
+def _secret(ev: dict[str, Any]) -> bool:
+    role = str(ev.get("role") or "").lower()
+    states = {str(s).lower() for s in ev.get("states") or ()}
+    return "password" in role or "protected" in states or "password" in states
+
+
+class DemoWatcher:
+    """Turns a stream of accessibility events into app map steps.
+
+    Typing into one field is coalesced into a single ``type`` step with the
+    field's final text; presses and key combos become their own steps. Events
+    from other apps (including Incanta's own overlay) are ignored. Anything
+    from a password field poisons the demo: it is never saved.
+    """
+
+    def __init__(self, intent: str, app: str | None = None) -> None:
+        self.intent = intent
+        self.app = app
+        self.steps: list[Any] = []
+        self.unsafe = False
+        self._typing: tuple[DemoElement, str] | None = None
+        self._last_press: tuple[DemoElement, float] | None = None
+
+    def _flush(self) -> None:
+        from incanta.skills.appmaps import ExecutedStep
+
+        if self._typing and self._typing[1]:
+            el, text = self._typing
+            self.steps.append(ExecutedStep("type", element=el, text=text))
+        self._typing = None
+
+    def feed(self, ev: dict[str, Any]) -> None:
+        from incanta.skills.appmaps import ExecutedStep, same_app
+
+        kind = ev.get("kind")
+        if kind not in DEMO_KINDS:
+            return
+        app = str(ev.get("app") or "")
+        if self.app is None and app and kind != "window":
+            self.app = app
+        if app and self.app and not same_app(app, self.app):
+            return
+        if _secret(ev):
+            self.unsafe = True
+            self._typing = None
+            return
+        if kind == "window":
+            return
+        if kind == "key":
+            keys = str(ev.get("keys") or "").strip()
+            if keys:
+                self._flush()
+                self.steps.append(ExecutedStep("keys", keys=keys))
+            return
+        el = DemoElement.from_event(ev)
+        if kind == "text":
+            if self._typing and not el.same_as(self._typing[0]):
+                self._flush()
+            self._typing = (el, str(ev.get("text") or ""))
+            return
+        if kind == "press":
+            t = float(ev.get("t") or time.monotonic())
+            if self._last_press and el.same_as(self._last_press[0]) and t - self._last_press[1] < _DEDUPE_S:
+                return
+            self._flush()
+            self._last_press = (el, t)
+            self.steps.append(ExecutedStep("press", element=el))
+
+    def finish(self) -> list[Any]:
+        self._flush()
+        return list(self.steps)
+
+    def save(self) -> Any:
+        """Store the demo as an app map entry; None when it was unsafe or empty."""
+        from incanta.skills.appmaps import record_success
+
+        steps = self.finish()
+        if self.unsafe or not steps or not self.app:
+            return None
+        return record_success(self.intent, self.app, steps)
+
+    async def run(self, events: Any, stop: asyncio.Event | None = None) -> None:
+        """Consume an async iterator of event dicts until it ends or ``stop`` is set."""
+        async for ev in events:
+            if stop is not None and stop.is_set():
+                break
+            if isinstance(ev, dict):
+                self.feed(ev)
+
+
+def default_event_feed() -> Any:
+    """The AT-SPI helper's event stream, or raise LookupError when this build has none."""
+    try:
+        from incanta.perception import atspi
+
+        watch = getattr(atspi, "watch_events", None)
+    except ImportError:
+        watch = None
+    if watch is None:
+        raise LookupError("Watching what you do needs the accessibility event feed, which this build doesn't have yet.")
+    return watch()
+
+
+class Teacher:
+    """One running demonstration at a time (``teach`` → user acts → ``finish``)."""
+
+    def __init__(self) -> None:
+        self.watcher: DemoWatcher | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._stop: asyncio.Event | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.watcher is not None
+
+    def start(self, intent: str, app: str | None = None, events: Any = None) -> DemoWatcher:
+        self.cancel()
+        feed = events if events is not None else default_event_feed()
+        self.watcher = DemoWatcher(intent, app)
+        self._stop = asyncio.Event()
+        self._task = asyncio.get_running_loop().create_task(self.watcher.run(feed, self._stop))
+        return self.watcher
+
+    async def finish(self, save: bool = True) -> Any:
+        watcher, task = self.watcher, self._task
+        if self._stop:
+            self._stop.set()
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001 - feed errors end the demo
+                pass
+        self.watcher, self._task, self._stop = None, None, None
+        if watcher is None or not save:
+            return None
+        return watcher.save()
+
+    def cancel(self) -> None:
+        if self._task and not self._task.done():
+            self._task.cancel()
+        self.watcher, self._task, self._stop = None, None, None
+
+
+TEACHER = Teacher()
