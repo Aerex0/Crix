@@ -21,6 +21,9 @@ Event kinds (``kind`` string, payload is a dict):
   job_finished   {"id", "command", "code", "output"}   a background shell job ended
   level          {"level": 0..1}                       mic loudness, for UI animation
   error          {"message"}
+  appmap_step     {"app", "id", "index", "action", "ok", "t"}     one replayed app map step
+  appmap_replay   {"app", "intent", "id", "ok", "steps", "failed_at", "reason", "elapsed_ms", "confidence"}
+  appmap_recorded {"app", "intent", "id", "change": "new"|"updated"|"alias"|"healed", "steps"}
   llm_first_token {"t", "turn_id", "step", "ttft_ms", "model"}   screen mode: first streamed text
   line_dispatched {"t", "turn_id", "index", "verb", "line"}     a command line left the queue
   screen_reacted {"t", "input_t", "latency_ms", "box", "seq", "source": "capture", "turn_id"?}

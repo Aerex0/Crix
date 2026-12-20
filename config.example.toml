@@ -482,6 +482,17 @@ macro_max_delay = 3.0          # cap on recorded pauses between macro steps (sec
 routine_grace = 3600           # run a missed routine if it is at most this late (seconds), else skip to next slot
 routines_llm_fallback = false  # let the fast LLM turn unparseable schedules into cron
 
+[appmaps]                      # learned UI paths: a task done once on screen replays with no model call
+enabled = true
+record = true                  # save a path after every successful screen task
+dir = ""                       # default <data_dir>/appmaps (one readable YAML file per app)
+min_confidence = 0.82          # below this the planner handles the request instead
+max_entries = 200              # per app; least used paths are dropped first
+settle_timeout = 2.0           # max wait for the screen to settle between replayed steps (seconds)
+
+[app_notes]                    # "in Thunderbird, sign as ...": used only while that app is focused
+enabled = true
+
 # ---------------------------------------------------------------------------
 # Watchers: reminders, notifications, battery, downloads
 # ---------------------------------------------------------------------------
