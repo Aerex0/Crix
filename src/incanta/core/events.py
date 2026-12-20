@@ -21,6 +21,8 @@ Event kinds (``kind`` string, payload is a dict):
   job_finished   {"id", "command", "code", "output"}   a background shell job ended
   level          {"level": 0..1}                       mic loudness, for UI animation
   error          {"message"}
+  llm_first_token {"t", "turn_id", "step", "ttft_ms", "model"}   screen mode: first streamed text
+  line_dispatched {"t", "turn_id", "index", "verb", "line"}     a command line left the queue
   screen_reacted {"t", "input_t", "latency_ms", "box", "seq", "source": "capture", "turn_id"?}
                  first screen change the frame ring saw after an ``input_posted`` event
 
@@ -33,7 +35,7 @@ Acting modes, kill switch and the companion cursor (``core.modes``, ``core.kills
   companion_move    {"x", "y", "label"?, "action"?, "t"}  companion flies here before an action
   ink               {"op", "x", "y", "w"?, "h"?, "x2"?, "y2"?, "r"?, "label"?, "ttl"?}
                     op = point|circle|arrow|highlight|clear (guide mode drawing)
-  input_posted      {"op", "t", "backend", ...}        emitted by the input guard after each op
+  input_posted      {"op", "t", "backend", "turn_id"?, ...}  emitted once per delivered input by the input guard
 """
 
 from __future__ import annotations
