@@ -1,16 +1,16 @@
-# Crix voice assistant (systemd --user).
-#   cp packaging/crix.service ~/.config/systemd/user/ && systemctl --user enable --now crix
-#   journalctl --user -u crix -f
+# Incanta voice assistant (systemd --user).
+#   cp packaging/incanta.service ~/.config/systemd/user/ && systemctl --user enable --now incanta
+#   journalctl --user -u incanta -f
 [Unit]
-Description=Crix voice-controlled desktop assistant
-Documentation=https://github.com/aerex/Crix
+Description=Incanta voice-controlled desktop assistant
+Documentation=https://github.com/Aerex0/Incanta
 After=pipewire.service wireplumber.service graphical-session.target ydotool.service
 Wants=ydotool.service
 PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/crix run
+ExecStart=%h/.local/bin/incanta run
 Restart=on-failure
 RestartSec=3
 # Keep the session environment (WAYLAND_DISPLAY, HYPRLAND_INSTANCE_SIGNATURE, DBUS...)

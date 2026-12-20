@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Crix Overlay
+Name=Incanta Overlay
 GenericName=Voice assistant indicator
-Comment=Floating orb showing what Crix hears, thinks and does
-Exec=crix overlay
+Comment=Floating orb showing what Incanta hears, thinks and does
+Exec=incanta overlay
 Icon=audio-input-microphone
 Terminal=false
 Categories=Utility;Accessibility;
