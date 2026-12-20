@@ -1,6 +1,6 @@
-model_name: hey_crix
+model_name: hey_incanta
 target_phrases:
-  - "hey crix"
+  - "hey incanta"
 
 n_samples: 10000
 model:
