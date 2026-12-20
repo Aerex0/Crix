@@ -7,6 +7,11 @@ whole (normalised) utterance, so "what time is it in Tokyo" or "open the file
 I downloaded yesterday" fall through to the agent. A hit is only returned when
 the target tool is registered right now, and its arguments are trimmed to the
 tool's real parameters.
+
+Compound requests ("turn on bluetooth and play music") are split on "and",
+"then" and commas; if *every* part is a fast-path hit on its own, the router
+returns one ``run_steps`` hit that runs them in order, still without a model
+call. One part that doesn't match sends the whole request to the agent.
 """
 
 from __future__ import annotations
@@ -15,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from incanta.core.tools import REGISTRY, ToolRegistry
+from incanta.core.tools import REGISTRY, Risk, ToolRegistry, ToolResult, ToolSpec
 
 
 @dataclass
@@ -244,6 +249,76 @@ def _screenshot(m: re.Match[str]) -> RouterHit:
     return RouterHit("take_screenshot", {}, "Screenshot taken.")
 
 
+# Toggles ----------------------------------------------------------------------
+_ON = {"on", "enable", "activate", "start"}
+
+
+def _toggle_rules(noun: str) -> tuple[str, ...]:
+    return (
+        rf"(?:turn|switch|put) (?P<v>on|off) {_THE}{noun}",
+        rf"(?:turn|switch|put) {_THE}{noun} (?P<v>on|off)",
+        rf"{noun} (?P<v>on|off)",
+        rf"(?P<v>enable|disable|activate|deactivate|start|stop) {_THE}{noun}",
+    )
+
+
+def _on(m: re.Match[str]) -> bool:
+    return m.group("v") in _ON
+
+
+@rule(*_toggle_rules(r"bluetooth"))
+def _bluetooth(m: re.Match[str]) -> RouterHit:
+    on = _on(m)
+    return RouterHit("bluetooth", {"on": on}, f"Bluetooth {'on' if on else 'off'}.")
+
+
+@rule(*_toggle_rules(r"(?:wifi|wi-fi|wi fi|wireless)"))
+def _wifi(m: re.Match[str]) -> RouterHit:
+    on = _on(m)
+    return RouterHit("wifi", {"on": on}, f"Wi-Fi {'on' if on else 'off'}.")
+
+
+@rule(*_toggle_rules(r"(?:night light|night mode|blue light filter)"))
+def _night_light(m: re.Match[str]) -> RouterHit:
+    on = _on(m)
+    return RouterHit("night_light", {"on": on}, f"Night light {'on' if on else 'off'}.")
+
+
+@rule(*_toggle_rules(r"(?:do not disturb|dnd)"))
+def _dnd(m: re.Match[str]) -> RouterHit:
+    on = _on(m)
+    return RouterHit("do_not_disturb", {"on": on}, f"Do not disturb {'on' if on else 'off'}.")
+
+
+@rule(*_toggle_rules(r"shuffle"))
+def _shuffle(m: re.Match[str]) -> RouterHit:
+    on = _on(m)
+    return RouterHit("media_shuffle", {"on": on}, f"Shuffle {'on' if on else 'off'}.")
+
+
+@rule(
+    r"what(?:'s| is) (?:the |today's )?date(?: today)?|what day is (?:it|today)|today's date|the date|date",
+)
+def _date(m: re.Match[str]) -> RouterHit:
+    return RouterHit("get_date", {}, "")
+
+
+@rule(r"(?:toggle |go |make (?:it|this|the window) )?full ?screen|(?:exit|leave) full ?screen")
+def _fullscreen(m: re.Match[str]) -> RouterHit:
+    return RouterHit("toggle_fullscreen", {}, "Done.")
+
+
+@rule(r"connect (?:to )?(?:my )?(?P<dev>headphones|earphones|earbuds|buds|headset|speaker|speakers|airpods)")
+def _bt_connect(m: re.Match[str]) -> RouterHit:
+    dev = m.group("dev")
+    return RouterHit("bluetooth_connect", {"name": dev}, f"Connecting your {dev}.")
+
+
+@rule(r"(?P<a>play) (?:some )?(?:music|songs|tunes)")
+def _play_music(m: re.Match[str]) -> RouterHit:
+    return RouterHit("media_control", {"action": "play"}, "Playing.")
+
+
 # Windows and apps -----------------------------------------------------------
 @rule(r"close (?:this|the|the current|the active|current|active)? ?window|close (?:this|the current) (?:app|application|tab)?")
 def _close(m: re.Match[str]) -> RouterHit | None:
@@ -301,12 +376,8 @@ def _fit_args(hit: RouterHit, registry: ToolRegistry) -> RouterHit | None:
     return hit
 
 
-def match(text: str, registry: ToolRegistry | None = None) -> RouterHit | None:
-    """Return a fast-path hit for ``text`` or None. Never guesses."""
-    registry = registry if registry is not None else REGISTRY
-    t = normalise(text)
-    if not t or len(t) > 60:
-        return None
+def _match_one(t: str, registry: ToolRegistry) -> RouterHit | None:
+    """Match one already-normalised utterance."""
     for pattern, build in _RULES:
         m = pattern.match(t)
         if not m:
@@ -318,3 +389,96 @@ def match(text: str, registry: ToolRegistry | None = None) -> RouterHit | None:
             return hit
         return _fit_args(hit, registry)
     return None
+
+
+# Compound requests -------------------------------------------------------------
+SEQUENCE = "run_steps"
+MAX_STEPS = 4
+_MAX_SINGLE = 60
+_MAX_COMPOUND = 160
+_SPLIT = re.compile(r"\s*,?\s*\b(?:and then|and also|after that|and|then|also)\b\s*|\s*[,;]\s*")
+# "turn off wifi and bluetooth": the second part borrows the first part's verb.
+_CARRY = re.compile(r"^(?:turn on|turn off|switch on|switch off|enable|disable|open|launch|start|mute|unmute) ")
+
+
+def _split(t: str) -> list[str]:
+    return [p for p in (x.strip() for x in _SPLIT.split(t)) if p]
+
+
+def match_all(text: str, registry: ToolRegistry | None = None) -> list[RouterHit] | None:
+    """Every fast-path step in ``text``, in order, or None if any part needs the model.
+
+    A plain one-intent utterance returns a one-element list. Interrupts are
+    returned alone; an interrupt inside a compound request rejects it.
+    """
+    registry = registry if registry is not None else REGISTRY
+    t = normalise(text)
+    if not t:
+        return None
+    if len(t) <= _MAX_SINGLE:
+        hit = _match_one(t, registry)
+        if hit is not None:
+            return [hit]
+    if len(t) > _MAX_COMPOUND:
+        return None
+    parts = _split(t)
+    if not 2 <= len(parts) <= MAX_STEPS:
+        return None
+    hits: list[RouterHit] = []
+    verb = ""
+    for part in parts:
+        part = _SUFFIX.sub("", _PREFIX.sub("", part, count=1)).strip()
+        hit = _match_one(part, registry) if part else None
+        if hit is None and verb:
+            hit = _match_one(verb + part, registry)
+        if hit is None or hit.interrupt:
+            return None
+        carry = _CARRY.match(part)
+        verb = carry.group(0) if carry else verb
+        hits.append(hit)
+    return hits
+
+
+def match(text: str, registry: ToolRegistry | None = None) -> RouterHit | None:
+    """Return a fast-path hit for ``text`` or None. Never guesses."""
+    registry = registry if registry is not None else REGISTRY
+    hits = match_all(text, registry)
+    if not hits:
+        return None
+    if len(hits) == 1:
+        return hits[0]
+    ensure_sequence_tool(registry)
+    steps = [{"tool": h.tool, "args": h.args} for h in hits]
+    reply = " ".join(h.reply for h in hits if h.reply)
+    return RouterHit(SEQUENCE, {"steps": steps}, reply)
+
+
+def ensure_sequence_tool(registry: ToolRegistry) -> None:
+    """Register the hidden ``run_steps`` tool on ``registry`` (idempotent).
+
+    Each step goes through ``registry.call`` again, so every step keeps its
+    own risk check, confirmation, audit line and tool events.
+    """
+    if SEQUENCE in registry:
+        return
+
+    async def run_steps(ctx: "Any", steps: list[dict[str, Any]]) -> ToolResult:
+        done: list[str] = []
+        for i, step in enumerate(steps[:MAX_STEPS]):
+            res = await registry.call(str(step.get("tool")), dict(step.get("args") or {}), ctx)
+            if not res.ok:
+                if i == 0:
+                    # Nothing happened yet: let the caller hand the request to the model.
+                    return ToolResult(ok=False, output=res.output)
+                done.append(f"But {step.get('tool', 'a step')} failed: {res.output}")
+                break
+            done.append(res.output.strip())
+        return ToolResult(ok=True, output=" ".join(x for x in done if x), data={"steps": len(done)})
+
+    registry.register(ToolSpec(
+        name=SEQUENCE,
+        description="Run several fast-path tool calls in order.",
+        parameters={"type": "object", "properties": {"steps": {"type": "array", "items": {"type": "object"}}},
+                    "required": ["steps"]},
+        func=run_steps, risk=Risk.SAFE, category="meta", wants_ctx=True, llm_visible=False,
+    ))
