@@ -121,10 +121,12 @@ def split_sensitive(elements: Iterable[Any]) -> tuple[list[Any], list[Rect]]:
     kept: list[Any] = []
     rects: list[Rect] = []
     for e in els:
-        if is_password_field(e) or _under(_get(e, "path"), roots):
+        if is_password_field(e):
             r = _get(e, "rect")
             if r and len(r) == 4:
                 rects.append(tuple(int(v) for v in r))  # type: ignore[arg-type]
+            continue
+        if _under(_get(e, "path"), roots):
             continue
         kept.append(_with_value(e, HIDDEN) if _hide_value(e) else e)
     return kept, rects
@@ -352,7 +354,9 @@ def provider_label(provider: str, model: str = "") -> str:
 
 
 def consent_key(provider: str, model: str = "") -> str:
-    vendor = model.split("/", 1)[0].lower() if "/" in (model or "") else ""
+    """One answer per receiver: per provider, and per model maker behind a router."""
+    routed = (provider or "").lower() in ROUTERS
+    vendor = model.split("/", 1)[0].lower() if routed and "/" in (model or "") else ""
     return f"{(provider or '?').lower()}:{vendor}" if vendor else (provider or "?").lower()
 
 
