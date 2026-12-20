@@ -369,7 +369,7 @@ def check_llm(offline: bool = False) -> list[Check]:
         detail = f"{n} models at {url.split('/models')[0]}"
         status = OK
         fix = ""
-        if s.model and ids and s.model not in ids:
+        if s.model and s.model != "auto" and ids and s.model not in ids:
             status, fix = WARN, f"model '{s.model}' is not listed; run `crix models` to pick one"
             detail += f"; '{s.model}' not listed"
         out.append(Check("LLM reachable", status, detail, fix, group="llm"))
