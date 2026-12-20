@@ -41,6 +41,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "macros": ("incanta.skills.cli", "record and replay macros"),
     "routines": ("incanta.skills.cli", "scheduled routines"),
     "privacy": ("incanta.safety.privacy", "who may see your screen: show | reset"),
+    "maps": ("incanta.skills.appmaps", "learned app paths: list | show | forget | match"),
     "ptt": ("incanta.voice.ptt", "push-to-talk: toggle | start | stop | dictate"),
     "tools": ("", "list registered tools"),
     "config": ("", "print the resolved config"),
