@@ -74,7 +74,7 @@ PROVIDERS: dict[str, Provider] = {
 }
 
 # Order used by provider = "auto": first one whose key is present wins, else ollama.
-AUTO_ORDER = ["opencode", "openrouter", "gemini", "groq", "anthropic", "openai", "deepseek", "mistral"]
+AUTO_ORDER = ["openrouter", "groq", "gemini", "opencode-go", "opencode", "anthropic", "openai", "deepseek", "mistral"]
 
 
 def detect_provider() -> str:
@@ -386,7 +386,9 @@ class LLMClient:
                         _save_block(t.key, 6 * 3600)
                         log.info("%s refused (free quota or plan); falling back", t.key)
                         break
-                    self._cooldown[t.key] = time.monotonic() + max(wait or 0, self.COOLDOWN_429)
+                    cool = max(wait or 0, self.COOLDOWN_429)
+                    self._cooldown[t.key] = time.monotonic() + cool
+                    _save_block(t.key, cool)  # so one-shot `crix do` runs skip it too
                     log.info("%s rate-limited; falling back", t.key)
                 except (openai.APIConnectionError, openai.APITimeoutError) as e:
                     errors.append((t.key, _short(e)))
