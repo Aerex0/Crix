@@ -1,186 +1,201 @@
-# Crix — AI Voice Assistant for Linux Desktop
+<div align="center">
 
-> **Full documentation:** See [PROJECT.md](PROJECT.md) for complete architecture, API details, and development guide.
+# Crix
 
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
-![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![LiveKit](https://img.shields.io/badge/Powered%20by-LiveKit-00BCD4?style=for-the-badge&logoColor=black)
-![Tavily](https://img.shields.io/badge/Web%20Search-Tavily-blue?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Beta-yellow?style=for-the-badge)
+**Talk to your Linux computer. It does the work.**
 
----
+A voice-controlled AI operator for the Linux desktop. Crix sees your screen, presses the right buttons,
+runs your system, and asks before doing anything risky. It works on free models or fully offline.
 
-## Features
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![Wayland](https://img.shields.io/badge/Wayland%20%2B%20X11-ready-FCC624?style=flat-square&logo=linux&logoColor=black)
+![MCP](https://img.shields.io/badge/MCP-server%20%2B%20client-8A2BE2?style=flat-square)
+![Status](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 
-- 🎙️ **Real-time voice interaction** — Talk to Crix naturally
-- ⌨️ **Keyboard control** — Type text, press shortcuts by voice
-- 🖱️ **Mouse control** — Move, click, scroll anywhere
-- 🪟 **Window & Workspace** — Switch workspaces, focus windows
-- 🌐 **Browser automation** — Web tasks via natural language
-- 🧠 **Persistent memory** — Remembers preferences across sessions
-- 🔍 **Live web search** — Up-to-date information via Tavily
-- 🔇 **Noise cancellation** — Intelligent audio filtering
+</div>
 
 ---
 
-## Quick Start
+```text
+"Hey Crix, put Firefox on the left half and Spotify on the right."
+"Why is my laptop so slow?"
+"What does this error on my screen mean?"
+"Click 'Accept all' and close the tab."
+"Turn on do-not-disturb, play some lo-fi, and remind me to stretch in 45 minutes."
+"Start recording… open my editor, terminal and Slack… save that as standup."   →   "do standup"
+```
 
-### 1. Install System Dependencies
+## Why Crix
+
+- **It uses apps the way you do.** Crix reads the accessibility tree (AT-SPI) to find buttons, menus and fields by name. For apps without one it falls back to a vision model over a numbered screenshot. After each step it checks that the action worked.
+- **It needs no API keys.** It runs on free OpenRouter / OpenCode models, the Gemini free tier, or fully offline with Ollama. Speech runs locally with faster-whisper and Kokoro, on the GPU when you have one.
+- **It's fast.** Common commands ("volume 30", "next song", "workspace 3", "lock screen") skip the LLM and run in milliseconds. Replies are spoken sentence by sentence while the model is still thinking, and you can interrupt at any time.
+- **It works on your desktop.** Hyprland, Sway, GNOME, KDE Plasma and X11, plus PipeWire, MPRIS, NetworkManager, BlueZ, brightness, power, and every major package manager.
+- **It's safe enough to give real power.** Every action has a risk level. Shell commands are parsed rather than pattern-matched, so `bash -c "rm -rf ~"` gets caught. Deletions go to the trash, `crix undo` reverts actions, and everything is written to an audit log.
+- **You can extend it.** Drop a Markdown skill into a folder, record macros by voice, schedule routines, plug in any MCP server, or let Claude Code / Cursor drive your desktop through `crix mcp`.
+
+## Quick start
 
 ```bash
-# Ubuntu/Debian
-sudo apt install ydotool wl-clipboard grim xdotool tesseract-ocr portaudio19-dev
-
-# Enable ydotool daemon
-sudo systemctl enable --now ydotoold
+git clone https://github.com/Aerex0/Crix.git && cd Crix
+./install.sh            # installs system packages (asks first), uv, Crix, and runs `crix doctor`
 ```
 
-### 2. Clone and Install
+Or by hand:
 
 ```bash
-git clone https://github.com/Aerex0/Crix.git
-cd Crix
-uv sync
+uv sync --extra voice                 # add --extra gpu on NVIDIA for ~10x faster speech
+cp .env.example ~/.config/crix/.env   # add a free OPENROUTER_API_KEY / OPENCODE_API_KEY, or skip for Ollama
+uv run crix doctor                    # tells you exactly what's missing and how to fix it
+uv run crix                           # say "Hey Crix"
 ```
 
-### 3. Configure
+Typing instead of talking:
 
 ```bash
-cp .env.example .env
+uv run crix chat                      # text chat in the terminal
+uv run crix do "mute and lock the screen"
 ```
 
-Edit `.env` with your credentials:
-```env
-LIVEKIT_URL=wss://your-project.livekit.cloud
-LIVEKIT_API_KEY=your_api_key
-LIVEKIT_API_SECRET=your_api_secret
-TAVILY_API_KEY=your_tavily_key
+## What it can do
 
-# For browser automation (choose one):
-OPENAI_API_KEY=sk-...     # Recommended
-# ANTHROPIC_API_KEY=sk-ant-...
-# GOOGLE_API_KEY=...
-# OLLAMA_MODEL=llama3.1
+| Area | Examples |
+|---|---|
+| **Apps & windows** | open/close/focus apps, move windows between workspaces, tile, fullscreen, float, list monitors |
+| **Any UI** | "click Send", "type my address into the shipping field", "what's on my screen?", numbered-mark clicking |
+| **Keyboard & mouse** | type text, press shortcuts, click, scroll, drag, dictation with "new line" / "scratch that" |
+| **Audio & media** | volume per app, switch output device, play/pause/next on any MPRIS player |
+| **System** | Wi-Fi, VPN, Bluetooth, brightness, night light, power profiles, battery, suspend/reboot |
+| **Sysadmin** | "why is my computer slow", disk hogs, failed services, install/update/remove packages, kill processes |
+| **Files** | "find the PDF I downloaded yesterday", open, move, rename, archive, extract, delete to trash |
+| **Shell** | any command, analysed for risk first; long jobs run in the background and tell you when they finish |
+| **Web** | search with sources, read pages, open URLs, browser automation for multi-step web tasks |
+| **Memory** | remembers your preferences and facts across sessions |
+| **Time** | timers, reminders in plain language, "tell me when this download finishes", battery warnings |
+| **Skills & macros** | Markdown playbooks, teach-by-doing macros, scheduled routines |
+
+`crix tools` lists all 128 tools with their risk levels.
+
+## How it works
+
+```text
+ mic → wake word → VAD → speech-to-text ─┐
+ phone / web dashboard / overlay ────────┼─▶ fast-path router ──▶ tool
+ terminal (crix chat / crix do) ─────────┤         │ no match
+ other agents (crix mcp) ────────────────┘         ▼
+                                           LLM agent loop ⇄ tools ──▶ desktop · input · accessibility tree
+                                                 │                    vision · system · shell · web · MCP
+                                                 ▼
+                                    text-to-speech, streamed sentence by sentence
 ```
 
-### 4. Run
+Every capability is a plain Python function with `@tool`. The same tool serves the voice agent, the terminal, the web UI and the MCP server.
 
-```bash
-# With wake word (always-on) - say "hey livekit" to activate
-nohup uv run src/agent.py dev > crix.log 2>&1 &
+```python
+from crix.core.tools import tool, Risk
 
-# Or without wake word (manual mode)
-uv run src/agent.py console
+@tool(risk=Risk.LOW, category="media")
+async def media_control(action: str) -> str:
+    """Control the active media player.
+
+    Args:
+        action: play, pause, toggle, next or previous.
+    """
+    ...
 ```
 
+## Safety
+
+| Risk | Examples | Default (`normal` mode) |
+|---|---|---|
+| safe | list windows, read the screen, battery level | runs |
+| low | type, click, volume, play/pause, focus a window | runs |
+| medium | write or move files, install a package, toggle Wi-Fi | asks first |
+| high | delete, sudo, kill, shutdown, disk operations | asks first, showing the exact command |
+
+Confirm by voice ("yes" / "no"), from the overlay, or from your phone. Switch modes with `--mode careful|normal|trusted`, or rehearse with `--dry-run`. sudo goes through your askpass helper or polkit, so Crix never sees your password. Everything is logged to `~/.local/state/crix/audit.jsonl`.
+
+## Make it yours
+
+**Skills** are Markdown playbooks in `~/.config/crix/skills/`:
+
+```markdown
 ---
-
-## Usage
-
-### Voice Commands
-
-```
-"Open Firefox"                    → Launch app
-"Switch to workspace 3"           → Change desktop
-"Type hello world"                → Type text
-"Search Google for AI news"       → Browser search
-"Check my Gmail"                  → Open Gmail via browser
-"Add mouse to Amazon cart"        → Shopping automation
-"What time is it?"                → Get current time
-```
-
-### Memory Commands
-
-```
-"Remember that I prefer dark mode"    → Save preference
-"What did I tell you about my name?"  → Search memory
-```
-
+name: focus-mode
+description: Silence distractions and start deep work
+triggers: ["focus mode", "time to focus"]
 ---
+1. Turn on do-not-disturb with do_not_disturb.
+2. Close chat apps (Discord, Slack, Telegram) with close_window.
+3. Play a lo-fi playlist with media_control or open_app.
+4. Set a 50 minute timer and say "Focus mode on."
+```
 
-## Wake Word Setup
+See [`examples/skills/`](examples/skills) for more.
 
-Crix listens for **"hey livekit"** by default. To use a custom wake word:
+**Macros:** say "start recording standup", do the task by voice, then "stop recording". Afterwards, "do standup" replays it.
+
+**Routines:** "every weekday at 9, read my calendar and open Slack".
+
+**MCP servers:** add any MCP server to `config.toml` and its tools become voice commands:
+
+```toml
+[[mcp.servers]]
+name = "github"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-github"]
+```
+
+**Crix as an MCP server:** give Claude Code or Cursor safe control of your desktop:
 
 ```bash
-# Train custom model
-uv run livekit-wakeword run configs/hey_crix.yaml
-
-# Update .env
-CRIX_WAKEWORD_MODEL_PATH=models/hey_crix.onnx
+claude mcp add crix -- uv --directory /path/to/Crix run crix mcp
 ```
 
-### Run on Boot (Optional)
+## Commands
 
-Create `~/.config/systemd/user/crix.service`:
-```ini
-[Unit]
-Description=Crix Voice Assistant
-
-[Service]
-ExecStart=/home/user/.local/bin/uv run /path/to/Crix/src/agent.py dev
-WorkingDirectory=/path/to/Crix
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-```
-
-Enable:
-```bash
-systemctl --user daemon-reload
-systemctl --user enable --now crix
-```
-
----
+| Command | What it does |
+|---|---|
+| `crix` / `crix run` | voice assistant (`--text` to type, `--wake none` for push-to-talk) |
+| `crix chat`, `crix do "…"` | text chat, one-shot command |
+| `crix serve [--lan]` | web dashboard; `--lan` adds a QR code for the phone remote |
+| `crix overlay` | floating status orb with confirm buttons |
+| `crix ptt toggle` | push-to-talk, for binding to a hotkey |
+| `crix doctor [--fix]` | checks your setup and prints install commands for what's missing |
+| `crix models list\|pick` | free and local models available to you |
+| `crix skills`, `crix macros`, `crix routines` | manage your automations |
+| `crix undo [--list]` | revert recent actions |
+| `crix mcp` | expose Crix's tools to other agents |
+| `crix bench` | CrixBench: score a model on 52 desktop tasks, with tools simulated |
 
 ## Configuration
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `CRIX_WAKEWORD_ENABLED` | true | Enable wake word |
-| `CRIX_MEMORY_ENABLED` | true | Enable memory |
-| `CRIX_CHROME_PROFILE` | Default | Chrome profile |
+Copy [`config.example.toml`](config.example.toml) to `~/.config/crix/config.toml`. Every option is documented there: provider and model, voice engines, wake word, safety mode, desktop overrides, MCP servers, and UI.
 
-See [PROJECT.md](PROJECT.md) for full configuration reference.
+**Free models:** with `OPENCODE_API_KEY` or `OPENROUTER_API_KEY` set, `model = "auto"` picks a free model that supports tool calling, and switches to the next one when a model is rate-limited.
 
----
+**Offline:** `ollama pull qwen3:8b`, then set `provider = "ollama"`.
 
-## Tech Stack
+## Requirements
 
-| Component | Technology |
-|---|---|
-| Voice Framework | [LiveKit Agents](https://docs.livekit.io/agents/) |
-| STT | Deepgram Nova-3 |
-| LLM | OpenAI GPT-4.1 Mini |
-| TTS | ElevenLabs Turbo |
-| VAD | Silero |
-| Input | ydotool |
-| Browser | browser-use |
-| Web Search | Tavily |
+- Linux with Wayland (Hyprland, Sway, GNOME, KDE) or X11
+- Python 3.12+ and [uv](https://docs.astral.sh/uv/)
+- `ydotool` for typing and clicking, plus `grim` (Wayland) for screenshots
+- Optional: an NVIDIA GPU for fast local speech, and AT-SPI enabled for app control (`crix doctor` explains how)
 
----
+## Roadmap
 
-## Project Structure
+- Mouse grid for hands-free pointing ("show grid … 7 … 3 … click")
+- Semantic file search ("the tax PDF from last week")
+- Owner voice verification before privileged actions
+- Bundled "hey crix" wake-word model
+- Flatpak, Nix flake and an AUR release
 
-```
-crix/
-├── src/
-│   ├── agent.py              # Entry point
-│   ├── tools.py              # Voice tools
-│   ├── config.py             # Configuration
-│   ├── wakeword/             # Wake word detection
-│   └── backends/             # System backends
-├── models/                   # Wake word models
-├── memory/                   # Session memory
-├── MEMORY.md                 # Long-term memory
-├── PROJECT.md               # Full documentation
-└── pyproject.toml
-```
+## Contributing
 
----
+Issues and PRs are welcome, especially new desktop adapters, skills and CrixBench tasks. Run the tests with `uv run pytest`.
 
 ## License
 
-MIT — See [LICENSE](LICENSE) file.
+MIT
