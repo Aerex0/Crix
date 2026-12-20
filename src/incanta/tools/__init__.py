@@ -18,6 +18,7 @@ TOOL_MODULES = [
     "desktop",       # windows, workspaces, apps   (desktop)
     "input",         # keyboard, mouse             (desktop)
     "screen",        # screenshots, a11y tree, vision clicking (perception)
+    "elements",      # numbered element table: press/type/focus by number (perception)
     "system",        # audio, media, network, bluetooth, power, display, packages, processes
     "files",         # find/open/move/trash files  (system)
     "shell",         # guarded shell               (safety)
