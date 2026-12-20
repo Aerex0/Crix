@@ -234,6 +234,18 @@ timeout = 8.0            # seconds per helper request; a hung app kills and rest
 max_depth = 40
 max_elements = 1500
 
+[perception.elements]
+max_items = 80           # rows in the numbered table the model sees (focused, popups and named controls win)
+max_scan = 1000          # most nodes the helper inspects per snapshot
+budget_ms = 400          # time cap for the tree walk on toolkits without the Collection interface
+timeout = 4.0            # seconds per helper request
+
+[perception.settle]
+timeout = 1.5            # how long an action waits for the screen to react before saying "nothing changed"
+atspi_events = true      # use accessibility change events (fast) when the app exposes a tree
+diff_threshold = 0.002   # screenshot fallback: share of thumbnail pixels that must change
+poll_interval = 0.08     # screenshot fallback: seconds between thumbnails
+
 [perception.marks]
 max = 80                 # most numbered marks on one image
 min_size = 10            # smallest detected box side, logical px
