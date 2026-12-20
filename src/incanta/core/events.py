@@ -36,6 +36,13 @@ Acting modes, kill switch and the companion cursor (``core.modes``, ``core.kills
   ink               {"op", "x", "y", "w"?, "h"?, "x2"?, "y2"?, "r"?, "label"?, "ttl"?}
                     op = point|circle|arrow|highlight|clear (guide mode drawing)
   input_posted      {"op", "t", "backend", "turn_id"?, ...}  emitted once per delivered input by the input guard
+
+Latency marks (read by ``incanta.core.clock``; payload may carry ``t=time.monotonic()``
+and ``turn_id``; without ``t`` the arrival time is used). Besides llm_first_token,
+line_dispatched, input_posted and screen_reacted above:
+  speech_end       {}                                  VAD end of a command utterance (voice runtime)
+  transcript_final {"text"}                            final transcript (``transcript`` final=True also counts)
+  tts_started      {}                                  first audio of the reply started playing (voice runtime)
 """
 
 from __future__ import annotations
