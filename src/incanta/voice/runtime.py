@@ -319,6 +319,7 @@ class VoiceRuntime:
             self._dictation_q.put_nowait(audio)
             self.start_listening("dictation", self.s.dictation_idle_s)
         else:
+            self.bus.emit("speech_end")
             self._set_state(State.THINKING)
             self._spawn_turn(self._turn_from_audio(audio))
 
@@ -327,6 +328,7 @@ class VoiceRuntime:
         if hit.remainder and len(hit.remainder.split()) >= 2 and hit.audio is not None:
             # "hey incanta, open firefox" in one breath: no second round trip.
             self._t_end_speech = time.perf_counter()
+            self.bus.emit("speech_end")
             self._set_state(State.THINKING)
             self._spawn_turn(self._turn_from_audio(hit.audio, strip_wake=True, fallback=hit.remainder))
         else:
@@ -461,6 +463,7 @@ class VoiceRuntime:
                 if first:
                     first = False
                     self.barge.new_playback()
+                    self.bus.emit("tts_started")
                     self._set_state(State.SPEAKING)
                     if self._t_end_speech:
                         total = (time.perf_counter() - self._t_end_speech) * 1000
@@ -802,6 +805,9 @@ async def _amain(args: argparse.Namespace) -> int:
         mic=mic, player=player, vad=m["vad"], stt=m["stt"], tts=m["tts"], wake=m["wake"],
         agent_factory=_make_agent, settings=settings, endpoint=EndpointConfig.from_config(),
     )
+    from incanta.core.clock import install as install_clock
+
+    install_clock(rt.bus, origin="voice")
     ui = None if args.no_ui else await _start_ui(rt)
     background = await _start_background(rt)
     loop = asyncio.get_running_loop()
