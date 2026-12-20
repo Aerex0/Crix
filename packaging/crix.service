@@ -1,0 +1,22 @@
+# Crix voice assistant (systemd --user).
+#   cp packaging/crix.service ~/.config/systemd/user/ && systemctl --user enable --now crix
+#   journalctl --user -u crix -f
+[Unit]
+Description=Crix voice-controlled desktop assistant
+Documentation=https://github.com/aerex/Crix
+After=pipewire.service wireplumber.service graphical-session.target ydotool.service
+Wants=ydotool.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/crix run
+Restart=on-failure
+RestartSec=3
+# Keep the session environment (WAYLAND_DISPLAY, HYPRLAND_INSTANCE_SIGNATURE, DBUS...)
+# imported by your compositor via `systemctl --user import-environment` / dbus-update-activation-environment.
+Environment=PYTHONUNBUFFERED=1
+Nice=-2
+
+[Install]
+WantedBy=graphical-session.target
