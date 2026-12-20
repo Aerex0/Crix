@@ -1,0 +1,92 @@
+"""Shared fixtures for brain tests: isolated registry, context, config and fake LLM."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from typing import Any, Literal
+
+import pytest
+
+from crix.config import reset_config
+from crix.core.context import ToolContext
+from crix.core.events import EventBus
+from crix.core.tools import Risk, ToolRegistry, ToolResult, tool
+
+
+@pytest.fixture(autouse=True)
+def _isolated(tmp_path, monkeypatch):
+    monkeypatch.setenv("CRIX_CONFIG", str(tmp_path / "none.toml"))
+    monkeypatch.setenv("CRIX__PATHS__CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("CRIX__PATHS__STATE_DIR", str(tmp_path / "state"))
+    reset_config()
+    import crix.brain.prompt as prompt
+
+    monkeypatch.setattr(prompt, "build_system_prompt", lambda ctx=None, **kw: "You are Crix (test).")
+    yield
+    reset_config()
+
+
+@pytest.fixture
+def registry() -> ToolRegistry:
+    reg = ToolRegistry()
+
+    @tool(registry=reg, category="audio", risk=Risk.LOW)
+    def set_volume(percent: int) -> str:
+        """Set volume."""
+        return f"Volume set to {percent}%."
+
+    @tool(registry=reg, category="audio", risk=Risk.LOW)
+    def change_volume(delta: int) -> str:
+        """Change volume."""
+        return f"Volume changed by {delta}."
+
+    @tool(registry=reg, category="audio", risk=Risk.LOW)
+    def mute(muted: bool = True) -> str:
+        """Mute."""
+        return "Muted." if muted else "Unmuted."
+
+    @tool(registry=reg, category="media", risk=Risk.LOW)
+    def media_control(action: Literal["play", "pause", "toggle", "next", "previous"]) -> str:
+        """Media."""
+        return f"Media {action}."
+
+    @tool(registry=reg, category="desktop", risk=Risk.LOW)
+    def switch_workspace(workspace: str) -> str:
+        """Workspace."""
+        return f"Workspace {workspace}."
+
+    @tool(registry=reg, category="desktop", risk=Risk.LOW)
+    def open_app(name: str) -> str:
+        """Open app."""
+        return f"Opened {name}."
+
+    @tool(registry=reg, category="basics")
+    def get_time() -> str:
+        """Time."""
+        return "It's 9:41 AM."
+
+    @tool(registry=reg, category="basics")
+    def calculate(expression: str) -> str:
+        """Calc."""
+        from crix.tools.basics import safe_eval
+
+        return f"{expression} = {safe_eval(expression)}"
+
+    @tool(registry=reg, category="screen")
+    def take_screenshot() -> ToolResult:
+        """Screenshot."""
+        return ToolResult(ok=True, output="Screenshot taken.", image=b"\x89PNG fake")
+
+    return reg
+
+
+@pytest.fixture
+def ctx() -> ToolContext:
+    return ToolContext(mode="trusted", bus=EventBus(), audit_path=None, origin="test")
+
+
+# -- fake LLM ---------------------------------------------------------------
+
+
+from brain_fakes import FakeLLM, call_chunks, text_chunks  # noqa: E402,F401
