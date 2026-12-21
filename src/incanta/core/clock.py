@@ -60,6 +60,7 @@ MARKS = (
 CLOCKS = ("stt", "think", "dispatch", "input", "react", "reply", "total")
 
 # Events the clock reacts to. Kinds in the first group map 1:1 to a mark.
+_LINE_CHARS = 80   # a dispatched line is logged this long at most: typed text can be private
 _DIRECT = {"speech_end", "transcript_final", "llm_first_token", "line_dispatched", "input_posted", "screen_reacted"}
 KINDS = _DIRECT | {"transcript", "tool_call", "reply", "tts_started", "state"}
 
@@ -84,6 +85,7 @@ class Timeline:
     marks: dict[str, float] = field(default_factory=dict)
     counts: dict[str, int] = field(default_factory=dict)
     tools: list[str] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
     explicit_id: bool = False
 
     def mark(self, name: str, t: float) -> None:
@@ -136,6 +138,7 @@ class Timeline:
             "clocks": self.clocks(),
             "counts": dict(self.counts),
             "tools": self.tools[:20],
+            "lines": self.lines[:40],
             "fast_path": "tool_call" in self.marks and "llm_first_token" not in self.marks,
         }
 
@@ -287,7 +290,10 @@ class Clock:
                 self.close()
             return
         if kind in _DIRECT:
-            self._ensure(t, turn_id).mark(kind, t)
+            cur = self._ensure(t, turn_id)
+            cur.mark(kind, t)
+            if kind == "line_dispatched" and d.get("line"):
+                cur.lines.append(str(d["line"])[:_LINE_CHARS])
             return
         if kind == "tool_call":
             cur = self._ensure(t, turn_id)

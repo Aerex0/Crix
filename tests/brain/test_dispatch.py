@@ -313,3 +313,14 @@ async def test_press_always_still_respects_the_mode_check(ctx, registry, monkeyp
     inp = FakeInput()
     await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
     assert inp.log == [] and calls == [(3, "press")]
+
+
+async def test_typed_text_for_a_password_field_is_not_logged(ctx):
+    seen = events(ctx)
+    pw = SimpleNamespace(role="password text", name="Password", rect=(0, 0, 9, 9))
+    table = SimpleNamespace(get=lambda i: pw if i == 2 else None)
+    d = Dispatcher(ctx, FakeExecutor(), gate=None)
+    d.submit(parse_line('type #2 "hunter2"', table))
+    await d.finish()
+    lines = [e.data["line"] for e in seen if e.kind == "line_dispatched"]
+    assert lines == ['type #2 "***"']

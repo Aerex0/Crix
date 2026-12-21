@@ -180,7 +180,8 @@ class Dispatcher:
         self._stopped = True
 
     async def _one(self, cmd: Command) -> None:
-        self.ctx.emit("line_dispatched", t=time.monotonic(), turn_id=self.turn_id, index=cmd.index, verb=cmd.verb, line=cmd.raw)
+        self.ctx.emit("line_dispatched", t=time.monotonic(), turn_id=self.turn_id, index=cmd.index, verb=cmd.verb,
+                      line=_loggable(cmd))
         if cmd.verb == "done":
             self.report.done = cmd.args.get("text", "")
             self.report.outcomes.append(LineOutcome(cmd.index, cmd.raw, True, "", "done"))
@@ -238,6 +239,14 @@ class Dispatcher:
 
 def _t(fn: Any, *a: Any) -> Any:
     return asyncio.to_thread(fn, *a)
+
+
+def _loggable(cmd: Command) -> str:
+    """The line as it may appear in logs: typed text into a password field is hidden."""
+    role = str(getattr(cmd.args.get("element"), "role", "") or "")
+    if cmd.verb == "type" and "password" in role:
+        return f'type #{cmd.args.get("id")} "***"'
+    return cmd.raw
 
 
 def _describe_el(el: Any) -> str:

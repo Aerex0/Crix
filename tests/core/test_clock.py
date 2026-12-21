@@ -66,6 +66,7 @@ def test_full_voice_turn_clocks(setup):
         "react": 150.0, "reply": 1700.0, "total": 1710.0,
     }
     assert rec["tools"] == ["press"]
+    assert rec["lines"] == ["press 12"]
     assert rec["fast_path"] is False
     assert list(rec["marks"])[0] == "speech_end"
 
@@ -191,3 +192,11 @@ def test_install_respects_config(tmp_path, monkeypatch):
     finally:
         clk.uninstall()
         reset_config()
+
+
+def test_logged_lines_are_cut_to_eighty_characters(setup):
+    bus, now, c, _ = setup
+    bus.emit("state", state="thinking")
+    bus.emit("line_dispatched", line='type #3 "' + "x" * 200 + '"')
+    bus.emit("state", state="idle")
+    assert len(c.turns[0]["lines"][0]) == 80
