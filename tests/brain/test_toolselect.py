@@ -5,7 +5,8 @@ from incanta.core.context import ToolContext
 from incanta.core.events import EventBus
 from incanta.core.tools import ToolRegistry, tool
 
-CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web", "reminders", "mcp:github"}
+CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web", "reminders", "mcp:github",
+        "apps", "modes", "skills"}
 
 
 @pytest.mark.parametrize(
@@ -17,6 +18,11 @@ CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web"
         ("click the send button", {"screen"}),
         ("remind me in 10 minutes to stretch", {"reminders"}),
         ("open my github issues", {"mcp:github"}),
+        ("switch to the inbox tab in the browser", {"apps"}),
+        ("go to drive mode", {"modes"}),
+        ("just show me how", {"modes"}),
+        ("press element 12", {"screen"}),
+        ("forget that saved path", {"skills"}),
         ("hello there", set()),
     ],
 )

@@ -35,13 +35,17 @@ KEYWORDS: dict[str, list[str]] = {
     "processes": ["process*", "kill", "task*", "cpu", "ram", "memory usage", "hogging", "frozen", "not responding"],
     "system": ["slow", "health", "diagnos*", "disk", "storage", "temperature", "hot", "uptime", "system", "fan", "lag*"],
     "files": ["file*", "folder*", "director*", "download*", "document*", "pdf", "photo*", "picture*", "rename", "move", "copy", "delete", "trash", "zip", "unzip", "extract", "archive", "open the", "find"],
-    "screen": ["click*", "screen", "button", "see", "look*", "read", "what's this", "what is this", "error", "tab", "menu", "field", "select", "scroll", "screenshot", "page", "window says", "dialog", "check box", "toggle"],
+    "screen": ["click*", "screen", "button", "see", "look*", "read", "what's this", "what is this", "error", "tab", "menu", "field", "select", "scroll", "screenshot", "page", "window says", "dialog", "check box", "toggle", "element*"],
     "input": ["type", "typing", "press", "key*", "shortcut", "enter", "paste", "mouse", "scroll", "drag", "dictat*", "write"],
     "web": ["search", "google", "look up", "lookup", "web", "website", "browse", "url", "news", "weather", "who is", "what is", "price", "latest", "online"],
     "memory": ["remember", "recall", "forget", "my favorite", "you know", "last time", "prefer*", "note that"],
     "reminders": ["remind*", "timer", "alarm", "in \\d+ minutes", "tell me when", "notify me", "alert me", "countdown", "schedule"],
-    "skills": ["skill*", "record*", "macro*", "routine*", "every day", "every morning", "every weekday", "teach", "replay", "workflow"],
+    "skills": ["skill*", "record*", "macro*", "routine*", "every day", "every morning", "every weekday", "teach", "replay", "workflow",
+               "app map*", "saved path*", "app note*"],
     "safety": ["undo", "revert", "take that back", "restore"],
+    "apps": ["tab", "tabs", "page", "browser", "link*", "website*", "chrome", "chromium", "brave", "url", "uri"],
+    "modes": ["mode", "drive", "guide me", "dry run", "dry-run", "background", "take over", "take the wheel",
+              "use my mouse", "show me how", "pretend", "hands off", "my mouse"],
 }
 
 _PATTERNS: dict[str, re.Pattern[str]] = {}
