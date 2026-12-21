@@ -215,6 +215,40 @@ paste_restore_delay = 0.4
 # Perception: screenshots, accessibility tree, set-of-marks, vision grounding.
 # Owned by incanta.perception.* and incanta.tools.screen. All keys optional.
 
+[input.pointer]
+# How the real pointer reaches a target: "teleport" (instant, exact) or "glide"
+# (10-15 eased steps over ~200 ms along a slight curve, for hover menus and tooltips).
+motion = "teleport"
+glide_steps = 12
+glide_ms = 200
+glide_curve = 0.08
+# auto | desktop (compositor warp: Hyprland, sway) | portal (RemoteDesktop, asks once) | backend
+backend = "auto"
+
+[modes]
+# How Incanta acts by default:
+#   background  through accessibility and app APIs; your pointer and focus never move
+#   drive       real mouse and keyboard (needs a stop key; touching them pauses it)
+#   guide       points and draws on the overlay, never clicks
+#   dry_run     shows every step, posts nothing
+# Switch any time: "guide me", "drive mode", "dry run", "background mode".
+default = "background"
+# When background mode can't do a step without the mouse: ask | auto | never
+escalate = "ask"
+
+[killswitch]
+enabled = true
+# Refuse drive mode when no stop key could be bound.
+required = true
+# Two Escape presses within this many seconds stop everything.
+window_s = 1.0
+# Pause driving when you touch the mouse or keyboard.
+takeover = true
+
+[companion]
+# Milliseconds the companion cursor gets to fly to a target before the click lands.
+lead_ms = 90
+
 [perception]
 screenshot_dir = "~/Pictures/Screenshots"  # take_screenshot default folder
 verify_delay = 0.45      # seconds to wait after a click before re-reading the UI to report what changed
@@ -490,3 +524,4 @@ margin = 18            # px from the screen edges
 size = 56              # orb diameter, px
 width = 300            # speech bubble width, px
 idle_opacity = 0.55    # orb opacity while idle (it is click-through when idle)
+companion = true       # companion cursor, guide ink and countdown pill (full-screen, click-through)
