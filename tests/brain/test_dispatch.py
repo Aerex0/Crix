@@ -246,3 +246,70 @@ async def test_call_and_open_go_through_the_registry(ctx, registry):
     ex = DesktopExecutor(None, None, registry, FakeInput())
     res = await ex.execute(parse_line('open "firefox"'), ctx)
     assert res.ok and res.output == "Opened firefox."
+
+
+def _press_setup(monkeypatch, setting, role="push button", rect=(100, 200, 40, 20)):
+    import sys
+
+    from incanta.brain import dispatch
+
+    calls = []
+
+    async def act(ctx, el_id, action, text=None):
+        calls.append((el_id, action))
+        return SimpleNamespace(ok=True, reason="")
+
+    monkeypatch.setitem(sys.modules, "incanta.perception.elements", SimpleNamespace(act=act))
+    monkeypatch.setattr(dispatch, "_cfg", lambda key, default: setting)
+    el = SimpleNamespace(role=role, name="Documents", rect=rect)
+    table = SimpleNamespace(get=lambda i: el if i == 3 else None)
+    return calls, table
+
+
+async def test_press_clicks_the_real_pointer_in_drive_mode(ctx, registry, monkeypatch):
+    calls, table = _press_setup(monkeypatch, "auto")
+    ctx.state["act_mode"] = "drive"
+    inp = FakeInput()
+    res = await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert res.ok and inp.log == [("click", 120, 210, "left", 1)] and calls == []
+
+
+async def test_press_double_clicks_items_that_open(ctx, registry, monkeypatch):
+    _, table = _press_setup(monkeypatch, "auto", role="list item")
+    ctx.state["act_mode"] = "drive"
+    inp = FakeInput()
+    await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert inp.log == [("click", 120, 210, "left", 2)]
+
+
+async def test_press_stays_in_the_background_when_auto_and_not_driving(ctx, registry, monkeypatch):
+    calls, table = _press_setup(monkeypatch, "auto")
+    ctx.state["act_mode"] = "background"
+    inp = FakeInput()
+    await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert inp.log == [] and calls == [(3, "press")]
+
+
+async def test_press_never_moves_the_pointer_when_set_to_never(ctx, registry, monkeypatch):
+    calls, table = _press_setup(monkeypatch, "never")
+    ctx.state["act_mode"] = "drive"
+    inp = FakeInput()
+    await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert inp.log == [] and calls == [(3, "press")]
+
+
+async def test_press_falls_back_when_the_element_is_off_screen(ctx, registry, monkeypatch):
+    calls, table = _press_setup(monkeypatch, "auto", rect=(5000, 10, 40, 20))
+    ctx.state["act_mode"] = "drive"
+    frame = SimpleNamespace(scale=1.0, origin=(0, 0), width=1920, height=1080)
+    inp = FakeInput()
+    await DesktopExecutor(frame, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert inp.log == [] and calls == [(3, "press")]
+
+
+async def test_press_always_still_respects_the_mode_check(ctx, registry, monkeypatch):
+    calls, table = _press_setup(monkeypatch, "always")
+    ctx.state["act_mode"] = "guide"
+    inp = FakeInput()
+    await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert inp.log == [] and calls == [(3, "press")]

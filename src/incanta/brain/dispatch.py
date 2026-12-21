@@ -256,6 +256,71 @@ def _center(rect: Any) -> tuple[int, int] | None:
     return int(x + w / 2), int(y + h / 2)
 
 
+OPENS_ON_ACTIVATION = frozenset({"list item", "table cell", "tree item", "icon"})
+
+
+def visible_click_point(element: Any, frame: Any = None) -> tuple[int, int] | None:
+    """Where to put the real pointer for ``element``: its on-screen centre, or None.
+
+    Element rectangles are already global logical pixels (the table applies the
+    window offset), so no frame scaling is needed. A missing, empty or
+    off-screen rectangle gives None and the caller uses the accessibility action.
+    """
+    rect = getattr(element, "rect", None)
+    try:
+        _, _, w, h = rect
+    except (TypeError, ValueError):
+        return None
+    center = _center(rect)
+    if center is None or w <= 0 or h <= 0:
+        return None
+    x, y = center
+    ox, oy = (getattr(frame, "origin", None) or (0, 0)) if frame is not None else (0, 0)
+    scale = float(getattr(frame, "scale", 1.0) or 1.0) if frame is not None else 1.0
+    width = getattr(frame, "width", None)
+    height = getattr(frame, "height", None)
+    right = ox + width / scale if width else float("inf")
+    bottom = oy + height / scale if height else float("inf")
+    if x < ox or y < oy or x >= right or y >= bottom:
+        return None
+    return x, y
+
+
+async def wants_visible_pointer(ctx: ToolContext) -> bool:
+    """Whether a press should move the real pointer and click, per ``agent.screen.visible_pointer``.
+
+    "never" keeps every press on the accessibility action. "always" asks for a
+    real pointer through the normal mode check (which may ask the user once per
+    turn). "auto" shows the click only when drive mode is already allowed for
+    this turn, either set by the user or escalated with their consent, so it
+    never prompts and never moves the pointer in background mode.
+    """
+    from incanta.core.modes import ESCALATED_KEY, ActMode, current_mode
+    from incanta.core.preflight import Blocked, check_mode
+    from incanta.core.modes import ActionKind
+
+    setting = str(_cfg("agent.screen.visible_pointer", "auto")).lower()
+    if setting == "never":
+        return False
+    if setting == "auto":
+        turn = str(ctx.state.get("turn_id", ""))
+        return current_mode(ctx) is ActMode.DRIVE or bool(turn and ctx.state.get(ESCALATED_KEY) == turn)
+    try:
+        await check_mode(ctx, ActionKind.POINTER, "show the click")
+    except Blocked:
+        return False
+    return True
+
+
+def _cfg(key: str, default: Any) -> Any:
+    try:
+        from incanta.config import get_config
+
+        return get_config().get(key, default)
+    except Exception:  # noqa: BLE001
+        return default
+
+
 class DesktopExecutor:
     """Acts on the real desktop for one turn, given the frame and table the model saw."""
 
@@ -318,6 +383,12 @@ class DesktopExecutor:
         return LineResult(True, _describe_el(cmd.args.get("element")))
 
     async def _do_press(self, cmd: Command, ctx: ToolContext) -> LineResult:
+        element = cmd.args.get("element")
+        point = visible_click_point(element, self.frame) if element is not None else None
+        if point is not None and await wants_visible_pointer(ctx):
+            clicks = 2 if getattr(element, "role", "") in OPENS_ON_ACTIVATION else 1
+            await _t(self.input.click, point[0], point[1], "left", clicks)
+            return LineResult(True, _describe_el(element))
         return await self._element(cmd, ctx, "press")
 
     async def _do_focus(self, cmd: Command, ctx: ToolContext) -> LineResult:
