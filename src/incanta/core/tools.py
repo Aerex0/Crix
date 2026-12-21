@@ -263,12 +263,19 @@ class ToolRegistry:
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001 - tools must never crash the agent
-            log.exception("tool %s failed", name)
+            if isinstance(e, _EXPECTED_ERRORS):
+                log.info("tool %s: %s", name, e)
+            else:
+                log.exception("tool %s failed", name)
             result = ToolResult(ok=False, output=f"Error in {name}: {type(e).__name__}: {e}")
         elapsed = time.monotonic() - started
         ctx.audit(name, args, result, spec.risk, elapsed)
         ctx.emit("tool_result", name=name, ok=result.ok, output=result.output[:500], elapsed=elapsed)
         return result
+
+
+# Errors that mean "not found / not possible", not a bug: no traceback for these.
+_EXPECTED_ERRORS = (LookupError, FileNotFoundError, NotADirectoryError)
 
 
 def _format_confirm(spec: ToolSpec, args: dict[str, Any]) -> str:
