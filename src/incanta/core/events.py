@@ -21,6 +21,10 @@ Event kinds (``kind`` string, payload is a dict):
   job_finished   {"id", "command", "code", "output"}   a background shell job ended
   level          {"level": 0..1}                       mic loudness, for UI animation
   error          {"message"}
+  speech_end       {"t", "turn_id", "early"?, "fast_path"?, "hangover_skipped_ms"?}  utterance closed (monotonic t)
+  transcript_final {"t", "turn_id", "text", "stt_ms", "source": "full"|"early"|"fast_path"}
+  barge_in         {"t", "turn_id"}                   the user spoke over Incanta; the turn was cancelled
+  ui_candidates    {"tool", "args": [dict], "chosen"} ranked alternatives for a UI step ("no, the other one")
   appmap_step     {"app", "id", "index", "action", "ok", "t"}     one replayed app map step
   appmap_replay   {"app", "intent", "id", "ok", "steps", "failed_at", "reason", "elapsed_ms", "confidence"}
   appmap_recorded {"app", "intent", "id", "change": "new"|"updated"|"alias"|"healed", "steps"}
@@ -42,10 +46,9 @@ Acting modes, kill switch and the companion cursor (``core.modes``, ``core.kills
 
 Latency marks (read by ``incanta.core.clock``; payload may carry ``t=time.monotonic()``
 and ``turn_id``; without ``t`` the arrival time is used). Besides llm_first_token,
-line_dispatched, input_posted and screen_reacted above:
-  speech_end       {}                                  VAD end of a command utterance (voice runtime)
-  transcript_final {"text"}                            final transcript (``transcript`` final=True also counts)
-  tts_started      {}                                  first audio of the reply started playing (voice runtime)
+line_dispatched, input_posted, screen_reacted, speech_end and transcript_final above
+(``transcript`` final=True also counts as transcript_final):
+  tts_started      {"t", "turn_id"}                    first audio of the reply started playing (voice runtime)
 """
 
 from __future__ import annotations
