@@ -472,7 +472,8 @@ class IncantaAgent:
             self._learner.intent = text
         try:
             self.ctx.emit("state", state="thinking")
-            if not (await self._fast_path(text, images, say)):
+            scope = await self._app_scope(text, images)
+            if not (await self._fast_path(text, images, say, scope)):
                 if self._wants_screen(text, images):
                     replay = await self._try_app_map(text, say)
                     if replay is not True:
@@ -507,8 +508,33 @@ class IncantaAgent:
             return "I can't reach a language model right now. Run incanta doctor to check the setup."
         return "Sorry, something went wrong on my side."
 
-    async def _fast_path(self, text: str, images: list[bytes], say: Any) -> bool:
+    async def _app_scope(self, text: str, images: list[bytes]) -> Any:
+        """The open window this request is about (named or focused), looked up once per turn."""
+        self.ctx.state.pop("app_scope", None)
+        if images or self.screen_mode == "never":
+            return None
+        from incanta.brain.appscope import desktop_entry_app_id, find_scope
+
+        def lookup() -> Any:
+            from incanta.desktop import get_desktop
+
+            return find_scope(text, get_desktop().list_windows(), desktop_entry_app_id)
+
+        try:
+            scope = await asyncio.to_thread(lookup)
+        except Exception as e:  # noqa: BLE001 - no window list on this desktop: behave as before
+            log.debug("app scope unavailable: %s", e)
+            return None
+        if scope is not None:
+            self.ctx.state["app_scope"] = scope
+        return scope
+
+    async def _fast_path(self, text: str, images: list[bytes], say: Any, scope: Any = None) -> bool:
         if not self.use_router or images:
+            return False
+        from incanta.brain.appscope import is_installed_app, skips_fast_path
+
+        if skips_fast_path(scope, text, is_installed_app):
             return False
         from incanta.brain.router import match
 
@@ -535,14 +561,21 @@ class IncantaAgent:
         from incanta.brain.prompt import build_system_prompt
 
         await self._note_focus()
-        system = await asyncio.to_thread(build_system_prompt, self.ctx, extra=self._channel_hint(text))
+        extra = self._channel_hint(text)
+        scope = self.ctx.state.get("app_scope")
+        if scope is not None:
+            extra = f"{extra}\n{scope.hint()}" if extra else scope.hint()
+        system = await asyncio.to_thread(build_system_prompt, self.ctx, extra=extra)
         self.history.append({"role": "user", "content": text})
         if images:
             await self._attach_images(images, "The user shared this image.", from_screen=False)
         from incanta.brain.toolselect import match_categories
 
         self.tool_selector.begin_turn(text, self.ctx)
-        ui_words = bool(match_categories(text, set(UI_CATEGORIES)))
+        ui_words = bool(match_categories(text, set(UI_CATEGORIES))) or scope is not None
+        if scope is not None:
+            picked = set(self.ctx.state.get("tool_categories") or ())
+            self.ctx.state["tool_categories"] = picked | (UI_CATEGORIES & self.tool_selector.categories())
         self._last_said = time.monotonic()
         nudged = False
         for step in range(self.max_steps):
