@@ -269,6 +269,7 @@ async def run_once(sc: Scenario, p: Params, jit: Jitter) -> dict[str, Any]:
     ctx = ToolContext(bus=bus, mode="normal", origin="bench", audit_path=None, confirm_fn=_approve)
     agent = IncantaAgent(ctx, reg, llm, use_router=True)
     agent.stream_replies = True
+    agent.screen_mode = "never"  # these scenarios script JSON tool calls
 
     bus.emit("speech_end", t=time.monotonic())
     await jit.sleep(p.stt_ms)
