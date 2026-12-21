@@ -27,6 +27,7 @@ TOOL_MODULES = [
     "skills",        # skills, macros, routines    (platform)
     "reminders",     # timers, reminders, watchers (platform)
     "incanta.integrations.mcp_client",  # tools proxied from configured MCP servers
+    "incanta.core.modes",  # set_act_mode + "guide me" / "drive mode" fast path
 ]
 
 _loaded = False
