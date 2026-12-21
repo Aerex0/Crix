@@ -5,9 +5,9 @@ import os
 
 import pytest
 
-from crix.core.context import ToolContext
-from crix.core.tools import PermissionDenied, Risk
-from crix.safety import shell, trash, undo
+from incanta.core.context import ToolContext
+from incanta.core.tools import PermissionDenied, Risk
+from incanta.safety import shell, trash, undo
 
 
 async def test_safe_command_runs_without_asking(ctx, asker):
@@ -56,7 +56,7 @@ async def test_long_output_truncated_head_and_tail(ctx):
 
 async def test_timeout_becomes_background_job(ctx, monkeypatch):
     events = []
-    from crix.core.events import BUS
+    from incanta.core.events import BUS
 
     unsub = BUS.subscribe(lambda ev: events.append(ev), {"notify", "job_finished"})
     try:

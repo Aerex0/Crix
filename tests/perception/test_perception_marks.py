@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageDraw
 
-from crix.core.context import ToolContext
-from crix.perception import atspi, marks
-from crix.perception.screen import ScreenMap
+from incanta.core.context import ToolContext
+from incanta.perception import atspi, marks
+from incanta.perception.screen import ScreenMap
 
 from perception_fixtures import SNAPSHOT
 
@@ -39,7 +39,7 @@ def test_detect_boxes_finds_buttons_and_text():
 
 def test_build_marks_with_atspi_elements_and_store():
     img = Image.new("RGB", (800, 600), "white")
-    img.info["crix_map"] = ScreenMap(100, 50, 1.0, 1.0)  # window capture at 100,50
+    img.info["incanta_map"] = ScreenMap(100, 50, 1.0, 1.0)  # window capture at 100,50
     els = [atspi.Element.from_dict(d) for d in SNAPSHOT["elements"][:4]]
     for e in els:  # make them logical (as snapshot_full would)
         x, y, w, h = e.bbox
@@ -63,7 +63,7 @@ def test_build_marks_with_atspi_elements_and_store():
 
 def test_build_marks_cv_fallback_maps_hidpi():
     img = _ui_image().resize((1600, 1200))
-    img.info["crix_map"] = ScreenMap(0, 0, 2.0, 2.0)
+    img.info["incanta_map"] = ScreenMap(0, 0, 2.0, 2.0)
     ms = marks.build_marks(img, None)
     assert ms.marks
     # a mark over the first button, in logical coords (button at 50..170 x 50..85)

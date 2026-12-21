@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from crix.config import get_config
-from crix.core.tools import REGISTRY, Risk, ToolResult, tool
+from incanta.config import get_config
+from incanta.core.tools import REGISTRY, Risk, ToolResult, tool
 
 
 @pytest.fixture
@@ -31,14 +31,14 @@ def fake_tools():
 
 
 async def test_server_lists_and_calls(fake_tools, ctx):
-    from crix.integrations.mcp_server import build_server
+    from incanta.integrations.mcp_server import build_server
 
     get_config().set("mcp_server.allow_categories", ["zztest"])
     async with create_connected_server_and_client_session(build_server(ctx)) as client:
         names = {t.name for t in (await client.list_tools()).tools}
         assert names == {"zz_hello", "zz_shot", "zz_danger"}
-        res = await client.call_tool("zz_hello", {"name": "crix"})
-        assert not res.isError and res.content[0].text == "hello crix"
+        res = await client.call_tool("zz_hello", {"name": "incanta"})
+        assert not res.isError and res.content[0].text == "hello incanta"
         res = await client.call_tool("zz_shot", {})
         assert res.content[1].type == "image" and res.content[1].mimeType == "image/png"
         res = await client.call_tool("zz_danger", {})
@@ -47,8 +47,8 @@ async def test_server_lists_and_calls(fake_tools, ctx):
 
 
 async def test_server_deny_and_decline(fake_tools):
-    from crix.core.context import ToolContext
-    from crix.integrations.mcp_server import build_server
+    from incanta.core.context import ToolContext
+    from incanta.integrations.mcp_server import build_server
 
     async def no(prompt, risk):
         return False
@@ -66,14 +66,14 @@ async def test_server_deny_and_decline(fake_tools):
 
 
 async def test_confirm_deny_mode():
-    from crix.integrations.mcp_server import mcp_confirm
+    from incanta.integrations.mcp_server import mcp_confirm
 
     get_config().set("mcp_server.confirm", "deny")
     assert await mcp_confirm("x", 3) is False
 
 
 async def test_client_proxies_fake_server(ctx):
-    from crix.integrations import mcp_client
+    from incanta.integrations import mcp_client
 
     script = Path(__file__).with_name("fake_mcp_server.py")
     names = await mcp_client.add_server({
@@ -97,7 +97,7 @@ async def test_client_proxies_fake_server(ctx):
 
 
 async def test_client_lazy_start_from_cache(ctx, monkeypatch):
-    from crix.integrations import mcp_client
+    from incanta.integrations import mcp_client
 
     script = Path(__file__).with_name("fake_mcp_server.py")
     server = {"name": "lazy", "command": sys.executable, "args": [str(script)], "autostart": False}

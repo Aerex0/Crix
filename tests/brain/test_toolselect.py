@@ -1,11 +1,12 @@
 import pytest
 
-from crix.brain.toolselect import ToolSelector, match_categories
-from crix.core.context import ToolContext
-from crix.core.events import EventBus
-from crix.core.tools import ToolRegistry, tool
+from incanta.brain.toolselect import ToolSelector, match_categories
+from incanta.core.context import ToolContext
+from incanta.core.events import EventBus
+from incanta.core.tools import ToolRegistry, tool
 
-CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web", "reminders", "mcp:github"}
+CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web", "reminders", "mcp:github",
+        "apps", "modes", "skills"}
 
 
 @pytest.mark.parametrize(
@@ -17,6 +18,11 @@ CATS = {"basics", "desktop", "shell", "audio", "media", "files", "screen", "web"
         ("click the send button", {"screen"}),
         ("remind me in 10 minutes to stretch", {"reminders"}),
         ("open my github issues", {"mcp:github"}),
+        ("switch to the inbox tab in the browser", {"apps"}),
+        ("go to drive mode", {"modes"}),
+        ("just show me how", {"modes"}),
+        ("press element 12", {"screen"}),
+        ("forget that saved path", {"skills"}),
         ("hello there", set()),
     ],
 )
@@ -32,7 +38,7 @@ def reg():
     for name, cat in [("get_time", "basics"), ("open_app", "desktop"), ("run_command", "shell"),
                       ("set_volume", "audio"), ("media_control", "media"), ("find_files", "files")]:
         tool(lambda: "ok", name=name, category=cat, registry=r)
-    from crix.brain import toolselect
+    from incanta.brain import toolselect
 
     r.register(toolselect.REGISTRY.get("load_tools"))
     return r

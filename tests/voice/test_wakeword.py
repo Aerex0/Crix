@@ -5,16 +5,18 @@ import numpy as np
 import pytest
 from voicefakes import silence, speechlike
 
-from crix.voice.wakeword import TranscriptWake, match_wake
+from incanta.voice.wakeword import TranscriptWake, match_wake
 
 
 @pytest.mark.parametrize("text,ok,rest", [
-    ("Hey Crix, open Firefox.", True, "open Firefox."),
-    ("Hey Cricks.", True, ""),
-    ("Okay crix what time is it", True, "what time is it"),
-    ("Krix!", True, ""),
+    ("Hey Incanta, open Firefox.", True, "open Firefox."),
+    ("Hey in canta, open files.", True, "open files."),
+    ("Okay incanta what time is it", True, "what time is it"),
+    ("Encanta!", True, ""),
+    ("I live in Canada now", False, ""),
+    ("I can't do it", False, ""),
     ("Chris is here", False, ""),
-    ("I told crix about it", False, ""),
+    ("I told incanta about it", False, ""),
     ("hello world", False, ""),
 ])
 def test_match_wake(text, ok, rest):
@@ -26,7 +28,7 @@ def test_transcript_engine_hits_on_segment():
 
     def transcribe(audio):
         seen.append(audio.size)
-        return "Hey Crix, turn the volume up."
+        return "Hey Incanta, turn the volume up."
 
     eng = TranscriptWake(transcribe)
     prob = lambda f: 0.9 if np.abs(f).mean() > 0.05 else 0.0  # noqa: E731
@@ -46,7 +48,7 @@ def test_livekit_engine_quiet_on_silence():
     model = Path(__file__).resolve().parents[2] / "models" / "hey_livekit.onnx"
     if not model.exists():
         pytest.skip("no livekit model")
-    from crix.voice.wakeword import LiveKitWake
+    from incanta.voice.wakeword import LiveKitWake
 
     eng = LiveKitWake(str(model))
     scores = eng.model.predict(np.zeros(32000, np.float32))

@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from crix.desktop import find_apps, list_desktop_entries
-from crix.desktop.base import Window
-from crix.tools.desktop import compute_geometry, window_matches_app
+from incanta.desktop import find_apps, list_desktop_entries
+from incanta.desktop.base import Window
+from incanta.tools.desktop import compute_geometry, window_matches_app
 
 
 def _write(d: Path, name: str, body: str) -> None:
@@ -64,3 +64,24 @@ def test_geometry():
     assert compute_geometry("maximize", area, gap=5) == (65, 15, 1840, 1050)
     x, y, w, h = compute_geometry("right-third", (0, 0, 1920, 1080))
     assert (x, w) == (1280, 640)
+
+
+def test_folder_named_finds_home_folders_by_spoken_name(tmp_path):
+    from incanta.tools.desktop import folder_named
+
+    (tmp_path / "Documents").mkdir()
+    (tmp_path / "notes.txt").write_text("x")
+    assert folder_named("documents", home=tmp_path) == tmp_path / "Documents"
+    assert folder_named("Documents folder", home=tmp_path) == tmp_path / "Documents"
+    assert folder_named(str(tmp_path / "Documents")) == tmp_path / "Documents"
+    assert folder_named("notes.txt", home=tmp_path) is None
+    assert folder_named("go back", home=tmp_path) is None
+    assert folder_named("", home=tmp_path) is None
+
+
+def test_the_launcher_named_after_the_binary_beats_its_helper_tools(tmp_path):
+    apps = tmp_path / "applications"
+    _write(apps, "thunar.desktop", "Name=Thunar File Manager\nExec=thunar %F\n")
+    _write(apps, "thunar-bulk-rename.desktop", "Name=Bulk Rename\nExec=thunar --bulk-rename %F\n")
+    pool = list_desktop_entries([apps], include_hidden=True)
+    assert find_apps("thunar", pool)[0][1].id == "thunar"

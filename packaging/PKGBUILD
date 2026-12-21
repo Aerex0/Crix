@@ -1,11 +1,11 @@
 # Maintainer: aerex
-pkgname=crix-git
-_pkgname=crix
+pkgname=incanta-git
+_pkgname=incanta
 pkgver=0.2.0.r0.g0000000
 pkgrel=1
 pkgdesc="Voice-controlled AI operator for the Linux desktop (Wayland/X11, offline-capable)"
 arch=('any')
-url="https://github.com/aerex/Crix"
+url="https://github.com/Aerex0/Incanta"
 license=('MIT')
 depends=(
   'python' 'python-openai' 'python-httpx' 'python-dotenv' 'python-yaml' 'python-rich'
@@ -56,7 +56,7 @@ package() {
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm755 install.sh "$pkgdir/usr/share/$_pkgname/install.sh"
   # systemd --user unit runs the system-wide binary
-  sed 's|%h/.local/bin/crix|/usr/bin/crix|' packaging/crix.service | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/crix.service"
-  install -Dm644 packaging/crix.desktop "$pkgdir/usr/share/applications/crix.desktop"
-  install -Dm644 packaging/crix-overlay.desktop "$pkgdir/usr/share/$_pkgname/crix-overlay.desktop"
+  sed 's|%h/.local/bin/incanta|/usr/bin/incanta|' packaging/incanta.service | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/incanta.service"
+  install -Dm644 packaging/incanta.desktop "$pkgdir/usr/share/applications/incanta.desktop"
+  install -Dm644 packaging/incanta-overlay.desktop "$pkgdir/usr/share/$_pkgname/incanta-overlay.desktop"
 }

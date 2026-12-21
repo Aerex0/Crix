@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-import crix.brain.models as models
-from crix.brain.models import ModelInfo, candidates, parse_opencode, parse_openrouter, rank
+import incanta.brain.models as models
+from incanta.brain.models import ModelInfo, candidates, parse_opencode, parse_openrouter, rank
 
 OR_SAMPLE = [
     {"id": "z-ai/glm-5.3:free", "pricing": {"prompt": "0", "completion": "0"}, "supported_parameters": ["tools"], "context_length": 1000000, "architecture": {"input_modalities": ["text"]}},

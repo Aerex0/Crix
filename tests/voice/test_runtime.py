@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from voicefakes import FakeAgent, FakeMic, FakePlayer, FakeSTT, FakeTTS, FakeVAD, silence, speechlike, wait_for
 
-from crix.voice.runtime import RuntimeSettings, State, VoiceRuntime
-from crix.voice.vad import EndpointConfig
-from crix.voice.wakeword import WakeHit
+from incanta.voice.runtime import RuntimeSettings, State, VoiceRuntime
+from incanta.voice.vad import EndpointConfig
+from incanta.voice.wakeword import WakeHit
 
 
 class FakeWake:
@@ -20,7 +20,7 @@ class FakeWake:
     def process(self, frame, prob):
         if self.fire:
             self.fire = False
-            return WakeHit("crix", 0.99)
+            return WakeHit("incanta", 0.99)
         return None
 
     def reset(self): ...
@@ -87,7 +87,7 @@ async def test_barge_in_stops_playback_and_interrupts(running):
     mic.push(speechlike(15) + silence(10))
     await wait_for(lambda: rt.state is State.SPEAKING)
     turn = rt._turn
-    mic.push(speechlike(5))  # user talks over Crix
+    mic.push(speechlike(5))  # user talks over Incanta
     await wait_for(lambda: rt.state is State.LISTENING)
     assert player.stops >= 1 and agent.interrupted == 1
     await wait_for(lambda: turn.done())
@@ -150,6 +150,25 @@ async def test_voice_confirm_inside_turn(running):
     mic.push(speechlike(10) + silence(10))
     await wait_for(lambda: results == [True])
     await wait_for(lambda: "Deleted." in tts.texts)
+
+
+async def test_saying_no_during_a_countdown_cancels_it(running):
+    rt, mic, player, stt, tts, wake, agent = build(["press send", "no stop"])
+    player.auto_finish = True
+    results = []
+
+    async def run_turn(text):
+        results.append(await rt.broker.countdown("Pressing Send", 3, emit=rt.ctx.emit))
+        yield "Sent." if results[-1] else "Stopped."
+
+    agent.run_turn = run_turn
+    running(rt)
+    await rt.control("toggle")
+    mic.push(speechlike(15) + silence(10))
+    await wait_for(lambda: rt.state is State.LISTENING and rt._purpose == "confirm")
+    mic.push(speechlike(10) + silence(10))
+    await wait_for(lambda: results == [False])
+    await wait_for(lambda: "Stopped." in tts.texts)
 
 
 async def test_dictation_mode(running):

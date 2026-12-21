@@ -6,15 +6,15 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch, tmp_path):
     """No user config, no cached adapters/backends, no real desktop env."""
-    from crix import config
-    from crix.desktop import reset_desktop
-    from crix.input import reset_input
+    from incanta import config
+    from incanta.desktop import reset_desktop
+    from incanta.input import reset_input
 
-    monkeypatch.setenv("CRIX_CONFIG", str(tmp_path / "none.toml"))
+    monkeypatch.setenv("INCANTA_CONFIG", str(tmp_path / "none.toml"))
     for var in ("HYPRLAND_INSTANCE_SIGNATURE", "SWAYSOCK", "XDG_CURRENT_DESKTOP", "KDE_FULL_SESSION",
                 "XDG_SESSION_TYPE", "DISPLAY", "WAYLAND_DISPLAY", "DESKTOP_SESSION", "YDOTOOL_SOCKET"):
         monkeypatch.delenv(var, raising=False)
-    for k in [k for k in __import__("os").environ if k.startswith("CRIX__")]:
+    for k in [k for k in __import__("os").environ if k.startswith("INCANTA__")]:
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     (tmp_path / "run").mkdir()

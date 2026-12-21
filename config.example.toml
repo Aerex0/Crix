@@ -1,23 +1,35 @@
-# Crix configuration
+# Incanta configuration
 #
-# Copy to ~/.config/crix/config.toml and uncomment what you want to change.
-# Every value shown is the default. API keys go in ~/.config/crix/.env, never here:
+# Copy to ~/.config/incanta/config.toml and uncomment what you want to change.
+# Every value shown is the default. API keys go in ~/.config/incanta/.env, never here:
 #   OPENCODE_API_KEY=...      (OpenCode Zen / Go, free models)
 #   OPENROUTER_API_KEY=...    (OpenRouter ":free" models)
 #   GOOGLE_API_KEY=...        (Gemini free tier)
-# Any key can also be set from the environment: CRIX__LLM__PROVIDER=ollama
+# Any key can also be set from the environment: INCANTA__LLM__PROVIDER=ollama
 
 [safety]
 # mode = "normal"          # careful: ask before any action | normal: ask before changes | trusted: ask only before destructive ones
 # dry_run = false          # describe actions instead of doing them
+
+[safety.countdown]
+# enabled = true              # voice/overlay: "Pressing Send in 3… [Cancel] [Now]" instead of a blocking question
+# seconds = 3
+# on_timeout_high = "cancel"     # unanswered HIGH-risk steps never run
+# on_timeout_medium = "cancel"   # careful / normal mode
+# on_timeout_trusted = "proceed" # MEDIUM steps in trusted mode go ahead unless cancelled
+
+[privacy]
+# ask_consent = true          # ask once before the first screenshot goes to a hosted model (local ones never ask)
+# private_app = ""            # e.g. "firefox": model frames may show only this app, fail closed otherwise
+# hide_apps = ["keepassxc", "bitwarden", "1password"]   # always blacked out in model frames
 
 
 # ============================================================
 # ==== brain ====
 # ============================================================
 
-# Crix brain: LLM, model picking, agent loop.  Put these in ~/.config/crix/config.toml.
-# Env override: CRIX__LLM__PROVIDER=openrouter, CRIX__AGENT__MAX_STEPS=40, ...
+# Incanta brain: LLM, model picking, agent loop.  Put these in ~/.config/incanta/config.toml.
+# Env override: INCANTA__LLM__PROVIDER=openrouter, INCANTA__AGENT__MAX_STEPS=40, ...
 
 [llm]
 # auto = first provider whose key is set, in this order:
@@ -29,7 +41,7 @@
 provider = "auto"
 # "auto" = best free, tool-calling, chat-completions model from the provider's /models list
 # (opencode, opencode-go, openrouter, ollama). "" = the preset's default. Or a model id.
-# `crix models` shows the list and what auto picks.
+# `incanta models` shows the list and what auto picks.
 model = ""
 base_url = ""            # custom endpoints / overrides
 api_key_env = ""         # env var holding the key (default per provider)
@@ -41,11 +53,17 @@ fallbacks = []
 auto_fallbacks = true    # after a pinned model, also try the provider's ranked auto list
 offline_fallback = true  # finally try local Ollama
 max_retry_wait = 4.0     # max seconds to sleep on a 429 Retry-After before moving on
-auto_cache_hours = 24    # how long the auto-picked ranking is cached in ~/.cache/crix/
+auto_cache_hours = 24    # how long the auto-picked ranking is cached in ~/.cache/incanta/
 vision_input = "auto"    # true/false to force whether the main model gets screenshots as images
+reasoning_effort = ""    # "" = model default, or low | medium | high for models that think
 
 [llm.vision]             # screenshots; inherits every [llm] key
 model = ""
+
+# [llm.screen]           # screen mode (look and click); inherits every [llm] key.
+# provider = "gemini"    # needs a fast model that can see; leave the section out to use [llm]
+# model = "gemini-flash-lite-latest"
+# reasoning_effort = "low"  # keep thinking models quick: every screen step waits for it
 
 [llm.fast]               # cheap/fast model; inherits every [llm] key
 model = ""
@@ -59,12 +77,19 @@ router = true            # deterministic fast path for volume/media/workspace/ti
 progress_after = 12.0    # say "Still working on it." once if silent this many seconds
 persona = ""             # extra instructions appended to the system prompt
 
+[agent.screen]           # screen mode: the model writes one command per line, run as each line arrives
+mode = "auto"            # auto (UI tasks, or when the model asks via use_screen) | always | never
+max_steps = 15           # look -> lines -> settle rounds per request
+visible_pointer = "auto" # press lines move the real pointer and click the element, so you can watch.
+                         # auto: only while drive mode is allowed this turn; always: ask for it; never: accessibility only
+history = 3              # earlier steps (lines + results) resent each step; only the newest frame is sent
+
 # ============================================================
 # ==== voice ====
 # ============================================================
 
-# Crix voice settings. Copy what you need into ~/.config/crix/config.toml.
-# Every value shown is the default. Env override: CRIX__VOICE__STT__MODEL=small.en
+# Incanta voice settings. Copy what you need into ~/.config/incanta/config.toml.
+# Every value shown is the default. Env override: INCANTA__VOICE__STT__MODEL=small.en
 
 [voice]
 followup_s = 6.0           # after a reply, keep listening this long without the wake word (0 = off)
@@ -72,7 +97,7 @@ listen_timeout_s = 7.0     # after the wake word / push-to-talk, give up if nobo
 always_listening = false   # every utterance is a command (headset users; no wake word)
 
 [voice.audio]
-input_device = ""          # "" = system default (PipeWire); index or name substring, see `crix run --list-devices`
+input_device = ""          # "" = system default (PipeWire); index or name substring, see `incanta run --list-devices`
 output_device = ""
 output_rate = 24000        # playback stream rate; TTS audio is resampled to it
 frame_ms = 32              # mic frame size (32 ms = 512 samples, what Silero VAD expects)
@@ -88,14 +113,14 @@ model_sha256 = ""          # optionally pin an exact silero_vad.onnx build
 
 [voice.wakeword]
 engine = "auto"            # auto | livekit | transcript | none
-                           #   auto: livekit if a hey_crix.onnx model is found, else transcript
+                           #   auto: livekit if a hey_incanta.onnx model is found, else transcript
                            #   livekit: local livekit-wakeword ONNX classifier (no LiveKit server)
-                           #   transcript: tiny Whisper on each speech segment, fuzzy-matches "crix"
-                           #   none: push-to-talk only (`crix ptt`), or always_listening
+                           #   transcript: tiny Whisper on each speech segment, fuzzy-matches "incanta"
+                           #   none: push-to-talk only (`incanta ptt`), or always_listening
 model = ""                 # path to a livekit-wakeword .onnx; searched: <data_dir>/models, ./models, repo models/
 threshold = 0.5            # livekit engine score threshold
 debounce_s = 2.0           # livekit engine: minimum seconds between detections
-phrases = ["crix"]         # transcript engine: names that wake Crix
+phrases = ["incanta"]         # transcript engine: names that wake Incanta
 transcript_model = "tiny.en"  # transcript engine: faster-whisper model used for wake checks
 
 [voice.stt]
@@ -105,7 +130,7 @@ device = "auto"            # auto | cuda | cpu
 compute_type = "auto"      # auto (float16 on cuda, int8 on cpu) | int8_float16 | int8 | float32
 language = "auto"          # auto | en | de | hi | ...  (".en" models are English only)
 beam_size = 1              # 1 = greedy, fastest
-prompt = "Talking to Crix, my Linux assistant."  # biases spelling of names / jargon
+prompt = "Talking to Incanta, my Linux assistant."  # biases spelling of names / jargon
 # openai-compatible (/audio/transcriptions):
 provider = "groq"          # groq (free tier, whisper-large-v3-turbo) | openai | custom
 base_url = ""              # overrides the provider URL
@@ -127,9 +152,9 @@ api_model = "gpt-4o-mini-tts"
 api_voice = "alloy"
 
 [voice.barge_in]
-mode = "vad"               # vad (talk over Crix to interrupt) | wake (only the wake word interrupts) | off
-threshold = 0.7            # VAD probability needed while Crix is talking
-min_ms = 280               # how long you must talk over Crix before it stops
+mode = "vad"               # vad (talk over Incanta to interrupt) | wake (only the wake word interrupts) | off
+threshold = 0.7            # VAD probability needed while Incanta is talking
+min_ms = 280               # how long you must talk over Incanta before it stops
 echo_margin = 2.5          # how much louder than the learned speaker echo your voice must be.
                            # Tip: PipeWire's echo-cancel module (libpipewire-module-echo-cancel) makes barge-in perfect.
 
@@ -140,17 +165,39 @@ idle_s = 60                # leave dictation after this much silence
 enabled = true             # soft chimes on wake / done / error (generated, no files)
 volume = 0.25
 
-# Read by `crix run` (owned by the UI):
+[voice.early]
+enabled = "auto"           # auto (on for local whisper, off for API engines) | on | off
+                           #   transcribe in the first pause instead of after the end-of-speech hangover
+pause_ms = 200             # quiet this long starts the early transcription
+after_margin_db = 6.0      # after that, anything this far above the room noise counts as more speech
+fast_path = true           # run reversible quick commands ("volume up", "pause") before the hangover ends
+
+[voice.narration]
+enabled = true             # short spoken progress lines ("Opening Settings") during longer tasks
+after_s = 1.0              # stay quiet for turns faster than this
+min_gap_s = 3.0            # at most one line this often
+max_per_turn = 4
+
+[decider]
+backend = "heuristic"      # heuristic (offline, default) | ollama | llm
+                           #   quick yes/no calls such as "was that meant for me?" in follow-up windows
+timeout_ms = 400           # model budget; the heuristic answer stands after that
+trust_heuristics_above = 0.9  # skip the model when the rules are already this sure
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "qwen2.5:0.5b"
+llm_role = "fast"          # llm backend: which [llm.*] role to ask (JSON output)
+
+# Read by `incanta run` (owned by the UI):
 # [ui.server]
-# enabled = true           # embed the web dashboard in `crix run`; address comes from ui.host / ui.port
+# enabled = true           # embed the web dashboard in `incanta run`; address comes from ui.host / ui.port
 
 # ============================================================
 # ==== desktop ====
 # ============================================================
 
-# Desktop + input configuration (crix.desktop, crix.input, crix.tools.desktop/input)
-# Put these in ~/.config/crix/config.toml, or override with env vars like
-# CRIX__DESKTOP__ADAPTER=sway.
+# Desktop + input configuration (incanta.desktop, incanta.input, incanta.tools.desktop/input)
+# Put these in ~/.config/incanta/config.toml, or override with env vars like
+# INCANTA__DESKTOP__ADAPTER=sway.
 
 [desktop]
 # auto | hyprland | sway | gnome | kde | x11 | generic
@@ -201,7 +248,41 @@ paste_restore_delay = 0.4
 # ============================================================
 
 # Perception: screenshots, accessibility tree, set-of-marks, vision grounding.
-# Owned by crix.perception.* and crix.tools.screen. All keys optional.
+# Owned by incanta.perception.* and incanta.tools.screen. All keys optional.
+
+[input.pointer]
+# How the real pointer reaches a target: "teleport" (instant, exact) or "glide"
+# (10-15 eased steps over ~200 ms along a slight curve, for hover menus and tooltips).
+motion = "teleport"
+glide_steps = 12
+glide_ms = 200
+glide_curve = 0.08
+# auto | desktop (compositor warp: Hyprland, sway) | portal (RemoteDesktop, asks once) | backend
+backend = "auto"
+
+[modes]
+# How Incanta acts by default:
+#   background  through accessibility and app APIs; your pointer and focus never move
+#   drive       real mouse and keyboard (needs a stop key; touching them pauses it)
+#   guide       points and draws on the overlay, never clicks
+#   dry_run     shows every step, posts nothing
+# Switch any time: "guide me", "drive mode", "dry run", "background mode".
+default = "background"
+# When background mode can't do a step without the mouse: ask | auto | never
+escalate = "ask"
+
+[killswitch]
+enabled = true
+# Refuse drive mode when no stop key could be bound.
+required = true
+# Two Escape presses within this many seconds stop everything.
+window_s = 1.0
+# Pause driving when you touch the mouse or keyboard.
+takeover = true
+
+[companion]
+# Milliseconds the companion cursor gets to fly to a target before the click lands.
+lead_ms = 90
 
 [perception]
 screenshot_dir = "~/Pictures/Screenshots"  # take_screenshot default folder
@@ -213,14 +294,45 @@ list_limit = 120         # max lines list_ui_elements returns
 backend = "auto"         # auto | grim | gnome-screenshot | spectacle | scrot | import | pillow
 logical = true           # grim -s 1: image pixels == logical input coordinates (smaller, faster images on HiDPI)
 
+[capture]
+# Continuous screen frames with a change gate (incanta capture --probe / --grant / --bench 10).
+enabled = true
+backend = "auto"         # auto | portal | grim | x11
+portal = "auto"          # auto: use the ScreenCast stream once granted (incanta capture --grant); always | never
+python = ""              # interpreter with PyGObject + GStreamer for the stream helper; "" = auto (/usr/bin/python3)
+fps = 4                  # stream: thumbnails per second at most (frames only arrive when the screen redraws)
+poll_fps = 2             # grim / X11 polling rate
+thumb_width = 320        # grey thumbnail the change gate compares
+threshold = 1.0          # mean abs grey difference (0-255) over still areas that counts as a change
+cell_threshold = 24      # ...or one thumbnail pixel this different (a typed character, a checkbox)
+busy_ticks = 4           # an area that moved in this many of the last 8 ticks (video, spinner) is ignored
+heartbeat = 2.0          # seconds: newest frame is never older than this while running
+ring_size = 8
+idle_stop = 30           # stop capturing after this many seconds without use; restarts on demand
+max_side = 1280          # model frames: long edge in px
+jpeg_quality = 70
+prefer_ring = true       # perception.screen captures use the running ring when it covers the area
+
 [perception.atspi]
 enabled = true
 python = ""              # interpreter with gi + Atspi 2.0 for the helper; "" = auto (/usr/bin/python3, then python3)
-                         # env CRIX_ATSPI_PYTHON also works
+                         # env INCANTA_ATSPI_PYTHON also works
 helper = ""              # override path to atspi_helper.py
 timeout = 8.0            # seconds per helper request; a hung app kills and restarts the helper
 max_depth = 40
 max_elements = 1500
+
+[perception.elements]
+max_items = 80           # rows in the numbered table the model sees (focused, popups and named controls win)
+max_scan = 1000          # most nodes the helper inspects per snapshot
+budget_ms = 400          # time cap for the tree walk on toolkits without the Collection interface
+timeout = 4.0            # seconds per helper request
+
+[perception.settle]
+timeout = 1.5            # how long an action waits for the screen to react before saying "nothing changed"
+atspi_events = true      # use accessibility change events (fast) when the app exposes a tree
+diff_threshold = 0.002   # screenshot fallback: share of thumbnail pixels that must change
+poll_interval = 0.08     # screenshot fallback: seconds between thumbnails
 
 [perception.marks]
 max = 80                 # most numbered marks on one image
@@ -243,7 +355,7 @@ lang = "eng"
 psm = 11                 # tesseract page segmentation: 11 = sparse text (good for UIs)
 timeout = 20
 
-# Accessibility setup (what `crix doctor` checks):
+# Accessibility setup (what `incanta doctor` checks):
 #   gsettings set org.gnome.desktop.interface toolkit-accessibility true   # GTK, Firefox, Chromium
 #   QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1                                    # Qt / KDE apps (environment.d or hyprland env)
 #   Chromium / Electron (Brave, Chrome, VS Code, Discord...): --force-renderer-accessibility
@@ -253,8 +365,8 @@ timeout = 20
 # ==== system ====
 # ============================================================
 
-# Crix system control, files, shell and safety: config keys.
-# Put these in ~/.config/crix/config.toml (all optional; defaults shown).
+# Incanta system control, files, shell and safety: config keys.
+# Put these in ~/.config/incanta/config.toml (all optional; defaults shown).
 
 [shell]
 timeout = 30                   # seconds run_command waits before moving a command to the background
@@ -265,7 +377,7 @@ login_env = true               # take PATH from a bash login shell (plus ~/.loca
 trash_rm = true                # rewrite a plain `rm` of files in $HOME or /tmp into "move to trash" (undoable)
 allow_sudo = true              # false: refuse every command that needs root
 sudo = "auto"                  # auto | askpass | pkexec | never. auto = `sudo -A` with SUDO_ASKPASS, else pkexec.
-                               # Crix never asks for a password in chat.
+                               # Incanta never asks for a password in chat.
 
 [trash]
 backend = "auto"               # auto (native freedesktop trash, gio as fallback) | native | gio
@@ -293,7 +405,7 @@ speedtest_url = "https://speed.cloudflare.com/__down?bytes="   # byte count is a
 allow_aur = true               # allow installing from the AUR (always needs HIGH confirmation)
 aur_helper = ""                # force paru or yay; empty = auto-detect
 wait_seconds = 25              # wait this long for install/remove before it becomes a background job
-protected = []                 # extra packages Crix must never remove (core packages are built in)
+protected = []                 # extra packages Incanta must never remove (core packages are built in)
 
 [files]
 search_roots = ["~"]           # where find_files looks by default
@@ -304,26 +416,26 @@ sensitive = []                 # extra glob patterns treated as secrets (reading
 # ==== platform ====
 # ============================================================
 
-# Crix platform config: MCP server/client, web, memory, skills, watchers.
-# Copy what you need into ~/.config/crix/config.toml. Every value shown is the default.
-# Any key can also be set from the environment: CRIX__SECTION__KEY=value.
+# Incanta platform config: MCP server/client, web, memory, skills, watchers.
+# Copy what you need into ~/.config/incanta/config.toml. Every value shown is the default.
+# Any key can also be set from the environment: INCANTA__SECTION__KEY=value.
 
 # ---------------------------------------------------------------------------
-# `crix mcp`: expose Crix's tools to Claude Code, Cursor and any other MCP client
+# `incanta mcp`: expose Incanta's tools to Claude Code, Cursor and any other MCP client
 # ---------------------------------------------------------------------------
 #
 # Claude Code:
-#   claude mcp add crix -- crix mcp
-#   (or, from a checkout:  claude mcp add crix -- uv --directory /path/to/Crix run crix mcp)
+#   claude mcp add incanta -- incanta mcp
+#   (or, from a checkout:  claude mcp add incanta -- uv --directory /path/to/Incanta run incanta mcp)
 #
 # Cursor / Claude Desktop / Windsurf (mcp.json / claude_desktop_config.json):
-#   { "mcpServers": { "crix": { "command": "crix", "args": ["mcp"] } } }
+#   { "mcpServers": { "incanta": { "command": "incanta", "args": ["mcp"] } } }
 #
 # Streamable HTTP (remote agents, scripts):
-#   crix mcp --http 8765          ->  http://127.0.0.1:8765/mcp
-#   CRIX_MCP_TOKEN=secret crix mcp --http 8765   (clients send "Authorization: Bearer secret")
+#   incanta mcp --http 8765          ->  http://127.0.0.1:8765/mcp
+#   INCANTA_MCP_TOKEN=secret incanta mcp --http 8765   (clients send "Authorization: Bearer secret")
 #
-# `crix mcp --list` prints the tools that would be exposed.
+# `incanta mcp --list` prints the tools that would be exposed.
 [mcp_server]
 allow_categories = []          # e.g. ["desktop", "screen", "web", "memory"]; empty = everything
 deny_tools = []                # e.g. ["run_command", "browse_web"]
@@ -332,10 +444,10 @@ safety_mode = ""               # override safety.mode for MCP callers; "careful"
 confirm = "notify"             # notify (Allow/Deny desktop notification) | zenity | deny | allow
 confirm_timeout = 60           # seconds; no answer = deny. The overlay/web UI can answer too.
 host = "127.0.0.1"             # --http bind address
-token = ""                     # --http bearer token (or $CRIX_MCP_TOKEN)
+token = ""                     # --http bearer token (or $INCANTA_MCP_TOKEN)
 
 # ---------------------------------------------------------------------------
-# MCP client: use other MCP servers' tools from Crix, as <server>__<tool>
+# MCP client: use other MCP servers' tools from Incanta, as <server>__<tool>
 # ---------------------------------------------------------------------------
 # [[mcp.servers]]
 # name = "github"
@@ -391,7 +503,7 @@ api_key_env = ""               # env var holding the key, if needed
 # Skills, macros, routines
 # ---------------------------------------------------------------------------
 [skills]
-dir = "~/.config/crix/skills"  # your skills (override bundled ones by name)
+dir = "~/.config/incanta/skills"  # your skills (override bundled ones by name)
 dirs = []                      # extra skill folders (e.g. a cloned community pack)
 include_examples = true        # load the bundled examples/skills
 disabled = []                  # skill names to hide
@@ -399,6 +511,17 @@ macros_dir = ""                # default <data_dir>/macros
 macro_max_delay = 3.0          # cap on recorded pauses between macro steps (seconds)
 routine_grace = 3600           # run a missed routine if it is at most this late (seconds), else skip to next slot
 routines_llm_fallback = false  # let the fast LLM turn unparseable schedules into cron
+
+[appmaps]                      # learned UI paths: a task done once on screen replays with no model call
+enabled = true
+record = true                  # save a path after every successful screen task
+dir = ""                       # default <data_dir>/appmaps (one readable YAML file per app)
+min_confidence = 0.82          # below this the planner handles the request instead
+max_entries = 200              # per app; least used paths are dropped first
+settle_timeout = 2.0           # max wait for the screen to settle between replayed steps (seconds)
+
+[app_notes]                    # "in Thunderbird, sign as ...": used only while that app is focused
+enabled = true
 
 # ---------------------------------------------------------------------------
 # Watchers: reminders, notifications, battery, downloads
@@ -410,7 +533,7 @@ desktop_notify = true          # also show reminders/watch results as desktop no
 enabled = true
 speak = true
 apps = []                      # always announce these apps, e.g. ["Slack", "Signal", "Thunderbird"]
-ignore_apps = ["crix", "notify-send"]
+ignore_apps = ["incanta", "notify-send"]
 min_urgency = "critical"       # low | normal | critical, for apps not listed in `apps`
 
 [watchers.battery]
@@ -425,25 +548,36 @@ dir = "~/Downloads"
 # ==== ui ====
 # ============================================================
 
-# Crix UI configuration keys (dashboard, phone remote, overlay orb).
-# Put these in ~/.config/crix/config.toml. Env override: CRIX__UI__PORT=7778 etc.
+# Incanta UI configuration keys (dashboard, phone remote, overlay orb).
+# Put these in ~/.config/incanta/config.toml. Env override: INCANTA__UI__PORT=7778 etc.
 
 [ui]
-host = "127.0.0.1"     # bind address for `crix serve` / the embedded dashboard
+host = "127.0.0.1"     # bind address for `incanta serve` / the embedded dashboard
 port = 7777            # dashboard + /ws + /events + /api/*
 lan = false            # true = bind 0.0.0.0 for the phone remote (a token is then required)
 token = ""             # fixed token for LAN mode; empty = random per run (printed with a QR code).
                        # The overlay reads it too when the server requires one.
 # Phone microphone: browsers allow getUserMedia only on secure origins. http://localhost works;
-# http://192.168.x.y does not, so over the LAN you get text input unless you serve Crix over
+# http://192.168.x.y does not, so over the LAN you get text input unless you serve Incanta over
 # HTTPS (e.g. `tailscale serve 7777` or a reverse proxy). Hold-to-talk uploads to POST /api/audio
-# (webm/opus needs ffmpeg; 16-bit WAV works without it) and uses crix.voice.stt.
+# (webm/opus needs ffmpeg; 16-bit WAV works without it) and uses incanta.voice.stt.
 
 [ui.overlay]
-enabled = true         # `crix run` may spawn the orb via crix.ui.overlay.spawn()
-python = ""            # interpreter with PyGObject + GTK 3 (default: /usr/bin/python3); env CRIX_OVERLAY_PYTHON
+enabled = true         # `incanta run` may spawn the orb via incanta.ui.overlay.spawn()
+python = ""            # interpreter with PyGObject + GTK 3 (default: /usr/bin/python3); env INCANTA_OVERLAY_PYTHON
 corner = "top-right"   # top-right | top-left | bottom-right | bottom-left
 margin = 18            # px from the screen edges
 size = 56              # orb diameter, px
 width = 300            # speech bubble width, px
 idle_opacity = 0.55    # orb opacity while idle (it is click-through when idle)
+companion = true       # companion cursor, guide ink and countdown pill (full-screen, click-through)
+
+[telemetry]
+# Per-turn latency timelines (end of speech → transcript → first token → action → screen → reply).
+enabled = true
+record_runs = true          # write runs to <state dir>/runs; see `incanta replay last`
+
+[apps]
+# Ports to probe for a Chromium-family browser started with --remote-debugging-port.
+# Running browsers' command lines and DevToolsActivePort files are checked too.
+cdp_ports = [9222]

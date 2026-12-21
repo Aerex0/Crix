@@ -1,4 +1,4 @@
-from crix.voice.chunker import SentenceChunker, chunk_text, clean_for_speech
+from incanta.voice.chunker import SentenceChunker, chunk_text, clean_for_speech
 
 
 def test_sentences_split_across_deltas():

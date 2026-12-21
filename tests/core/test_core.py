@@ -3,11 +3,11 @@ from typing import Literal
 
 import pytest
 
-from crix.config import Config
-from crix.core.confirm import ConfirmBroker, parse_yes_no
-from crix.core.context import ToolContext
-from crix.core.events import EventBus
-from crix.core.tools import Risk, ToolRegistry, ToolResult, tool
+from incanta.config import Config
+from incanta.core.confirm import ConfirmBroker, parse_yes_no
+from incanta.core.context import ToolContext
+from incanta.core.events import EventBus
+from incanta.core.tools import Risk, ToolRegistry, ToolResult, tool
 
 
 @pytest.fixture
@@ -136,7 +136,8 @@ async def test_broker():
 
 @pytest.mark.parametrize(
     "text,expected",
-    [("yes please", True), ("yeah go ahead", True), ("no", False), ("don't do that", False), ("hmm", None), ("okay", True)],
+    [("yes please", True), ("yeah go ahead", True), ("no", False), ("don't do that", False), ("hmm", None), ("okay", True),
+     ("y", True), ("n", False), (" Y. ", True), ("y no", False), ("yo", None)],
 )
 def test_yes_no(text, expected):
     assert parse_yes_no(text) is expected

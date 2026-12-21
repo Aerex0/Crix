@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from crix.bench import load_suite, list_suites, score, validate_task
-from crix.bench.scoring import Record, call_matches, value_matches
-from crix.ui import qr
+from incanta.bench import load_suite, list_suites, score, validate_task
+from incanta.bench.scoring import Record, call_matches, value_matches
+from incanta.ui import qr
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -112,14 +112,14 @@ def test_scoring_modes():
 
 
 def test_bench_validate_cli(capsys):
-    from crix.bench import main
+    from incanta.bench import main
 
     assert main(["--validate", "--category", "safety"]) == 0
 
 
 # --------------------------------------------------------------- doctor
 def test_doctor_runs_offline(tmp_state, capsys):
-    from crix import doctor
+    from incanta import doctor
 
     checks = doctor.run_checks(offline=True)
     names = {c.name for c in checks}
@@ -133,7 +133,7 @@ def test_doctor_runs_offline(tmp_state, capsys):
 
 
 def test_doctor_never_prints_key_values(tmp_state, monkeypatch):
-    from crix import doctor
+    from incanta import doctor
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-SECRET-VALUE")
     [c] = doctor.check_keys()
@@ -141,7 +141,7 @@ def test_doctor_never_prints_key_values(tmp_state, monkeypatch):
 
 
 def test_doctor_install_commands():
-    from crix.doctor import WARN, Check, install_commands
+    from incanta.doctor import WARN, Check, install_commands
 
     checks = [Check("a", WARN, packages=["libnotify", "portaudio"]), Check("b", WARN, packages=["libnotify"])]
     assert install_commands(checks, "apt") == ["sudo apt install libnotify-bin libportaudio2"]
@@ -150,7 +150,7 @@ def test_doctor_install_commands():
 
 
 def test_doctor_survives_crashing_check(monkeypatch):
-    from crix import doctor
+    from incanta import doctor
 
     def boom():
         raise RuntimeError("kaboom")
@@ -162,7 +162,7 @@ def test_doctor_survives_crashing_check(monkeypatch):
 
 # -------------------------------------------------------------- overlay
 def test_overlay_command_and_syntax():
-    from crix.ui import overlay
+    from incanta.ui import overlay
 
     cmd = overlay.build_command("http://127.0.0.1:7777", python="/usr/bin/python3", token="t", corner="bottom-left")
     assert cmd[1].endswith("overlay_app.py") and "--token" in cmd and "bottom-left" in cmd
@@ -180,7 +180,7 @@ def test_install_sh_syntax_and_help():
 
 
 def test_packaging_files_exist():
-    for f in ("PKGBUILD", "crix.service", "crix-overlay.desktop"):
+    for f in ("PKGBUILD", "incanta.service", "incanta-overlay.desktop"):
         assert (ROOT / "packaging" / f).is_file()
-    unit = (ROOT / "packaging" / "crix.service").read_text()
-    assert "crix run" in unit and "Restart=on-failure" in unit and "graphical-session.target" in unit
+    unit = (ROOT / "packaging" / "incanta.service").read_text()
+    assert "incanta run" in unit and "Restart=on-failure" in unit and "graphical-session.target" in unit

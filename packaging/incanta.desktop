@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Incanta
+GenericName=Voice Assistant
+Comment=Talk to your Linux desktop
+Exec=incanta serve --open
+Icon=audio-input-microphone
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=voice;assistant;ai;agent;accessibility;

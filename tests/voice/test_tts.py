@@ -4,7 +4,7 @@ import struct
 import numpy as np
 import pytest
 
-from crix.voice.tts import EspeakTTS, FallbackTTS, parse_wav
+from incanta.voice.tts import EspeakTTS, FallbackTTS, parse_wav
 
 
 class Boom:
@@ -67,7 +67,7 @@ def test_espeak_synthesizes():
 
 
 def test_earcons_are_quiet_and_short():
-    from crix.voice.earcons import earcon
+    from incanta.voice.earcons import earcon
 
     for name in ("wake", "done", "error", "listen", "stop"):
         audio, rate = earcon(name, 0.25)

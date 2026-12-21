@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from PIL import Image
 
-import crix.tools.screen as ts
-from crix.core.context import ToolContext
-from crix.core.tools import REGISTRY, Risk
-from crix.perception import vision
-from crix.perception.screen import ScreenMap
+import incanta.tools.screen as ts
+from incanta.core.context import ToolContext
+from incanta.core.tools import REGISTRY, Risk
+from incanta.perception import vision
+from incanta.perception.screen import ScreenMap
 
 
 def test_tools_registered_with_risks():
@@ -19,7 +19,7 @@ def test_tools_registered_with_risks():
 
 def _img(monkeypatch):
     img = Image.new("RGB", (800, 600), "white")
-    img.info["crix_map"] = ScreenMap(100, 50, 1.0, 1.0)
+    img.info["incanta_map"] = ScreenMap(100, 50, 1.0, 1.0)
     monkeypatch.setattr(vision, "capture_scope", lambda scope=None: (img, None))
     monkeypatch.setattr(ts.asyncio, "sleep", _nosleep)
     return img
@@ -42,6 +42,15 @@ async def test_click_element_by_description(fake_atspi, fake_input, no_ocr, monk
     assert r.ok and "Save" in r.output and "action:click" in r.output
     acts = [c for c in fake_atspi.calls if c[0] == "act"]
     assert acts[-1][1]["eid"] == "4242/0.0.1"
+
+
+async def test_click_waits_for_the_screen_instead_of_sleeping(fake_atspi, fake_input, no_ocr, monkeypatch, quick_settle):
+    import time
+
+    _img(monkeypatch)
+    before = time.monotonic()
+    await ts.click_element(ToolContext(), "Save")
+    assert len(quick_settle) == 1 and quick_settle[0][0] >= before
 
 
 async def test_click_element_ambiguous_asks(fake_atspi, fake_input, no_ocr, monkeypatch):
@@ -102,7 +111,7 @@ async def test_wait_for_text(fake_atspi, no_ocr, monkeypatch):
 
 
 def test_describe_change():
-    from crix.perception import atspi
+    from incanta.perception import atspi
     from perception_fixtures import SNAPSHOT
     a = atspi.Snapshot(True, [atspi.Element.from_dict(d) for d in SNAPSHOT["elements"]])
     b_el = [atspi.Element.from_dict(d) for d in SNAPSHOT["elements"]]

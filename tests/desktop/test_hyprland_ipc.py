@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from crix.desktop.generic import CommandError
-from crix.desktop.hyprland import HyprlandAdapter
+from incanta.desktop.generic import CommandError
+from incanta.desktop.hyprland import HyprlandAdapter
 
 CLIENTS = [
     {"address": "0xa", "mapped": True, "class": "foot", "title": "fish", "workspace": {"id": 1, "name": "1"},

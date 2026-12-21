@@ -2,8 +2,8 @@
 
 import pytest
 
-from crix.core.tools import Risk
-from crix.safety.shell import classify, is_critical_path
+from incanta.core.tools import Risk
+from incanta.safety.shell import classify, is_critical_path
 
 S, L, M, H = Risk.SAFE, Risk.LOW, Risk.MEDIUM, Risk.HIGH
 

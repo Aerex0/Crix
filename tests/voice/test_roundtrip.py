@@ -7,11 +7,11 @@ import time
 
 import pytest
 
-from crix.voice.audio import resample
+from incanta.voice.audio import resample
 
 
 def _cached_or_skip():
-    from crix.voice.models import models_dir
+    from incanta.voice.models import models_dir
 
     d = models_dir()
     if not (d / "kokoro-v1.0.onnx").exists() or not (d / "voices-v1.0.bin").exists():
@@ -26,8 +26,8 @@ def _cached_or_skip():
 
 def test_kokoro_whisper_roundtrip():
     _cached_or_skip()
-    from crix.voice.stt import FasterWhisperSTT
-    from crix.voice.tts import KokoroTTS
+    from incanta.voice.stt import FasterWhisperSTT
+    from incanta.voice.tts import KokoroTTS
 
     tts = KokoroTTS()
     stt = FasterWhisperSTT(model="tiny.en", device="cpu")

@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from crix import config
-from crix.desktop import detect_adapter_name, get_desktop
-from crix.input import NullInput, choose_backend, make_backend
-from crix.input.keys import InputError
+from incanta import config
+from incanta.desktop import detect_adapter_name, get_desktop
+from incanta.input import NullInput, choose_backend, make_backend
+from incanta.input.keys import InputError
 
 
 @pytest.mark.parametrize(
@@ -31,7 +31,7 @@ def test_detect(monkeypatch, env, expected):
 
 def test_config_override(monkeypatch):
     monkeypatch.setenv("HYPRLAND_INSTANCE_SIGNATURE", "x")
-    monkeypatch.setenv("CRIX__DESKTOP__ADAPTER", "generic")
+    monkeypatch.setenv("INCANTA__DESKTOP__ADAPTER", "generic")
     config.reset_config()
     assert get_desktop().name == "generic"
 
@@ -89,7 +89,7 @@ class Recorder:
 
 @pytest.fixture
 def ydo(monkeypatch, tmp_path):
-    from crix.input.ydotool import YdotoolInput
+    from incanta.input.ydotool import YdotoolInput
 
     monkeypatch.setattr("shutil.which", _which({"ydotool"}))
     (tmp_path / "run" / ".ydotool_socket").touch()
@@ -120,7 +120,7 @@ def test_ydotool_commands(ydo, monkeypatch):
 
 
 def test_ydotool_daemon_hint(monkeypatch):
-    from crix.input.ydotool import YdotoolInput
+    from incanta.input.ydotool import YdotoolInput
 
     monkeypatch.setattr("shutil.which", _which({"ydotool"}))
     with pytest.raises(InputError, match="systemctl --user enable --now ydotool"):
@@ -128,8 +128,8 @@ def test_ydotool_daemon_hint(monkeypatch):
 
 
 def test_wtype_and_xdotool_commands(monkeypatch):
-    from crix.input.wtype import WtypeInput
-    from crix.input.xdotool import XdotoolInput
+    from incanta.input.wtype import WtypeInput
+    from incanta.input.xdotool import XdotoolInput
 
     monkeypatch.setattr("shutil.which", _which({"wtype", "xdotool"}))
     rec = Recorder()

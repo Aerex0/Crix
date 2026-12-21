@@ -6,7 +6,7 @@ import asyncio
 
 import numpy as np
 
-from crix.voice.audio import FRAME_SAMPLES
+from incanta.voice.audio import FRAME_SAMPLES
 
 
 def speechlike(n_frames: int, amp: float = 0.3, seed: int = 0) -> list[np.ndarray]:

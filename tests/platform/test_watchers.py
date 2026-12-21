@@ -1,10 +1,10 @@
 import asyncio
 from datetime import datetime, timedelta
 
-from crix.core.events import BUS
-from crix.skills import routines
-from crix.watchers import reminders as rem
-from crix.watchers.notifications import is_important, parse_dbus_monitor, spoken
+from incanta.core.events import BUS
+from incanta.skills import routines
+from incanta.watchers import reminders as rem
+from incanta.watchers.notifications import is_important, parse_dbus_monitor, spoken
 
 DBUS = '''signal time=1.0 sender=org.freedesktop.DBus -> destination=:1.9 serial=2 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameAcquired
    string ":1.9"
@@ -58,7 +58,7 @@ def test_parse_dbus_monitor():
 
 
 def test_notification_filter():
-    from crix.config import get_config
+    from incanta.config import get_config
 
     cfg = get_config()
     ns = list(parse_dbus_monitor(DBUS.splitlines(True)))
@@ -100,8 +100,8 @@ async def test_reminders_persist_and_fire():
 
 
 async def test_reminder_tools(ctx):
-    import crix.tools.reminders  # noqa: F401
-    from crix.core.tools import REGISTRY
+    import incanta.tools.reminders  # noqa: F401
+    from incanta.core.tools import REGISTRY
 
     r = await REGISTRY.call("set_timer", {"duration": "5 minutes", "label": "pasta"}, ctx)
     assert r.ok and "5 minutes" in r.output
@@ -115,7 +115,7 @@ async def test_reminder_tools(ctx):
 
 
 async def test_process_watch_announces():
-    from crix.watchers import system
+    from incanta.watchers import system
 
     proc = await asyncio.create_subprocess_exec("sleep", "0.3")
     heard: list[str] = []

@@ -3,7 +3,7 @@
 from __future__ import annotations
 import copy
 import pytest
-from crix.perception import atspi
+from incanta.perception import atspi
 
 SNAPSHOT = {
     "ok": True,

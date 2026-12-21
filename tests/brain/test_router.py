@@ -1,7 +1,7 @@
 import pytest
 
-from crix.brain.router import INTERRUPT, match, normalise, words_to_int
-from crix.core.tools import ToolRegistry
+from incanta.brain.router import INTERRUPT, match, normalise, words_to_int
+from incanta.core.tools import ToolRegistry
 
 
 @pytest.mark.parametrize(
@@ -18,7 +18,7 @@ def test_words_to_int(text, num):
     [
         ("volume to fifty", "set_volume", {"percent": 50}),
         ("Set the volume to 30%", "set_volume", {"percent": 30}),
-        ("hey crix, volume 70 percent please", "set_volume", {"percent": 70}),
+        ("hey incanta, volume 70 percent please", "set_volume", {"percent": 70}),
         ("volume up", "change_volume", {"delta": 10}),
         ("turn the volume down by twenty", "change_volume", {"delta": -20}),
         ("louder", "change_volume", {"delta": 10}),
@@ -84,7 +84,7 @@ def test_interrupt(text):
 
 def test_unmute_without_bool_param_falls_through():
     reg = ToolRegistry()
-    from crix.core.tools import tool
+    from incanta.core.tools import tool
 
     @tool(registry=reg)
     def mute() -> str:
@@ -96,4 +96,4 @@ def test_unmute_without_bool_param_falls_through():
 
 
 def test_normalise():
-    assert normalise("Hey Crix, could you please Pause the music?") == "pause the music"
+    assert normalise("Hey Incanta, could you please Pause the music?") == "pause the music"

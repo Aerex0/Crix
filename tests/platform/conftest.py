@@ -4,28 +4,28 @@ from __future__ import annotations
 
 import pytest
 
-from crix.config import reset_config
+from incanta.config import reset_config
 
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     env = {
-        "CRIX__PATHS__DATA_DIR": str(tmp_path / "data"),
-        "CRIX__PATHS__CACHE_DIR": str(tmp_path / "cache"),
-        "CRIX__PATHS__STATE_DIR": str(tmp_path / "state"),
-        "CRIX__SKILLS__DIR": str(tmp_path / "skills"),
-        "CRIX__WATCHERS__DESKTOP_NOTIFY": "false",
-        "CRIX__WATCHERS__NOTIFICATIONS__ENABLED": "false",
-        "CRIX__MEMORY__MIGRATE_LEGACY": "false",
-        "CRIX_CONFIG": str(tmp_path / "none.toml"),
+        "INCANTA__PATHS__DATA_DIR": str(tmp_path / "data"),
+        "INCANTA__PATHS__CACHE_DIR": str(tmp_path / "cache"),
+        "INCANTA__PATHS__STATE_DIR": str(tmp_path / "state"),
+        "INCANTA__SKILLS__DIR": str(tmp_path / "skills"),
+        "INCANTA__WATCHERS__DESKTOP_NOTIFY": "false",
+        "INCANTA__WATCHERS__NOTIFICATIONS__ENABLED": "false",
+        "INCANTA__MEMORY__MIGRATE_LEGACY": "false",
+        "INCANTA_CONFIG": str(tmp_path / "none.toml"),
     }
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     reset_config()
-    from crix import memory
+    from incanta import memory
 
     memory.get_store.cache_clear()
-    import crix.skills.loader as loader
+    import incanta.skills.loader as loader
 
     loader._LIB = None
     yield tmp_path
@@ -36,7 +36,7 @@ def isolated(tmp_path, monkeypatch):
 
 @pytest.fixture
 def ctx():
-    from crix.core.context import ToolContext
+    from incanta.core.context import ToolContext
 
     async def yes(prompt, risk):
         c.asked.append(prompt)

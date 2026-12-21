@@ -1,6 +1,6 @@
 import pytest
 
-from crix.tools.basics import calculate, get_date, get_time, safe_eval
+from incanta.tools.basics import calculate, get_date, get_time, safe_eval
 
 
 def test_calculate():

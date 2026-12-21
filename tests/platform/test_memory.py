@@ -1,10 +1,10 @@
-from crix.memory.retrieval import BM25, tokenize
-from crix.memory.store import MemoryStore, redact
+from incanta.memory.retrieval import BM25, tokenize
+from incanta.memory.store import MemoryStore, redact
 
 
 def test_bm25_ranks_relevant_doc_first():
     docs = ["User prefers dark mode in every editor", "Favourite music is lofi hip hop",
-            "Works on the Crix voice assistant project", "Has a cat named Miso"]
+            "Works on the Incanta voice assistant project", "Has a cat named Miso"]
     idx = BM25(docs)
     assert idx.top("what music do I like", k=1)[0][0] == 1
     assert idx.top("cat name", k=1)[0][0] == 3
@@ -49,7 +49,7 @@ def test_context_snippet_capped(tmp_path):
 def test_migrate_legacy(tmp_path):
     old = tmp_path / "old"
     (old / "memory").mkdir(parents=True)
-    (old / "MEMORY.md").write_text("# Crix Memory\n\n## Profile\n- (add stable user preferences here)\n- Uses Hyprland\n")
+    (old / "MEMORY.md").write_text("# Incanta Memory\n\n## Profile\n- (add stable user preferences here)\n- Uses Hyprland\n")
     (old / "memory" / "2026-04-09.md").write_text("# Memory Log\n\n- [10:00:00] category=general source=tool confidence=0.80\n  Likes tea\n")
     st = MemoryStore(tmp_path / "mem")
     assert "Imported 2" in st.migrate_legacy(old)
@@ -59,8 +59,8 @@ def test_migrate_legacy(tmp_path):
 
 
 async def test_memory_tools(ctx):
-    import crix.tools.memory  # noqa: F401
-    from crix.core.tools import REGISTRY
+    import incanta.tools.memory  # noqa: F401
+    from incanta.core.tools import REGISTRY
 
     r = await REGISTRY.call("remember", {"note": "Editor is neovim", "category": "preference"}, ctx)
     assert r.ok
@@ -71,7 +71,7 @@ async def test_memory_tools(ctx):
 
 
 async def test_summarize_session():
-    from crix.memory import get_store, summarize_session
+    from incanta.memory import get_store, summarize_session
 
     class FakeLLM:
         async def complete(self, prompt, system=None, **kw):

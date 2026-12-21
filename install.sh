@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Crix installer: voice-controlled AI operator for the Linux desktop.
+# Incanta installer: voice-controlled AI operator for the Linux desktop.
 #
-#   curl -fsSL https://raw.githubusercontent.com/aerex/Crix/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Aerex0/Incanta/main/install.sh | bash
 #   ./install.sh [--yes] [--dry-run] [--no-system] [--no-voice] [--service] [--repo PATH]
 #
 # Safe to run again: every step checks before it changes anything.
 set -euo pipefail
 
-REPO_URL="${CRIX_REPO_URL:-https://github.com/aerex/Crix.git}"
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/crix"
-DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/crix"
+REPO_URL="${INCANTA_REPO_URL:-https://github.com/Aerex0/Incanta.git}"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/incanta"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/incanta"
 SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 
@@ -34,14 +34,14 @@ info() { printf '  %s%s%s\n' "$D" "$*" "$N"; }
 
 usage() {
   cat <<EOF
-Crix installer
+Incanta installer
 
 Options:
   -y, --yes        accept the default answer to every question (non-interactive)
   -n, --dry-run    print what would be done, change nothing
       --no-system  skip distro packages (ydotool, grim, ...)
       --no-voice   install without the voice extras (text/dashboard only)
-      --service    start Crix and the overlay on login (systemd --user + autostart)
+      --service    start Incanta and the overlay on login (systemd --user + autostart)
       --repo PATH  install from this checkout instead of cloning
   -h, --help       show this help
 EOF
@@ -144,7 +144,7 @@ install_system() {
   done
   if [[ ${#missing[@]} -eq 0 ]]; then ok "all present"; return; fi
   info "missing: ${missing[*]}"
-  if ! ask "Install ${#missing[@]} package(s) with $pm?" y; then warn "skipped; \`crix doctor --fix\` shows them again"; return; fi
+  if ! ask "Install ${#missing[@]} package(s) with $pm?" y; then warn "skipped; \`incanta doctor --fix\` shows them again"; return; fi
   case "$pm" in
     pacman) as_root pacman -S --needed --noconfirm "${missing[@]}" || warn "some packages failed (ydotool/wtype may be in the AUR on older setups)" ;;
     apt)    as_root apt-get update -qq || true
@@ -163,24 +163,24 @@ find_repo() {
   fi
   local here
   here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
-  if [[ -n $here && -f $here/pyproject.toml && -d $here/src/crix ]]; then echo "$here"; return; fi
+  if [[ -n $here && -f $here/pyproject.toml && -d $here/src/incanta ]]; then echo "$here"; return; fi
   echo "$DATA_DIR/src"
 }
 
 fetch_source() {
   local dir="$1"
-  step "Crix source"
+  step "Incanta source"
   if [[ -f $dir/pyproject.toml ]]; then
     ok "$dir"
     if [[ -d $dir/.git && $dir == "$DATA_DIR/src" ]]; then run git -C "$dir" pull --ff-only || warn "could not update; using the current checkout"; fi
     return
   fi
-  have git || die "git is required to download Crix"
+  have git || die "git is required to download Incanta"
   run mkdir -p "$(dirname "$dir")"
   run git clone --depth 1 "$REPO_URL" "$dir"
 }
 
-# ---------------------------------------------------------------- uv + crix
+# ---------------------------------------------------------------- uv + incanta
 install_uv() {
   step "uv (Python package manager)"
   if have uv; then ok "$(uv --version)"; return; fi
@@ -192,9 +192,9 @@ install_uv() {
   have uv || die "uv installed but not on PATH; open a new shell and re-run"
 }
 
-install_crix() {
+install_incanta() {
   local dir="$1" spec="$1"
-  step "Crix (uv tool install)"
+  step "Incanta (uv tool install)"
   [[ $VOICE -eq 1 ]] && spec="${dir}[voice]"
   run uv tool install --force --python 3.12 "$spec"
   case ":$PATH:" in
@@ -207,7 +207,7 @@ install_crix() {
 setup_input() {
   step "Keyboard & mouse control (ydotool)"
   if [[ ${XDG_SESSION_TYPE:-} == x11 ]]; then ok "X11 session: xdotool is used, nothing to set up"; return; fi
-  if ! have ydotool; then warn "ydotool not installed; Crix cannot type or click on Wayland"; return; fi
+  if ! have ydotool; then warn "ydotool not installed; Incanta cannot type or click on Wayland"; return; fi
 
   if [[ " $(id -nG "$USER") " != *" input "* ]]; then
     if ask "Add $USER to the 'input' group (needed for /dev/uinput)?" y; then
@@ -217,7 +217,7 @@ setup_input() {
     ok "$USER is in the input group"
   fi
 
-  local rule=/etc/udev/rules.d/80-crix-uinput.rules
+  local rule=/etc/udev/rules.d/80-incanta-uinput.rules
   if [[ ! -f $rule ]] && ! grep -rqs 'KERNEL=="uinput"' /etc/udev/rules.d /usr/lib/udev/rules.d 2>/dev/null; then
     if ask "Install a udev rule so the input group can use /dev/uinput?" y; then
       if [[ $DRY -eq 1 ]]; then
@@ -244,7 +244,7 @@ setup_input() {
     else
       cat > "$SYSTEMD_USER_DIR/ydotool.service" <<EOF
 [Unit]
-Description=ydotoold (virtual input for Crix)
+Description=ydotoold (virtual input for Incanta)
 
 [Service]
 ExecStart=$ydotoold
@@ -265,7 +265,7 @@ EOF
 
 # ---------------------------------------------------------------- a11y
 setup_a11y() {
-  step "Accessibility (AT-SPI): lets Crix press buttons by name"
+  step "Accessibility (AT-SPI): lets Incanta press buttons by name"
   if have gsettings; then
     if [[ $(gsettings get org.gnome.desktop.interface toolkit-accessibility 2>/dev/null || echo "") == "true" ]]; then
       ok "toolkit-accessibility already on"
@@ -281,9 +281,9 @@ setup_a11y() {
   elif ask "Enable accessibility for Qt apps (environment.d, applies after re-login)?" y; then
     run mkdir -p "$envd"
     if [[ $DRY -eq 1 ]]; then
-      run "append QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 to $envd/crix.conf"
+      run "append QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 to $envd/incanta.conf"
     else
-      printf 'QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\n' >> "$envd/crix.conf"
+      printf 'QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\n' >> "$envd/incanta.conf"
     fi
   fi
 }
@@ -300,7 +300,7 @@ write_config() {
       run "write default $cfg"
     else
       cat > "$cfg" <<'EOF'
-# Crix configuration. Every key is optional; see config.example.toml in the repo.
+# Incanta configuration. Every key is optional; see config.example.toml in the repo.
 [llm]
 provider = "auto"      # auto: OpenCode Zen if OPENCODE_API_KEY, else OpenRouter (free models), else Ollama
 
@@ -323,7 +323,7 @@ EOF
     ok "API key already in $envf"
     return
   fi
-  info "Crix runs on free models: OpenRouter (:free) or OpenCode Zen. Keys stay in $envf (mode 600)."
+  info "Incanta runs on free models: OpenRouter (:free) or OpenCode Zen. Keys stay in $envf (mode 600)."
   info "Leave blank to skip and use a local Ollama model."
   local key
   key="$(ask_secret "OPENROUTER_API_KEY (https://openrouter.ai/keys):")"
@@ -342,27 +342,27 @@ EOF
 setup_service() {
   local dir="$1"
   if [[ $SERVICE -eq 0 ]]; then
-    ask "Start Crix automatically when you log in?" n || return 0
+    ask "Start Incanta automatically when you log in?" n || return 0
   fi
   step "Autostart"
   run mkdir -p "$SYSTEMD_USER_DIR" "$AUTOSTART_DIR"
-  if [[ -f $dir/packaging/crix.service ]]; then
-    run cp "$dir/packaging/crix.service" "$SYSTEMD_USER_DIR/crix.service"
+  if [[ -f $dir/packaging/incanta.service ]]; then
+    run cp "$dir/packaging/incanta.service" "$SYSTEMD_USER_DIR/incanta.service"
     run systemctl --user daemon-reload
-    run systemctl --user enable crix.service
-    ok "crix.service enabled (starts with your graphical session)"
+    run systemctl --user enable incanta.service
+    ok "incanta.service enabled (starts with your graphical session)"
   fi
-  if [[ -f $dir/packaging/crix-overlay.desktop ]]; then
-    run cp "$dir/packaging/crix-overlay.desktop" "$AUTOSTART_DIR/crix-overlay.desktop"
+  if [[ -f $dir/packaging/incanta-overlay.desktop ]]; then
+    run cp "$dir/packaging/incanta-overlay.desktop" "$AUTOSTART_DIR/incanta-overlay.desktop"
     ok "overlay autostart installed"
   fi
 }
 
 # ---------------------------------------------------------------- main
 main() {
-  printf '%s\n' "${M}${B}   ●  Crix${N}${D}  — talk to your Linux desktop${N}"
+  printf '%s\n' "${M}${B}   ●  Incanta${N}${D}  — talk to your Linux desktop${N}"
   [[ $DRY -eq 1 ]] && warn "dry run: nothing will be changed"
-  [[ $(uname -s) == Linux ]] || die "Crix runs on Linux only"
+  [[ $(uname -s) == Linux ]] || die "Incanta runs on Linux only"
 
   local pm dir
   pm="$(detect_pm)"
@@ -373,7 +373,7 @@ main() {
   dir="$(find_repo)"
   fetch_source "$dir"
   install_uv
-  install_crix "$dir"
+  install_incanta "$dir"
   [[ $SYSTEM -eq 1 ]] && setup_input
   setup_a11y
   write_config "$dir"
@@ -381,20 +381,20 @@ main() {
 
   step "Health check"
   if [[ $DRY -eq 1 ]]; then
-    run crix doctor
-  elif have crix; then
-    crix doctor || true
-  elif [[ -x $HOME/.local/bin/crix ]]; then
-    "$HOME/.local/bin/crix" doctor || true
+    run incanta doctor
+  elif have incanta; then
+    incanta doctor || true
+  elif [[ -x $HOME/.local/bin/incanta ]]; then
+    "$HOME/.local/bin/incanta" doctor || true
   else
-    warn "crix is not on PATH yet; open a new shell and run: crix doctor"
+    warn "incanta is not on PATH yet; open a new shell and run: incanta doctor"
   fi
 
   printf '\n%s\n' "${G}${B}Done.${N} Try:"
-  printf '  %scrix run%s          voice assistant (say "Hey Crix")\n' "$C" "$N"
-  printf '  %scrix serve%s        dashboard at http://127.0.0.1:7777 (add --lan for your phone)\n' "$C" "$N"
-  printf '  %scrix overlay%s      floating orb\n' "$C" "$N"
-  printf '  %scrix do "..."%s     one-off command\n' "$C" "$N"
+  printf '  %sincanta run%s          voice assistant (say "Hey Incanta")\n' "$C" "$N"
+  printf '  %sincanta serve%s        dashboard at http://127.0.0.1:7777 (add --lan for your phone)\n' "$C" "$N"
+  printf '  %sincanta overlay%s      floating orb\n' "$C" "$N"
+  printf '  %sincanta do "..."%s     one-off command\n' "$C" "$N"
 }
 
 main

@@ -1,4 +1,4 @@
-from crix.voice.dictation import START_RE, DictationSession, Op, parse_dictation
+from incanta.voice.dictation import START_RE, DictationSession, Op, parse_dictation
 
 
 class FakeInput:
@@ -44,5 +44,5 @@ def test_session_types_and_undoes():
 
 def test_start_phrase():
     assert START_RE.match("Start dictation.")
-    assert START_RE.match("hey crix, start dictation")
+    assert START_RE.match("hey incanta, start dictation")
     assert not START_RE.match("how do I start dictation on windows")

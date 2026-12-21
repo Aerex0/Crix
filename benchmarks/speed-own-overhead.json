@@ -1,0 +1,4226 @@
+{
+ "label": "own-overhead",
+ "title": "Incanta's own time",
+ "note": "The model, speech to text and the speech engine answer at once, so these runs show the time Incanta itself adds on top of the simulated app: router, prompt, tool selection, registry, safety checks and the clock. Model calls and tokens still show the work a real model would get.",
+ "command": "incanta bench speed --runs 20 --ttft-ms 0 --tps 0 --stt-ms 0 --tts-ms 0 --vision-ms 0 --jitter 0",
+ "date": "2026-12-21",
+ "machine": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13",
+ "commit": "1006044",
+ "params": {
+  "runs": 20,
+  "seed": 1,
+  "stt_ms": 0.0,
+  "ttft_ms": 0.0,
+  "tps": 0.0,
+  "vision_ms": 0.0,
+  "tts_ms": 0.0,
+  "ack_ms": 20.0,
+  "react_ms": 150.0,
+  "capture_ms": 220.0,
+  "system_ms": 40.0,
+  "jitter": 0.0
+ },
+ "runs": [
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 10.4,
+    "input_posted": 63.8,
+    "first_reply": 65.3,
+    "first_audio": 65.3,
+    "done": 65.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 10.3,
+    "input": 53.4,
+    "react": null,
+    "reply": 65.3,
+    "total": 65.3
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 40.9,
+    "first_audio": 40.9,
+    "done": 40.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 40.9,
+    "total": 40.9
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 41.0,
+    "first_audio": 41.0,
+    "done": 41.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.0,
+    "total": 41.0
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.5,
+    "first_reply": 41.5,
+    "first_audio": 41.6,
+    "done": 41.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.6,
+    "total": 41.6
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 41.4,
+    "first_audio": 41.4,
+    "done": 41.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.4,
+    "total": 41.4
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.5,
+    "first_reply": 41.2,
+    "first_audio": 41.2,
+    "done": 41.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.2,
+    "total": 41.2
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 41.2,
+    "first_audio": 41.2,
+    "done": 41.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.2,
+    "total": 41.2
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 40.9,
+    "first_audio": 40.9,
+    "done": 40.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.2,
+    "react": null,
+    "reply": 40.9,
+    "total": 40.9
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.5,
+    "first_reply": 41.1,
+    "first_audio": 41.1,
+    "done": 41.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.1,
+    "total": 41.1
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 41.0,
+    "first_audio": 41.0,
+    "done": 41.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.0,
+    "total": 41.1
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 41.1,
+    "first_audio": 41.1,
+    "done": 41.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.1,
+    "total": 41.1
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 40.9,
+    "first_audio": 41.0,
+    "done": 41.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.0,
+    "total": 41.0
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.6,
+    "first_reply": 41.3,
+    "first_audio": 41.3,
+    "done": 41.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.3,
+    "total": 41.3
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.5,
+    "first_reply": 41.2,
+    "first_audio": 41.2,
+    "done": 41.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.2,
+    "total": 41.2
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.3,
+    "first_reply": 40.8,
+    "first_audio": 40.8,
+    "done": 40.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 40.8,
+    "total": 40.8
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 40.9,
+    "first_audio": 40.9,
+    "done": 40.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 40.9,
+    "total": 40.9
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 40.8,
+    "first_audio": 40.8,
+    "done": 40.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 40.8,
+    "total": 40.8
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 41.3,
+    "first_audio": 41.3,
+    "done": 41.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 41.3,
+    "total": 41.3
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.4,
+    "first_reply": 40.8,
+    "first_audio": 40.9,
+    "done": 40.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 40.9,
+    "total": 40.9
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "instant",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.1,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 41.5,
+    "first_audio": 41.5,
+    "done": 41.5
+   },
+   "clocks": {
+    "stt": 0.1,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 41.5,
+    "total": 41.5
+   },
+   "tools": [
+    "set_volume"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Volume 50%.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.6,
+    "first_audio": 82.6,
+    "done": 82.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.6,
+    "total": 82.6
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.3,
+    "first_audio": 82.3,
+    "done": 82.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.3,
+    "total": 82.3
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 82.1,
+    "first_audio": 82.2,
+    "done": 82.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.2,
+    "total": 82.2
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 82.2,
+    "first_audio": 82.2,
+    "done": 82.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.2,
+    "total": 82.2
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.7,
+    "first_reply": 82.2,
+    "first_audio": 82.2,
+    "done": 82.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.5,
+    "react": null,
+    "reply": 82.2,
+    "total": 82.2
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.5,
+    "first_audio": 82.6,
+    "done": 82.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.3,
+    "react": null,
+    "reply": 82.6,
+    "total": 82.6
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.7,
+    "first_reply": 82.3,
+    "first_audio": 82.4,
+    "done": 82.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.5,
+    "react": null,
+    "reply": 82.4,
+    "total": 82.4
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 81.6,
+    "first_audio": 81.6,
+    "done": 81.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.2,
+    "react": null,
+    "reply": 81.6,
+    "total": 81.6
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 81.2,
+    "first_audio": 81.2,
+    "done": 81.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 81.2,
+    "total": 81.2
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.1,
+    "input_posted": 40.3,
+    "first_reply": 81.4,
+    "first_audio": 81.5,
+    "done": 81.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 81.5,
+    "total": 81.5
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 81.9,
+    "first_audio": 82.0,
+    "done": 82.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.2,
+    "react": null,
+    "reply": 82.0,
+    "total": 82.0
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 81.9,
+    "first_audio": 81.9,
+    "done": 82.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 81.9,
+    "total": 82.0
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.3,
+    "first_audio": 82.3,
+    "done": 82.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.3,
+    "total": 82.4
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 82.2,
+    "first_audio": 82.2,
+    "done": 82.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 82.2,
+    "total": 82.3
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.5,
+    "first_audio": 82.5,
+    "done": 82.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.5,
+    "total": 82.5
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 81.8,
+    "first_audio": 81.9,
+    "done": 81.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.2,
+    "input": 40.2,
+    "react": null,
+    "reply": 81.9,
+    "total": 81.9
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.3,
+    "input_posted": 40.7,
+    "first_reply": 82.6,
+    "first_audio": 82.6,
+    "done": 82.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.3,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.6,
+    "total": 82.6
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.5,
+    "first_reply": 82.2,
+    "first_audio": 82.3,
+    "done": 82.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 82.3,
+    "total": 82.3
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.4,
+    "first_reply": 82.4,
+    "first_audio": 82.4,
+    "done": 82.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 82.4,
+    "total": 82.4
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "compound",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "tool_call": 0.2,
+    "input_posted": 40.6,
+    "first_reply": 82.1,
+    "first_audio": 82.2,
+    "done": 82.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": null,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 82.2,
+    "total": 82.2
+   },
+   "tools": [
+    "run_steps",
+    "bluetooth",
+    "media_control"
+   ],
+   "model_calls": 0,
+   "tokens_in": 0,
+   "images": 0,
+   "reply": "Bluetooth on. Playing.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 38.6,
+    "tool_call": 38.7,
+    "input_posted": 78.9,
+    "first_reply": 79.9,
+    "first_audio": 80.0,
+    "done": 80.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 38.6,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 80.0,
+    "total": 80.0
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2448,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.9,
+    "tool_call": 3.1,
+    "input_posted": 43.4,
+    "first_reply": 44.0,
+    "first_audio": 44.1,
+    "done": 44.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.9,
+    "dispatch": 0.2,
+    "input": 40.3,
+    "react": null,
+    "reply": 44.1,
+    "total": 44.1
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 41.9,
+    "first_reply": 42.7,
+    "first_audio": 42.7,
+    "done": 42.7
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 42.7,
+    "total": 42.7
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.1,
+    "tool_call": 2.2,
+    "input_posted": 42.5,
+    "first_reply": 43.2,
+    "first_audio": 43.2,
+    "done": 43.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.1,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 43.2,
+    "total": 43.2
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 42.3,
+    "first_reply": 42.9,
+    "first_audio": 43.0,
+    "done": 43.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 43.0,
+    "total": 43.0
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 41.9,
+    "first_reply": 42.5,
+    "first_audio": 42.5,
+    "done": 42.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.5,
+    "total": 42.5
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 42.2,
+    "first_reply": 42.8,
+    "first_audio": 42.9,
+    "done": 42.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.9,
+    "total": 42.9
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.6,
+    "input_posted": 41.9,
+    "first_reply": 42.4,
+    "first_audio": 42.4,
+    "done": 42.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 42.4,
+    "total": 42.4
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 42.0,
+    "first_reply": 42.7,
+    "first_audio": 42.7,
+    "done": 42.7
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.7,
+    "total": 42.7
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.5,
+    "input_posted": 41.7,
+    "first_reply": 42.5,
+    "first_audio": 42.6,
+    "done": 42.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 42.6,
+    "total": 42.6
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.2,
+    "tool_call": 2.3,
+    "input_posted": 42.5,
+    "first_reply": 43.1,
+    "first_audio": 43.1,
+    "done": 43.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.2,
+    "dispatch": 0.1,
+    "input": 40.2,
+    "react": null,
+    "reply": 43.1,
+    "total": 43.1
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 42.1,
+    "first_reply": 43.3,
+    "first_audio": 43.3,
+    "done": 43.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 43.3,
+    "total": 43.3
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.4,
+    "input_posted": 41.7,
+    "first_reply": 42.3,
+    "first_audio": 42.3,
+    "done": 42.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.3,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.3,
+    "total": 42.4
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 42.5,
+    "first_reply": 43.5,
+    "first_audio": 43.5,
+    "done": 43.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 43.5,
+    "total": 43.5
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.9,
+    "tool_call": 1.9,
+    "input_posted": 42.2,
+    "first_reply": 43.0,
+    "first_audio": 43.1,
+    "done": 43.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 43.1,
+    "total": 43.1
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.3,
+    "tool_call": 2.5,
+    "input_posted": 43.0,
+    "first_reply": 43.6,
+    "first_audio": 43.7,
+    "done": 43.7
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.3,
+    "dispatch": 0.2,
+    "input": 40.4,
+    "react": null,
+    "reply": 43.7,
+    "total": 43.7
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.8,
+    "input_posted": 42.2,
+    "first_reply": 43.0,
+    "first_audio": 43.1,
+    "done": 43.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 43.1,
+    "total": 43.1
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 42.3,
+    "first_reply": 42.9,
+    "first_audio": 42.9,
+    "done": 42.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.9,
+    "total": 42.9
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.1,
+    "tool_call": 2.1,
+    "input_posted": 42.5,
+    "first_reply": 43.2,
+    "first_audio": 43.3,
+    "done": 43.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 40.4,
+    "react": null,
+    "reply": 43.3,
+    "total": 43.3
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 42.3,
+    "first_reply": 42.9,
+    "first_audio": 42.9,
+    "done": 42.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 40.3,
+    "react": null,
+    "reply": 42.9,
+    "total": 42.9
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.3,
+    "tool_call": 2.4,
+    "input_posted": 23.0,
+    "screen_reacted": 173.4,
+    "first_reply": 174.1,
+    "first_audio": 174.1,
+    "done": 174.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.3,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.5,
+    "reply": 174.1,
+    "total": 174.1
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2686,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.4,
+    "input_posted": 21.8,
+    "screen_reacted": 172.2,
+    "first_reply": 172.9,
+    "first_audio": 172.9,
+    "done": 172.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.5,
+    "reply": 172.9,
+    "total": 172.9
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.2,
+    "tool_call": 1.2,
+    "input_posted": 21.6,
+    "screen_reacted": 171.9,
+    "first_reply": 172.4,
+    "first_audio": 172.4,
+    "done": 172.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.2,
+    "reply": 172.4,
+    "total": 172.5
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.4,
+    "input_posted": 21.7,
+    "screen_reacted": 172.2,
+    "first_reply": 173.0,
+    "first_audio": 173.1,
+    "done": 173.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.3,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 173.1,
+    "total": 173.1
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.2,
+    "screen_reacted": 172.7,
+    "first_reply": 173.5,
+    "first_audio": 173.6,
+    "done": 173.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 173.6,
+    "total": 173.6
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.9,
+    "tool_call": 2.0,
+    "input_posted": 22.5,
+    "screen_reacted": 173.0,
+    "first_reply": 173.8,
+    "first_audio": 173.8,
+    "done": 173.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.5,
+    "reply": 173.8,
+    "total": 173.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.6,
+    "input_posted": 21.9,
+    "screen_reacted": 172.4,
+    "first_reply": 173.3,
+    "first_audio": 173.4,
+    "done": 173.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.5,
+    "reply": 173.4,
+    "total": 173.4
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 22.3,
+    "screen_reacted": 172.8,
+    "first_reply": 173.6,
+    "first_audio": 173.7,
+    "done": 173.7
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.5,
+    "reply": 173.7,
+    "total": 173.7
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 21.8,
+    "screen_reacted": 172.3,
+    "first_reply": 173.2,
+    "first_audio": 173.2,
+    "done": 173.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.4,
+    "reply": 173.2,
+    "total": 173.2
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.7,
+    "tool_call": 2.8,
+    "input_posted": 23.3,
+    "screen_reacted": 173.7,
+    "first_reply": 174.6,
+    "first_audio": 174.6,
+    "done": 174.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.7,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 174.6,
+    "total": 174.6
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 22.0,
+    "screen_reacted": 172.4,
+    "first_reply": 172.9,
+    "first_audio": 172.9,
+    "done": 172.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.3,
+    "reply": 172.9,
+    "total": 172.9
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.7,
+    "input_posted": 22.1,
+    "screen_reacted": 172.6,
+    "first_reply": 173.3,
+    "first_audio": 173.4,
+    "done": 173.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 173.4,
+    "total": 173.4
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 22.1,
+    "screen_reacted": 172.5,
+    "first_reply": 173.0,
+    "first_audio": 173.1,
+    "done": 173.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 173.1,
+    "total": 173.1
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.5,
+    "input_posted": 21.8,
+    "screen_reacted": 172.2,
+    "first_reply": 172.7,
+    "first_audio": 172.8,
+    "done": 172.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.4,
+    "reply": 172.8,
+    "total": 172.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.6,
+    "input_posted": 21.9,
+    "screen_reacted": 172.2,
+    "first_reply": 172.8,
+    "first_audio": 172.9,
+    "done": 172.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.3,
+    "reply": 172.9,
+    "total": 172.9
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.6,
+    "input_posted": 22.1,
+    "screen_reacted": 172.5,
+    "first_reply": 173.2,
+    "first_audio": 173.3,
+    "done": 173.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 173.3,
+    "total": 173.3
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 22.2,
+    "screen_reacted": 172.6,
+    "first_reply": 173.2,
+    "first_audio": 173.3,
+    "done": 173.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.4,
+    "reply": 173.3,
+    "total": 173.3
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 22.5,
+    "screen_reacted": 172.9,
+    "first_reply": 174.0,
+    "first_audio": 174.0,
+    "done": 174.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 174.0,
+    "total": 174.0
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.9,
+    "tool_call": 2.0,
+    "input_posted": 22.4,
+    "screen_reacted": 172.7,
+    "first_reply": 173.4,
+    "first_audio": 173.4,
+    "done": 173.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 173.4,
+    "total": 173.4
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.1,
+    "screen_reacted": 172.5,
+    "first_reply": 173.2,
+    "first_audio": 173.2,
+    "done": 173.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.3,
+    "react": 150.4,
+    "reply": 173.2,
+    "total": 173.2
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 27.4,
+    "screen_reacted": 177.9,
+    "first_reply": 178.9,
+    "first_audio": 178.9,
+    "done": 178.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 25.5,
+    "react": 150.5,
+    "reply": 178.9,
+    "total": 178.9
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2531,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.5,
+    "input_posted": 22.1,
+    "screen_reacted": 172.5,
+    "first_reply": 173.2,
+    "first_audio": 173.2,
+    "done": 173.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.4,
+    "reply": 173.2,
+    "total": 173.2
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.3,
+    "input_posted": 21.7,
+    "screen_reacted": 172.1,
+    "first_reply": 172.8,
+    "first_audio": 172.8,
+    "done": 172.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.2,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 172.8,
+    "total": 172.8
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.5,
+    "input_posted": 22.0,
+    "screen_reacted": 172.4,
+    "first_reply": 173.3,
+    "first_audio": 173.4,
+    "done": 173.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.4,
+    "reply": 173.4,
+    "total": 173.4
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.3,
+    "screen_reacted": 172.6,
+    "first_reply": 173.2,
+    "first_audio": 173.2,
+    "done": 173.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.3,
+    "reply": 173.2,
+    "total": 173.2
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 22.1,
+    "screen_reacted": 172.4,
+    "first_reply": 173.0,
+    "first_audio": 173.0,
+    "done": 173.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.3,
+    "reply": 173.0,
+    "total": 173.0
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.3,
+    "input_posted": 21.8,
+    "screen_reacted": 172.3,
+    "first_reply": 173.2,
+    "first_audio": 173.2,
+    "done": 173.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.3,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.5,
+    "reply": 173.2,
+    "total": 173.2
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.5,
+    "input_posted": 22.1,
+    "screen_reacted": 172.6,
+    "first_reply": 173.6,
+    "first_audio": 173.6,
+    "done": 173.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 150.5,
+    "reply": 173.6,
+    "total": 173.6
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.5,
+    "input_posted": 21.9,
+    "screen_reacted": 172.3,
+    "first_reply": 173.0,
+    "first_audio": 173.0,
+    "done": 173.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 173.0,
+    "total": 173.0
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.2,
+    "screen_reacted": 172.6,
+    "first_reply": 173.2,
+    "first_audio": 173.3,
+    "done": 173.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.4,
+    "reply": 173.3,
+    "total": 173.3
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.1,
+    "tool_call": 2.2,
+    "input_posted": 22.9,
+    "screen_reacted": 173.3,
+    "first_reply": 174.1,
+    "first_audio": 174.1,
+    "done": 174.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.1,
+    "dispatch": 0.1,
+    "input": 20.7,
+    "react": 150.4,
+    "reply": 174.1,
+    "total": 174.1
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.8,
+    "input_posted": 22.8,
+    "screen_reacted": 173.2,
+    "first_reply": 174.1,
+    "first_audio": 174.1,
+    "done": 174.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.9,
+    "react": 150.4,
+    "reply": 174.1,
+    "total": 174.1
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.2,
+    "tool_call": 2.3,
+    "input_posted": 23.0,
+    "screen_reacted": 173.5,
+    "first_reply": 174.5,
+    "first_audio": 174.5,
+    "done": 174.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.2,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.5,
+    "reply": 174.5,
+    "total": 174.5
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.9,
+    "tool_call": 2.0,
+    "input_posted": 22.4,
+    "screen_reacted": 172.7,
+    "first_reply": 173.3,
+    "first_audio": 173.4,
+    "done": 173.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.3,
+    "reply": 173.4,
+    "total": 173.4
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.2,
+    "tool_call": 2.3,
+    "input_posted": 22.9,
+    "screen_reacted": 173.3,
+    "first_reply": 174.0,
+    "first_audio": 174.1,
+    "done": 174.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.2,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.4,
+    "reply": 174.1,
+    "total": 174.1
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.2,
+    "screen_reacted": 172.6,
+    "first_reply": 173.3,
+    "first_audio": 173.3,
+    "done": 173.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.4,
+    "react": 150.5,
+    "reply": 173.3,
+    "total": 173.3
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 22.4,
+    "screen_reacted": 172.7,
+    "first_reply": 173.4,
+    "first_audio": 173.5,
+    "done": 173.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.4,
+    "reply": 173.5,
+    "total": 173.5
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.8,
+    "input_posted": 22.4,
+    "screen_reacted": 172.8,
+    "first_reply": 173.8,
+    "first_audio": 173.9,
+    "done": 173.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.5,
+    "reply": 173.9,
+    "total": 173.9
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.1,
+    "tool_call": 2.2,
+    "input_posted": 22.9,
+    "screen_reacted": 173.3,
+    "first_reply": 174.1,
+    "first_audio": 174.1,
+    "done": 174.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 20.7,
+    "react": 150.4,
+    "reply": 174.1,
+    "total": 174.1
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "type",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 22.7,
+    "screen_reacted": 173.2,
+    "first_reply": 173.8,
+    "first_audio": 173.9,
+    "done": 173.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 20.6,
+    "react": 150.5,
+    "reply": 173.9,
+    "total": 173.9
+   },
+   "tools": [
+    "type_into"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2555,
+   "images": 0,
+   "reply": "Searching.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "first_reply": 1.8,
+    "first_audio": 1.9,
+    "done": 1.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.9,
+    "total": 1.9
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 0.9,
+    "first_reply": 0.9,
+    "first_audio": 1.0,
+    "done": 1.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 0.9,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.0,
+    "total": 1.0
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.0,
+    "first_audio": 1.1,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 0.9,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.1,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.0,
+    "first_audio": 1.1,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.0,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.1,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 0.9,
+    "first_reply": 1.0,
+    "first_audio": 1.0,
+    "done": 1.0
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 0.9,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.0,
+    "total": 1.0
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.2,
+    "first_audio": 1.2,
+    "done": 1.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.3
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.1,
+    "first_audio": 1.2,
+    "done": 1.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.2
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.1,
+    "first_audio": 1.2,
+    "done": 1.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.2
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.1,
+    "first_audio": 1.2,
+    "done": 1.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.2
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.1,
+    "first_audio": 1.1,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.0,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.1,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.2,
+    "first_reply": 1.2,
+    "first_audio": 1.3,
+    "done": 1.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.2,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.3,
+    "total": 1.3
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.2,
+    "first_reply": 1.2,
+    "first_audio": 1.3,
+    "done": 1.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.3,
+    "total": 1.3
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.2,
+    "first_audio": 1.3,
+    "done": 1.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.3,
+    "total": 1.3
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.1,
+    "first_audio": 1.1,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.0,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.1,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.1,
+    "first_audio": 1.1,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.0,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.1,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "first_reply": 1.8,
+    "first_audio": 1.9,
+    "done": 1.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.9,
+    "total": 1.9
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.2,
+    "first_audio": 1.2,
+    "done": 1.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.2
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.2,
+    "first_reply": 1.2,
+    "first_audio": 1.3,
+    "done": 1.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.2,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.3,
+    "total": 1.3
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.1,
+    "first_reply": 1.2,
+    "first_audio": 1.2,
+    "done": 1.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.2,
+    "total": 1.2
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "answer",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.0,
+    "first_reply": 1.0,
+    "first_audio": 1.0,
+    "done": 1.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 0.9,
+    "dispatch": null,
+    "input": null,
+    "react": null,
+    "reply": 1.0,
+    "total": 1.1
+   },
+   "tools": [],
+   "model_calls": 1,
+   "tokens_in": 1148,
+   "images": 0,
+   "reply": "The capital of France is Paris.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.2,
+    "tool_call": 1.2,
+    "input_posted": 246.9,
+    "screen_reacted": 397.4,
+    "first_reply": 398.0,
+    "first_audio": 398.1,
+    "done": 398.1
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.1,
+    "dispatch": 0.1,
+    "input": 245.7,
+    "react": 150.5,
+    "reply": 398.1,
+    "total": 398.1
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.9,
+    "tool_call": 1.9,
+    "input_posted": 243.0,
+    "screen_reacted": 393.4,
+    "first_reply": 394.2,
+    "first_audio": 394.2,
+    "done": 394.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 241.1,
+    "react": 150.4,
+    "reply": 394.2,
+    "total": 394.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.1,
+    "tool_call": 2.2,
+    "input_posted": 243.3,
+    "screen_reacted": 393.6,
+    "first_reply": 394.3,
+    "first_audio": 394.4,
+    "done": 394.4
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.1,
+    "dispatch": 0.1,
+    "input": 241.1,
+    "react": 150.3,
+    "reply": 394.4,
+    "total": 394.4
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.8,
+    "input_posted": 243.3,
+    "screen_reacted": 393.6,
+    "first_reply": 394.2,
+    "first_audio": 394.3,
+    "done": 394.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 241.4,
+    "react": 150.3,
+    "reply": 394.3,
+    "total": 394.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 242.6,
+    "screen_reacted": 393.0,
+    "first_reply": 394.1,
+    "first_audio": 394.2,
+    "done": 394.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 241.0,
+    "react": 150.4,
+    "reply": 394.2,
+    "total": 394.2
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.7,
+    "input_posted": 243.0,
+    "screen_reacted": 393.4,
+    "first_reply": 394.2,
+    "first_audio": 394.2,
+    "done": 394.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 241.3,
+    "react": 150.4,
+    "reply": 394.2,
+    "total": 394.2
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 242.5,
+    "screen_reacted": 392.8,
+    "first_reply": 393.6,
+    "first_audio": 393.6,
+    "done": 393.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 240.9,
+    "react": 150.2,
+    "reply": 393.6,
+    "total": 393.6
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.4,
+    "tool_call": 2.5,
+    "input_posted": 243.4,
+    "screen_reacted": 393.6,
+    "first_reply": 394.2,
+    "first_audio": 394.2,
+    "done": 394.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.4,
+    "dispatch": 0.1,
+    "input": 240.9,
+    "react": 150.2,
+    "reply": 394.2,
+    "total": 394.2
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.3,
+    "input_posted": 242.0,
+    "screen_reacted": 392.2,
+    "first_reply": 392.8,
+    "first_audio": 392.8,
+    "done": 392.8
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.2,
+    "dispatch": 0.1,
+    "input": 240.7,
+    "react": 150.2,
+    "reply": 392.8,
+    "total": 392.8
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.3,
+    "tool_call": 1.3,
+    "input_posted": 242.3,
+    "screen_reacted": 392.6,
+    "first_reply": 393.5,
+    "first_audio": 393.5,
+    "done": 393.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.2,
+    "dispatch": 0.1,
+    "input": 241.0,
+    "react": 150.3,
+    "reply": 393.5,
+    "total": 393.5
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 243.3,
+    "screen_reacted": 393.6,
+    "first_reply": 394.2,
+    "first_audio": 394.2,
+    "done": 394.2
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.9,
+    "dispatch": 0.1,
+    "input": 241.2,
+    "react": 150.3,
+    "reply": 394.2,
+    "total": 394.2
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.5,
+    "input_posted": 243.1,
+    "screen_reacted": 393.4,
+    "first_reply": 394.3,
+    "first_audio": 394.3,
+    "done": 394.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 241.5,
+    "react": 150.3,
+    "reply": 394.3,
+    "total": 394.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 243.5,
+    "screen_reacted": 393.7,
+    "first_reply": 394.3,
+    "first_audio": 394.3,
+    "done": 394.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 241.6,
+    "react": 150.3,
+    "reply": 394.3,
+    "total": 394.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.5,
+    "tool_call": 1.6,
+    "input_posted": 242.6,
+    "screen_reacted": 392.9,
+    "first_reply": 393.4,
+    "first_audio": 393.5,
+    "done": 393.5
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.5,
+    "dispatch": 0.1,
+    "input": 241.0,
+    "react": 150.3,
+    "reply": 393.5,
+    "total": 393.5
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.8,
+    "input_posted": 243.2,
+    "screen_reacted": 393.7,
+    "first_reply": 394.6,
+    "first_audio": 394.6,
+    "done": 394.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.7,
+    "dispatch": 0.1,
+    "input": 241.4,
+    "react": 150.5,
+    "reply": 394.6,
+    "total": 394.6
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.6,
+    "tool_call": 1.7,
+    "input_posted": 242.5,
+    "screen_reacted": 392.8,
+    "first_reply": 393.6,
+    "first_audio": 393.6,
+    "done": 393.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 240.8,
+    "react": 150.3,
+    "reply": 393.6,
+    "total": 393.6
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 2.0,
+    "tool_call": 2.1,
+    "input_posted": 243.0,
+    "screen_reacted": 393.2,
+    "first_reply": 393.8,
+    "first_audio": 393.8,
+    "done": 393.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 2.0,
+    "dispatch": 0.1,
+    "input": 240.9,
+    "react": 150.2,
+    "reply": 393.8,
+    "total": 393.9
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.4,
+    "tool_call": 1.5,
+    "input_posted": 242.4,
+    "screen_reacted": 392.6,
+    "first_reply": 393.2,
+    "first_audio": 393.3,
+    "done": 393.3
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.4,
+    "dispatch": 0.1,
+    "input": 240.9,
+    "react": 150.2,
+    "reply": 393.3,
+    "total": 393.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.8,
+    "tool_call": 1.9,
+    "input_posted": 242.6,
+    "screen_reacted": 392.9,
+    "first_reply": 393.5,
+    "first_audio": 393.6,
+    "done": 393.6
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.8,
+    "dispatch": 0.1,
+    "input": 240.7,
+    "react": 150.3,
+    "reply": 393.6,
+    "total": 393.6
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 0.0,
+    "llm_first_token": 1.7,
+    "tool_call": 1.7,
+    "input_posted": 242.7,
+    "screen_reacted": 393.0,
+    "first_reply": 393.8,
+    "first_audio": 393.9,
+    "done": 393.9
+   },
+   "clocks": {
+    "stt": 0.0,
+    "think": 1.6,
+    "dispatch": 0.1,
+    "input": 241.0,
+    "react": 150.3,
+    "reply": 393.9,
+    "total": 393.9
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  }
+ ],
+ "order": 10
+}

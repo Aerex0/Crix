@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
-from crix.perception import screen
-from crix.perception.screen import Rect, ScreenMap
+from incanta.perception import screen
+from incanta.perception.screen import Rect, ScreenMap
 
 
 def test_screenmap_roundtrip_hidpi():
@@ -17,7 +17,7 @@ def test_screenmap_roundtrip_hidpi():
 
 def test_downscale_updates_mapping():
     img = Image.new("RGB", (3136, 1764))
-    img.info["crix_map"] = ScreenMap(0, 0, 2.0, 2.0)  # HiDPI 1568x882 logical
+    img.info["incanta_map"] = ScreenMap(0, 0, 2.0, 2.0)  # HiDPI 1568x882 logical
     small, f = screen.downscale(img, 1568)
     assert small.size == (1568, 882) and f == pytest.approx(0.5)
     # One image pixel in the small image == one logical pixel now.
@@ -51,7 +51,7 @@ def test_capture_full_screen_hidpi_mapping(monkeypatch):
     img, m = screen.capture_mapped()
     assert m.scale_x == pytest.approx(2.0)
     assert m.to_logical(3840, 2160) == (1920, 1080)
-    assert img.info["crix_map"] is m
+    assert img.info["incanta_map"] is m
 
 
 def test_capture_window_crops_for_fullscreen_backends(monkeypatch):
@@ -84,7 +84,7 @@ def test_capture_region_string_and_fallback(monkeypatch):
     img, m = screen.capture_mapped(region="10,20 300x200")
     assert img.size == (300, 200)
     assert m.to_logical(0, 0) == (10, 20)
-    assert img.info["crix_backend"] == "other"
+    assert img.info["incanta_backend"] == "other"
 
 
 def test_capture_all_fail(monkeypatch):

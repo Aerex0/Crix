@@ -5,8 +5,8 @@ import textwrap
 
 import pytest
 
-from crix.perception import atspi
-from crix.perception.atspi import Element, compute_offset
+from incanta.perception import atspi
+from incanta.perception.atspi import Element, compute_offset
 
 from perception_fixtures import WINDOW
 
