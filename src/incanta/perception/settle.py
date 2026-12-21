@@ -210,13 +210,30 @@ async def wait_settle(ctx: Any, since: float, timeout: float = 2.0) -> Settle:
     ring = _ring(ctx)
     if ring is not None:
         try:
-            return await _via_ring(ring, since, timeout)
+            return await _via_ring(ring, since, timeout)  # the ring posts screen_reacted itself
         except Exception:  # noqa: BLE001
             log.debug("frame ring settle failed", exc_info=True)
+    res = None
     if atspi.enabled() and _cfg("perception.settle.atspi_events", True):
         pid = _atspi_pid(ctx)
         if pid:
             res = await _via_atspi(pid, since, timeout)
-            if res is not None:
-                return res
-    return await _via_screenshot(since, timeout)
+    if res is None:
+        res = await _via_screenshot(since, timeout)
+    if res.changed:
+        _reacted(ctx, since, res)
+    return res
+
+
+def _reacted(ctx: Any, since: float, res: Settle) -> None:
+    """Post ``screen_reacted`` when no frame ring is running to do it."""
+    emit = getattr(ctx, "emit", None)
+    if not callable(emit):
+        return
+    st = getattr(ctx, "state", None)
+    turn_id = st.get("turn_id") if isinstance(st, dict) else None
+    try:
+        emit("screen_reacted", t=since + res.waited_ms / 1000.0, turn_id=turn_id, waited_ms=res.waited_ms,
+             how=res.how, source="settle")
+    except Exception:  # noqa: BLE001
+        log.debug("screen_reacted emit failed", exc_info=True)

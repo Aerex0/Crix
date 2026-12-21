@@ -141,3 +141,22 @@ def test_differs_ignores_tiny_changes():
     assert settle._differs(a, bytes(dialog), 0.002)
     assert settle._differs(a, a[:-1], 0.002)
     assert not settle._differs(a, a, 0.002)
+
+
+async def test_screen_reacted_is_posted_once(helper, no_ring, monkeypatch):
+    """Without a ring the settle wait posts screen_reacted; with one, the ring does and settle stays quiet."""
+    from incanta.core.events import EventBus
+
+    since = time.monotonic()
+    helper.wait_resp = {"ok": True, "changed": True, "t": since + 0.04, "kind": "object:children-changed"}
+    ctx = _ctx_with_table()
+    ctx.bus = EventBus()
+    ctx.state["turn_id"] = "v7"
+    seen = []
+    ctx.bus.subscribe(lambda e: seen.append(e), {"screen_reacted"})
+    await wait_settle(ctx, since, 1.0)
+    assert len(seen) == 1 and seen[0].data["turn_id"] == "v7" and seen[0].data["how"] == "atspi"
+
+    monkeypatch.setattr(settle, "_ring", lambda c: FakeRing(ready=Frame(since + 0.1)))
+    await wait_settle(ctx, since, 1.0)
+    assert len(seen) == 1

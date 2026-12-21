@@ -653,8 +653,7 @@ class IncantaAgent:
         from incanta.brain.observe import settle
 
         changed, waited, how = await settle(self.ctx, report.last_input_at or time.monotonic())
-        if changed:
-            self.ctx.emit("screen_reacted", t=time.monotonic(), turn_id=turn_id, waited_ms=waited, how=how)
+        if changed:  # screen_reacted comes from the frame ring or the settle wait
             return ""
         if changed is False:
             return f"\nThe screen did not change after your last action (waited {waited} ms)."
