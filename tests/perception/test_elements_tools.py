@@ -114,7 +114,7 @@ async def test_safety_gate_is_used_when_present(helper, settled, monkeypatch):
 
     def check(call, ctx, target=None):
         seen["target"] = target
-        return types.SimpleNamespace(verdict="deny", reason="sending mail needs the user")
+        return types.SimpleNamespace(decision="deny", reason="sending mail needs the user")
 
     gate.check = check
     monkeypatch.setitem(sys.modules, "incanta.safety.gate", gate)

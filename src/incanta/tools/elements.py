@@ -57,10 +57,12 @@ async def _gate(ctx: ToolContext, tool_name: str, el: Element, args: dict[str, A
     except Exception:  # noqa: BLE001
         gate = None
     if gate is not None and hasattr(gate, "check"):
-        verdict = gate.check({"tool": tool_name, "args": args}, ctx, target=el)
+        verb = {"press_element": "press", "type_into_element": "type", "focus_element": "focus"}.get(tool_name, tool_name)
+        step = {"id": el.id} if args.get("text") is None else {"id": el.id, "text": args["text"]}
+        verdict = gate.check({"verb": verb, "args": step}, ctx, target=el)
         if asyncio.iscoroutine(verdict):
             verdict = await verdict
-        kind = str(getattr(verdict, "verdict", getattr(verdict, "action", verdict)) or "allow").lower()
+        kind = str(getattr(verdict, "decision", "allow") or "allow").lower()
         reason = str(getattr(verdict, "reason", "") or "")
         if "deny" in kind:
             return f"Refused to touch {_label(el)}: {reason or 'blocked by safety rules'}."
