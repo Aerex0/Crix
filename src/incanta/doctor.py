@@ -234,6 +234,15 @@ def check_atspi() -> list[Check]:
     return out
 
 
+def check_capture() -> list[Check]:
+    """Screen frame ring: stream grant and polling fallback (never opens a dialog)."""
+    try:
+        from incanta.perception.capture import doctor_checks
+    except Exception as e:  # noqa: BLE001
+        return [Check("capture", WARN, f"incanta.perception.capture unavailable ({type(e).__name__})", group="capture")]
+    return [Check("capture", OK if ok else WARN, msg, fix, group="capture") for ok, msg, fix in doctor_checks()]
+
+
 def check_overlay() -> list[Check]:
     try:
         from incanta.ui.overlay import find_python
@@ -386,7 +395,7 @@ def check_llm(offline: bool = False) -> list[Check]:
 
 
 ALL_CHECKS: list[Callable[..., list[Check]]] = [
-    check_python, check_config, check_desktop, check_input, check_tools, check_atspi,
+    check_python, check_config, check_desktop, check_input, check_tools, check_atspi, check_capture,
     check_overlay, check_audio_devices, check_models, check_keys, check_llm,
 ]
 
