@@ -248,7 +248,7 @@ async def test_call_and_open_go_through_the_registry(ctx, registry):
     assert res.ok and res.output == "Opened firefox."
 
 
-def _press_setup(monkeypatch, setting, role="push button", rect=(100, 200, 40, 20)):
+def _press_setup(monkeypatch, setting, role="push button", rect=(100, 200, 40, 20), stale=False):
     import sys
 
     from incanta.brain import dispatch
@@ -257,7 +257,7 @@ def _press_setup(monkeypatch, setting, role="push button", rect=(100, 200, 40, 2
 
     async def act(ctx, el_id, action, text=None):
         calls.append((el_id, action))
-        return SimpleNamespace(ok=True, reason="")
+        return SimpleNamespace(ok=not stale, reason="stale_target" if stale else "")
 
     monkeypatch.setitem(sys.modules, "incanta.perception.elements", SimpleNamespace(act=act))
     monkeypatch.setattr(dispatch, "_cfg", lambda key, default: setting)
@@ -271,7 +271,15 @@ async def test_press_clicks_the_real_pointer_in_drive_mode(ctx, registry, monkey
     ctx.state["act_mode"] = "drive"
     inp = FakeInput()
     res = await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
-    assert res.ok and inp.log == [("click", 120, 210, "left", 1)] and calls == []
+    assert res.ok and inp.log == [("click", 120, 210, "left", 1)] and calls == [(3, "check")]
+
+
+async def test_press_does_not_click_a_target_that_changed(ctx, registry, monkeypatch):
+    _, table = _press_setup(monkeypatch, "auto", stale=True)
+    ctx.state["act_mode"] = "drive"
+    inp = FakeInput()
+    res = await DesktopExecutor(None, table, registry, inp).execute(parse_line("press #3", table), ctx)
+    assert not res.ok and "stale_target" in res.output and inp.log == []
 
 
 async def test_press_double_clicks_items_that_open(ctx, registry, monkeypatch):

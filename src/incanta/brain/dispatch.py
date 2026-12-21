@@ -395,17 +395,35 @@ class DesktopExecutor:
         element = cmd.args.get("element")
         point = visible_click_point(element, self.frame) if element is not None else None
         if point is not None and await wants_visible_pointer(ctx):
+            # Same re-check as the accessibility path, so a list that moved
+            # since the model looked cannot turn this click into another item.
+            stale = await self._stale(ctx, cmd.args["id"])
+            if stale:
+                return LineResult(False, stale)
             clicks = 2 if getattr(element, "role", "") in OPENS_ON_ACTIVATION else 1
             await _t(self.input.click, point[0], point[1], "left", clicks)
             return LineResult(True, _describe_el(element))
         return await self._element(cmd, ctx, "press")
+
+    async def _stale(self, ctx: ToolContext, el_id: int) -> str:
+        """Why element ``el_id`` no longer matches the table, or "" when it still does."""
+        try:
+            from incanta.perception.elements import act  # type: ignore[import-not-found]
+        except Exception:  # noqa: BLE001 - no helper: nothing to re-check against
+            return ""
+        res = await act(ctx, el_id, "check")
+        if getattr(res, "ok", res):
+            return ""
+        return f"#{el_id} changed since you saw it (stale_target); look again"
 
     async def _do_focus(self, cmd: Command, ctx: ToolContext) -> LineResult:
         return await self._element(cmd, ctx, "focus")
 
     async def _do_type(self, cmd: Command, ctx: ToolContext) -> LineResult:
         if "id" in cmd.args:
-            return await self._element(cmd, ctx, "type", cmd.args["text"])
+            # Replace the field's contents: inserting at the caret merged a typed
+            # path with the one already in a location bar.
+            return await self._element(cmd, ctx, "set", cmd.args["text"])
         await _t(self.input.type_text, cmd.args["text"])
         return LineResult(True, f"typed {len(cmd.args['text'])} characters")
 
