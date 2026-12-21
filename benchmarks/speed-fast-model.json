@@ -3,9 +3,9 @@
  "title": "With a fast hosted model's timing",
  "note": "The same requests with a stand-in model that starts in 350 ms and writes 300 tokens a second, chosen to resemble a fast inference provider such as Groq.",
  "command": "incanta bench speed --runs 20 --ttft-ms 350 --tps 300",
- "date": "2026-12-20",
+ "date": "2026-12-21",
  "machine": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13",
- "commit": "0eea31a",
+ "commit": "1006044",
  "params": {
   "runs": 20,
   "seed": 1,
@@ -25,21 +25,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 325.6,
-    "tool_call": 333.9,
-    "input_posted": 377.2,
-    "first_reply": 377.6,
-    "first_audio": 510.1,
-    "done": 510.1
+    "transcript_final": 325.4,
+    "tool_call": 335.4,
+    "input_posted": 390.7,
+    "first_reply": 392.1,
+    "first_audio": 524.5,
+    "done": 524.6
    },
    "clocks": {
-    "stt": 325.6,
+    "stt": 325.4,
     "think": null,
-    "dispatch": 8.3,
-    "input": 43.3,
+    "dispatch": 10.0,
+    "input": 55.3,
     "react": null,
-    "reply": 510.1,
-    "total": 510.1
+    "reply": 524.5,
+    "total": 524.6
    },
    "tools": [
     "set_volume"
@@ -54,21 +54,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 288.4,
-    "tool_call": 288.6,
-    "input_posted": 328.8,
-    "first_reply": 328.9,
-    "first_audio": 481.2,
-    "done": 481.3
+    "transcript_final": 288.6,
+    "tool_call": 288.9,
+    "input_posted": 329.5,
+    "first_reply": 330.0,
+    "first_audio": 482.5,
+    "done": 482.5
    },
    "clocks": {
-    "stt": 288.4,
+    "stt": 288.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 40.2,
+    "dispatch": 0.4,
+    "input": 40.5,
     "react": null,
-    "reply": 481.2,
-    "total": 481.3
+    "reply": 482.5,
+    "total": 482.5
    },
    "tools": [
     "set_volume"
@@ -84,20 +84,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 344.6,
-    "tool_call": 344.7,
-    "input_posted": 381.9,
-    "first_reply": 381.9,
-    "first_audio": 540.3,
-    "done": 540.3
+    "tool_call": 344.9,
+    "input_posted": 382.3,
+    "first_reply": 382.8,
+    "first_audio": 541.3,
+    "done": 541.3
    },
    "clocks": {
     "stt": 344.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 37.2,
+    "dispatch": 0.3,
+    "input": 37.4,
     "react": null,
-    "reply": 540.3,
-    "total": 540.3
+    "reply": 541.3,
+    "total": 541.3
    },
    "tools": [
     "set_volume"
@@ -112,21 +112,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 289.4,
-    "tool_call": 289.5,
-    "input_posted": 329.7,
-    "first_reply": 329.7,
-    "first_audio": 467.0,
-    "done": 467.0
+    "transcript_final": 289.6,
+    "tool_call": 289.7,
+    "input_posted": 330.1,
+    "first_reply": 330.7,
+    "first_audio": 468.1,
+    "done": 468.2
    },
    "clocks": {
-    "stt": 289.4,
+    "stt": 289.6,
     "think": null,
     "dispatch": 0.1,
-    "input": 40.2,
+    "input": 40.4,
     "react": null,
-    "reply": 467.0,
-    "total": 467.0
+    "reply": 468.1,
+    "total": 468.2
    },
    "tools": [
     "set_volume"
@@ -141,21 +141,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 315.5,
-    "tool_call": 315.6,
-    "input_posted": 352.9,
-    "first_reply": 352.9,
-    "first_audio": 502.3,
-    "done": 502.3
+    "transcript_final": 315.6,
+    "tool_call": 315.7,
+    "input_posted": 353.1,
+    "first_reply": 353.5,
+    "first_audio": 503.0,
+    "done": 503.0
    },
    "clocks": {
-    "stt": 315.5,
+    "stt": 315.6,
     "think": null,
     "dispatch": 0.1,
-    "input": 37.3,
+    "input": 37.4,
     "react": null,
-    "reply": 502.3,
-    "total": 502.3
+    "reply": 503.0,
+    "total": 503.0
    },
    "tools": [
     "set_volume"
@@ -170,21 +170,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 259.5,
-    "tool_call": 259.6,
+    "transcript_final": 259.4,
+    "tool_call": 259.5,
     "input_posted": 305.9,
-    "first_reply": 306.0,
-    "first_audio": 456.3,
-    "done": 456.3
+    "first_reply": 306.4,
+    "first_audio": 456.8,
+    "done": 456.8
    },
    "clocks": {
-    "stt": 259.5,
+    "stt": 259.4,
     "think": null,
     "dispatch": 0.1,
-    "input": 46.3,
+    "input": 46.4,
     "react": null,
-    "reply": 456.3,
-    "total": 456.3
+    "reply": 456.8,
+    "total": 456.8
    },
    "tools": [
     "set_volume"
@@ -201,19 +201,19 @@
     "speech_end": 0.0,
     "transcript_final": 297.6,
     "tool_call": 297.7,
-    "input_posted": 340.9,
-    "first_reply": 340.9,
-    "first_audio": 488.4,
-    "done": 488.4
+    "input_posted": 341.0,
+    "first_reply": 341.4,
+    "first_audio": 488.7,
+    "done": 488.8
    },
    "clocks": {
     "stt": 297.6,
     "think": null,
     "dispatch": 0.1,
-    "input": 43.2,
+    "input": 43.3,
     "react": null,
-    "reply": 488.4,
-    "total": 488.4
+    "reply": 488.7,
+    "total": 488.8
    },
    "tools": [
     "set_volume"
@@ -229,20 +229,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 335.6,
-    "tool_call": 335.7,
-    "input_posted": 371.0,
-    "first_reply": 371.0,
-    "first_audio": 536.4,
-    "done": 536.4
+    "tool_call": 335.9,
+    "input_posted": 371.1,
+    "first_reply": 371.5,
+    "first_audio": 537.0,
+    "done": 537.0
    },
    "clocks": {
     "stt": 335.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 35.3,
+    "dispatch": 0.3,
+    "input": 35.2,
     "react": null,
-    "reply": 536.4,
-    "total": 536.4
+    "reply": 537.0,
+    "total": 537.0
    },
    "tools": [
     "set_volume"
@@ -257,21 +257,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 298.5,
-    "tool_call": 298.6,
-    "input_posted": 342.9,
-    "first_reply": 342.9,
-    "first_audio": 514.3,
-    "done": 514.3
+    "transcript_final": 298.6,
+    "tool_call": 298.9,
+    "input_posted": 343.3,
+    "first_reply": 343.8,
+    "first_audio": 515.2,
+    "done": 515.3
    },
    "clocks": {
-    "stt": 298.5,
+    "stt": 298.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 44.2,
+    "dispatch": 0.3,
+    "input": 44.5,
     "react": null,
-    "reply": 514.3,
-    "total": 514.3
+    "reply": 515.2,
+    "total": 515.3
    },
    "tools": [
     "set_volume"
@@ -286,21 +286,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 344.5,
-    "tool_call": 344.6,
-    "input_posted": 381.8,
-    "first_reply": 381.8,
-    "first_audio": 541.1,
-    "done": 541.1
+    "transcript_final": 344.6,
+    "tool_call": 344.9,
+    "input_posted": 382.3,
+    "first_reply": 382.9,
+    "first_audio": 542.3,
+    "done": 542.4
    },
    "clocks": {
-    "stt": 344.5,
+    "stt": 344.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 37.2,
+    "dispatch": 0.3,
+    "input": 37.4,
     "react": null,
-    "reply": 541.1,
-    "total": 541.1
+    "reply": 542.3,
+    "total": 542.4
    },
    "tools": [
     "set_volume"
@@ -315,21 +315,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 265.3,
-    "tool_call": 265.4,
-    "input_posted": 302.6,
-    "first_reply": 302.7,
-    "first_audio": 435.0,
-    "done": 435.0
+    "transcript_final": 265.6,
+    "tool_call": 265.7,
+    "input_posted": 303.1,
+    "first_reply": 303.7,
+    "first_audio": 436.1,
+    "done": 436.2
    },
    "clocks": {
-    "stt": 265.3,
+    "stt": 265.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 37.2,
+    "dispatch": 0.2,
+    "input": 37.3,
     "react": null,
-    "reply": 435.0,
-    "total": 435.0
+    "reply": 436.1,
+    "total": 436.2
    },
    "tools": [
     "set_volume"
@@ -344,21 +344,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 285.5,
-    "tool_call": 285.6,
-    "input_posted": 320.9,
-    "first_reply": 320.9,
-    "first_audio": 487.3,
-    "done": 487.3
+    "transcript_final": 285.6,
+    "tool_call": 285.8,
+    "input_posted": 321.3,
+    "first_reply": 322.0,
+    "first_audio": 488.4,
+    "done": 488.5
    },
    "clocks": {
-    "stt": 285.5,
+    "stt": 285.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 35.3,
+    "dispatch": 0.3,
+    "input": 35.4,
     "react": null,
-    "reply": 487.3,
-    "total": 487.3
+    "reply": 488.4,
+    "total": 488.5
    },
    "tools": [
     "set_volume"
@@ -373,21 +373,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 282.5,
-    "tool_call": 282.6,
-    "input_posted": 326.9,
-    "first_reply": 326.9,
-    "first_audio": 480.4,
-    "done": 480.4
+    "transcript_final": 282.6,
+    "tool_call": 282.8,
+    "input_posted": 327.2,
+    "first_reply": 327.8,
+    "first_audio": 481.1,
+    "done": 481.1
    },
    "clocks": {
-    "stt": 282.5,
+    "stt": 282.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 44.3,
+    "dispatch": 0.2,
+    "input": 44.4,
     "react": null,
-    "reply": 480.4,
-    "total": 480.4
+    "reply": 481.1,
+    "total": 481.1
    },
    "tools": [
     "set_volume"
@@ -402,21 +402,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 273.5,
+    "transcript_final": 273.4,
     "tool_call": 273.6,
-    "input_posted": 311.8,
-    "first_reply": 311.8,
-    "first_audio": 455.2,
-    "done": 455.2
+    "input_posted": 311.9,
+    "first_reply": 312.5,
+    "first_audio": 456.0,
+    "done": 456.0
    },
    "clocks": {
-    "stt": 273.5,
+    "stt": 273.4,
     "think": null,
     "dispatch": 0.1,
-    "input": 38.2,
+    "input": 38.4,
     "react": null,
-    "reply": 455.2,
-    "total": 455.2
+    "reply": 456.0,
+    "total": 456.0
    },
    "tools": [
     "set_volume"
@@ -433,19 +433,19 @@
     "speech_end": 0.0,
     "transcript_final": 315.5,
     "tool_call": 315.6,
-    "input_posted": 352.8,
-    "first_reply": 352.8,
-    "first_audio": 509.3,
-    "done": 509.3
+    "input_posted": 353.0,
+    "first_reply": 353.6,
+    "first_audio": 510.0,
+    "done": 510.1
    },
    "clocks": {
     "stt": 315.5,
     "think": null,
     "dispatch": 0.1,
-    "input": 37.1,
+    "input": 37.4,
     "react": null,
-    "reply": 509.3,
-    "total": 509.3
+    "reply": 510.0,
+    "total": 510.1
    },
    "tools": [
     "set_volume"
@@ -460,21 +460,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 336.5,
-    "tool_call": 336.7,
-    "input_posted": 382.0,
-    "first_reply": 382.0,
-    "first_audio": 523.3,
-    "done": 523.3
+    "transcript_final": 336.6,
+    "tool_call": 336.9,
+    "input_posted": 382.3,
+    "first_reply": 382.8,
+    "first_audio": 524.1,
+    "done": 524.2
    },
    "clocks": {
-    "stt": 336.5,
+    "stt": 336.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 45.3,
+    "dispatch": 0.3,
+    "input": 45.4,
     "react": null,
-    "reply": 523.3,
-    "total": 523.3
+    "reply": 524.1,
+    "total": 524.2
    },
    "tools": [
     "set_volume"
@@ -489,21 +489,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 297.5,
-    "tool_call": 297.6,
-    "input_posted": 337.8,
-    "first_reply": 337.9,
-    "first_audio": 479.2,
-    "done": 479.2
+    "transcript_final": 297.6,
+    "tool_call": 297.7,
+    "input_posted": 338.1,
+    "first_reply": 338.6,
+    "first_audio": 480.0,
+    "done": 480.0
    },
    "clocks": {
-    "stt": 297.5,
+    "stt": 297.6,
     "think": null,
     "dispatch": 0.1,
-    "input": 40.2,
+    "input": 40.3,
     "react": null,
-    "reply": 479.2,
-    "total": 479.2
+    "reply": 480.0,
+    "total": 480.0
    },
    "tools": [
     "set_volume"
@@ -518,21 +518,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 286.5,
-    "tool_call": 286.7,
-    "input_posted": 332.9,
-    "first_reply": 333.0,
-    "first_audio": 462.4,
-    "done": 462.4
+    "transcript_final": 286.6,
+    "tool_call": 286.9,
+    "input_posted": 333.3,
+    "first_reply": 333.8,
+    "first_audio": 463.3,
+    "done": 463.3
    },
    "clocks": {
-    "stt": 286.5,
+    "stt": 286.6,
     "think": null,
-    "dispatch": 0.1,
-    "input": 46.3,
+    "dispatch": 0.3,
+    "input": 46.4,
     "react": null,
-    "reply": 462.4,
-    "total": 462.4
+    "reply": 463.3,
+    "total": 463.3
    },
    "tools": [
     "set_volume"
@@ -548,20 +548,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 269.5,
-    "tool_call": 269.6,
-    "input_posted": 311.9,
-    "first_reply": 312.0,
-    "first_audio": 443.3,
-    "done": 443.4
+    "tool_call": 269.7,
+    "input_posted": 312.1,
+    "first_reply": 312.6,
+    "first_audio": 443.9,
+    "done": 444.0
    },
    "clocks": {
     "stt": 269.5,
     "think": null,
-    "dispatch": 0.1,
-    "input": 42.3,
+    "dispatch": 0.2,
+    "input": 42.4,
     "react": null,
-    "reply": 443.3,
-    "total": 443.4
+    "reply": 443.9,
+    "total": 444.0
    },
    "tools": [
     "set_volume"
@@ -576,21 +576,21 @@
    "scenario": "instant",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 282.5,
-    "tool_call": 282.6,
+    "transcript_final": 282.3,
+    "tool_call": 282.5,
     "input_posted": 326.9,
-    "first_reply": 327.0,
-    "first_audio": 496.3,
-    "done": 496.4
+    "first_reply": 327.5,
+    "first_audio": 496.9,
+    "done": 496.9
    },
    "clocks": {
-    "stt": 282.5,
+    "stt": 282.3,
     "think": null,
-    "dispatch": 0.1,
-    "input": 44.3,
+    "dispatch": 0.2,
+    "input": 44.4,
     "react": null,
-    "reply": 496.3,
-    "total": 496.4
+    "reply": 496.9,
+    "total": 496.9
    },
    "tools": [
     "set_volume"
@@ -605,21 +605,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 327.5,
-    "tool_call": 327.7,
-    "input_posted": 363.0,
-    "first_reply": 407.4,
-    "first_audio": 574.8,
-    "done": 574.8
+    "transcript_final": 327.6,
+    "tool_call": 327.9,
+    "input_posted": 363.2,
+    "first_reply": 408.7,
+    "first_audio": 576.0,
+    "done": 576.1
    },
    "clocks": {
-    "stt": 327.5,
+    "stt": 327.6,
     "think": null,
-    "dispatch": 0.2,
+    "dispatch": 0.3,
     "input": 35.3,
     "react": null,
-    "reply": 574.8,
-    "total": 574.8
+    "reply": 576.0,
+    "total": 576.1
    },
    "tools": [
     "run_steps",
@@ -636,21 +636,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 264.5,
-    "tool_call": 264.6,
-    "input_posted": 310.0,
-    "first_reply": 354.3,
-    "first_audio": 500.7,
-    "done": 500.7
+    "transcript_final": 264.6,
+    "tool_call": 264.8,
+    "input_posted": 310.2,
+    "first_reply": 356.0,
+    "first_audio": 502.3,
+    "done": 502.4
    },
    "clocks": {
-    "stt": 264.5,
+    "stt": 264.6,
     "think": null,
-    "dispatch": 0.2,
+    "dispatch": 0.3,
     "input": 45.3,
     "react": null,
-    "reply": 500.7,
-    "total": 500.7
+    "reply": 502.3,
+    "total": 502.4
    },
    "tools": [
     "run_steps",
@@ -667,21 +667,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 289.5,
-    "tool_call": 289.6,
-    "input_posted": 331.9,
-    "first_reply": 371.2,
-    "first_audio": 525.6,
-    "done": 525.6
+    "transcript_final": 289.6,
+    "tool_call": 289.8,
+    "input_posted": 332.2,
+    "first_reply": 372.7,
+    "first_audio": 527.1,
+    "done": 527.2
    },
    "clocks": {
-    "stt": 289.5,
+    "stt": 289.6,
     "think": null,
     "dispatch": 0.2,
-    "input": 42.2,
+    "input": 42.4,
     "react": null,
-    "reply": 525.6,
-    "total": 525.6
+    "reply": 527.1,
+    "total": 527.2
    },
    "tools": [
     "run_steps",
@@ -698,21 +698,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 310.6,
+    "transcript_final": 310.5,
     "tool_call": 310.7,
-    "input_posted": 346.0,
-    "first_reply": 389.4,
-    "first_audio": 549.7,
-    "done": 549.7
+    "input_posted": 345.9,
+    "first_reply": 390.8,
+    "first_audio": 551.2,
+    "done": 551.3
    },
    "clocks": {
-    "stt": 310.6,
+    "stt": 310.5,
     "think": null,
     "dispatch": 0.2,
     "input": 35.3,
     "react": null,
-    "reply": 549.7,
-    "total": 549.7
+    "reply": 551.2,
+    "total": 551.3
    },
    "tools": [
     "run_steps",
@@ -729,21 +729,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 338.6,
+    "transcript_final": 338.7,
     "tool_call": 338.8,
-    "input_posted": 382.1,
-    "first_reply": 424.4,
-    "first_audio": 585.7,
-    "done": 585.7
+    "input_posted": 382.2,
+    "first_reply": 426.1,
+    "first_audio": 587.5,
+    "done": 587.6
    },
    "clocks": {
-    "stt": 338.6,
+    "stt": 338.7,
     "think": null,
     "dispatch": 0.2,
-    "input": 43.3,
+    "input": 43.4,
     "react": null,
-    "reply": 585.7,
-    "total": 585.7
+    "reply": 587.5,
+    "total": 587.6
    },
    "tools": [
     "run_steps",
@@ -760,21 +760,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 272.5,
-    "tool_call": 272.6,
-    "input_posted": 313.9,
-    "first_reply": 359.3,
-    "first_audio": 529.7,
-    "done": 529.7
+    "transcript_final": 272.6,
+    "tool_call": 273.0,
+    "input_posted": 314.4,
+    "first_reply": 361.2,
+    "first_audio": 531.7,
+    "done": 531.7
    },
    "clocks": {
-    "stt": 272.5,
+    "stt": 272.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 41.3,
+    "dispatch": 0.4,
+    "input": 41.4,
     "react": null,
-    "reply": 529.7,
-    "total": 529.7
+    "reply": 531.7,
+    "total": 531.7
    },
    "tools": [
     "run_steps",
@@ -791,21 +791,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 257.5,
-    "tool_call": 257.6,
-    "input_posted": 302.9,
-    "first_reply": 345.2,
-    "first_audio": 491.6,
-    "done": 491.7
+    "transcript_final": 257.6,
+    "tool_call": 257.8,
+    "input_posted": 303.2,
+    "first_reply": 347.2,
+    "first_audio": 493.6,
+    "done": 493.6
    },
    "clocks": {
-    "stt": 257.5,
+    "stt": 257.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 45.3,
+    "dispatch": 0.3,
+    "input": 45.4,
     "react": null,
-    "reply": 491.6,
-    "total": 491.7
+    "reply": 493.6,
+    "total": 493.6
    },
    "tools": [
     "run_steps",
@@ -822,21 +822,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 268.5,
-    "tool_call": 268.7,
-    "input_posted": 313.9,
-    "first_reply": 352.2,
-    "first_audio": 507.6,
-    "done": 507.6
+    "transcript_final": 268.6,
+    "tool_call": 269.0,
+    "input_posted": 314.4,
+    "first_reply": 353.7,
+    "first_audio": 509.0,
+    "done": 509.0
    },
    "clocks": {
-    "stt": 268.5,
+    "stt": 268.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 45.2,
+    "dispatch": 0.5,
+    "input": 45.4,
     "react": null,
-    "reply": 507.6,
-    "total": 507.6
+    "reply": 509.0,
+    "total": 509.0
    },
    "tools": [
     "run_steps",
@@ -853,21 +853,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 262.5,
-    "tool_call": 262.6,
-    "input_posted": 303.9,
-    "first_reply": 343.3,
-    "first_audio": 486.6,
-    "done": 486.7
+    "transcript_final": 262.6,
+    "tool_call": 263.0,
+    "input_posted": 304.4,
+    "first_reply": 345.1,
+    "first_audio": 488.4,
+    "done": 488.4
    },
    "clocks": {
-    "stt": 262.5,
+    "stt": 262.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 41.3,
+    "dispatch": 0.4,
+    "input": 41.4,
     "react": null,
-    "reply": 486.6,
-    "total": 486.7
+    "reply": 488.4,
+    "total": 488.4
    },
    "tools": [
     "run_steps",
@@ -884,21 +884,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 270.5,
-    "tool_call": 270.6,
-    "input_posted": 305.9,
-    "first_reply": 351.1,
-    "first_audio": 506.5,
-    "done": 506.5
+    "transcript_final": 270.6,
+    "tool_call": 270.8,
+    "input_posted": 306.3,
+    "first_reply": 352.6,
+    "first_audio": 507.9,
+    "done": 508.0
    },
    "clocks": {
-    "stt": 270.5,
+    "stt": 270.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 35.2,
+    "dispatch": 0.3,
+    "input": 35.4,
     "react": null,
-    "reply": 506.5,
-    "total": 506.5
+    "reply": 507.9,
+    "total": 508.0
    },
    "tools": [
     "run_steps",
@@ -915,21 +915,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 256.4,
-    "tool_call": 256.6,
-    "input_posted": 297.8,
-    "first_reply": 342.1,
-    "first_audio": 479.3,
-    "done": 479.4
+    "transcript_final": 256.3,
+    "tool_call": 256.5,
+    "input_posted": 297.9,
+    "first_reply": 343.6,
+    "first_audio": 481.0,
+    "done": 481.1
    },
    "clocks": {
-    "stt": 256.4,
+    "stt": 256.3,
     "think": null,
     "dispatch": 0.2,
-    "input": 41.2,
+    "input": 41.4,
     "react": null,
-    "reply": 479.3,
-    "total": 479.4
+    "reply": 481.0,
+    "total": 481.1
    },
    "tools": [
     "run_steps",
@@ -946,21 +946,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 339.6,
-    "tool_call": 339.7,
-    "input_posted": 384.9,
-    "first_reply": 426.3,
-    "first_audio": 598.7,
-    "done": 598.7
+    "transcript_final": 339.7,
+    "tool_call": 339.9,
+    "input_posted": 385.2,
+    "first_reply": 428.0,
+    "first_audio": 600.3,
+    "done": 600.3
    },
    "clocks": {
-    "stt": 339.6,
+    "stt": 339.7,
     "think": null,
     "dispatch": 0.2,
-    "input": 45.2,
+    "input": 45.4,
     "react": null,
-    "reply": 598.7,
-    "total": 598.7
+    "reply": 600.3,
+    "total": 600.3
    },
    "tools": [
     "run_steps",
@@ -977,21 +977,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 275.4,
-    "tool_call": 275.5,
-    "input_posted": 310.7,
-    "first_reply": 350.1,
-    "first_audio": 486.5,
-    "done": 486.5
+    "transcript_final": 275.6,
+    "tool_call": 275.8,
+    "input_posted": 311.2,
+    "first_reply": 351.8,
+    "first_audio": 488.1,
+    "done": 488.1
    },
    "clocks": {
-    "stt": 275.4,
+    "stt": 275.6,
     "think": null,
     "dispatch": 0.2,
-    "input": 35.2,
+    "input": 35.4,
     "react": null,
-    "reply": 486.5,
-    "total": 486.5
+    "reply": 488.1,
+    "total": 488.1
    },
    "tools": [
     "run_steps",
@@ -1009,20 +1009,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 341.6,
-    "tool_call": 341.7,
-    "input_posted": 379.0,
-    "first_reply": 418.3,
-    "first_audio": 585.7,
-    "done": 585.7
+    "tool_call": 342.1,
+    "input_posted": 379.8,
+    "first_reply": 420.2,
+    "first_audio": 587.6,
+    "done": 587.7
    },
    "clocks": {
     "stt": 341.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 37.2,
+    "dispatch": 0.5,
+    "input": 37.7,
     "react": null,
-    "reply": 585.7,
-    "total": 585.7
+    "reply": 587.6,
+    "total": 587.7
    },
    "tools": [
     "run_steps",
@@ -1039,21 +1039,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 259.5,
-    "tool_call": 259.6,
-    "input_posted": 296.9,
-    "first_reply": 338.2,
-    "first_audio": 483.5,
-    "done": 483.5
+    "transcript_final": 259.6,
+    "tool_call": 259.8,
+    "input_posted": 297.3,
+    "first_reply": 340.2,
+    "first_audio": 485.6,
+    "done": 485.7
    },
    "clocks": {
-    "stt": 259.5,
+    "stt": 259.6,
     "think": null,
     "dispatch": 0.2,
-    "input": 37.2,
+    "input": 37.4,
     "react": null,
-    "reply": 483.5,
-    "total": 483.5
+    "reply": 485.6,
+    "total": 485.7
    },
    "tools": [
     "run_steps",
@@ -1071,20 +1071,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 257.4,
-    "tool_call": 257.5,
-    "input_posted": 300.7,
-    "first_reply": 346.1,
-    "first_audio": 476.4,
-    "done": 476.4
+    "tool_call": 257.6,
+    "input_posted": 300.9,
+    "first_reply": 347.4,
+    "first_audio": 477.8,
+    "done": 477.9
    },
    "clocks": {
     "stt": 257.4,
     "think": null,
     "dispatch": 0.2,
-    "input": 43.2,
+    "input": 43.4,
     "react": null,
-    "reply": 476.4,
-    "total": 476.4
+    "reply": 477.8,
+    "total": 477.9
    },
    "tools": [
     "run_steps",
@@ -1101,21 +1101,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 268.5,
-    "tool_call": 268.6,
-    "input_posted": 305.8,
-    "first_reply": 346.2,
-    "first_audio": 503.5,
-    "done": 503.6
+    "transcript_final": 268.4,
+    "tool_call": 268.8,
+    "input_posted": 306.2,
+    "first_reply": 347.8,
+    "first_audio": 505.3,
+    "done": 505.3
    },
    "clocks": {
-    "stt": 268.5,
+    "stt": 268.4,
     "think": null,
-    "dispatch": 0.2,
-    "input": 37.2,
+    "dispatch": 0.4,
+    "input": 37.4,
     "react": null,
-    "reply": 503.5,
-    "total": 503.6
+    "reply": 505.3,
+    "total": 505.3
    },
    "tools": [
     "run_steps",
@@ -1132,21 +1132,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 279.6,
-    "tool_call": 279.7,
-    "input_posted": 323.9,
-    "first_reply": 361.1,
-    "first_audio": 529.6,
-    "done": 529.6
+    "transcript_final": 279.5,
+    "tool_call": 279.8,
+    "input_posted": 324.2,
+    "first_reply": 363.3,
+    "first_audio": 531.8,
+    "done": 531.8
    },
    "clocks": {
-    "stt": 279.6,
+    "stt": 279.5,
     "think": null,
-    "dispatch": 0.2,
-    "input": 44.2,
+    "dispatch": 0.3,
+    "input": 44.4,
     "react": null,
-    "reply": 529.6,
-    "total": 529.6
+    "reply": 531.8,
+    "total": 531.8
    },
    "tools": [
     "run_steps",
@@ -1163,21 +1163,21 @@
    "scenario": "compound",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 276.5,
-    "tool_call": 276.6,
-    "input_posted": 313.9,
-    "first_reply": 351.2,
-    "first_audio": 504.6,
-    "done": 504.7
+    "transcript_final": 276.6,
+    "tool_call": 276.9,
+    "input_posted": 314.3,
+    "first_reply": 353.1,
+    "first_audio": 506.5,
+    "done": 506.6
    },
    "clocks": {
-    "stt": 276.5,
+    "stt": 276.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 37.3,
+    "dispatch": 0.4,
+    "input": 37.4,
     "react": null,
-    "reply": 504.6,
-    "total": 504.7
+    "reply": 506.5,
+    "total": 506.6
    },
    "tools": [
     "run_steps",
@@ -1195,20 +1195,20 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 336.6,
-    "tool_call": 336.7,
-    "input_posted": 374.0,
-    "first_reply": 416.3,
-    "first_audio": 568.7,
-    "done": 568.7
+    "tool_call": 337.0,
+    "input_posted": 374.4,
+    "first_reply": 418.5,
+    "first_audio": 570.9,
+    "done": 571.0
    },
    "clocks": {
     "stt": 336.6,
     "think": null,
-    "dispatch": 0.2,
-    "input": 37.2,
+    "dispatch": 0.4,
+    "input": 37.4,
     "react": null,
-    "reply": 568.7,
-    "total": 568.7
+    "reply": 570.9,
+    "total": 571.0
    },
    "tools": [
     "run_steps",
@@ -1226,27 +1226,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 302.5,
-    "llm_first_token": 664.6,
-    "tool_call": 695.0,
-    "input_posted": 732.2,
-    "first_reply": 1070.8,
-    "first_audio": 1221.2,
-    "done": 1221.2
+    "llm_first_token": 712.0,
+    "tool_call": 712.1,
+    "input_posted": 749.5,
+    "first_reply": 1088.8,
+    "first_audio": 1239.2,
+    "done": 1239.3
    },
    "clocks": {
     "stt": 302.5,
-    "think": 362.2,
-    "dispatch": 30.4,
-    "input": 37.2,
+    "think": 409.4,
+    "dispatch": 0.1,
+    "input": 37.4,
     "react": null,
-    "reply": 1221.2,
-    "total": 1221.2
+    "reply": 1239.2,
+    "total": 1239.3
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1255,28 +1255,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 312.5,
-    "llm_first_token": 676.7,
-    "tool_call": 707.1,
-    "input_posted": 750.3,
-    "first_reply": 1121.2,
-    "first_audio": 1251.6,
-    "done": 1251.6
+    "transcript_final": 312.6,
+    "llm_first_token": 708.4,
+    "tool_call": 708.6,
+    "input_posted": 751.8,
+    "first_reply": 1123.0,
+    "first_audio": 1253.3,
+    "done": 1253.3
    },
    "clocks": {
-    "stt": 312.5,
-    "think": 364.1,
-    "dispatch": 30.4,
+    "stt": 312.6,
+    "think": 395.8,
+    "dispatch": 0.1,
     "input": 43.2,
     "react": null,
-    "reply": 1251.6,
-    "total": 1251.6
+    "reply": 1253.3,
+    "total": 1253.3
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1285,58 +1285,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 276.4,
-    "llm_first_token": 658.3,
-    "tool_call": 688.6,
-    "input_posted": 728.7,
-    "first_reply": 1112.5,
-    "first_audio": 1270.7,
-    "done": 1270.7
+    "transcript_final": 276.6,
+    "llm_first_token": 690.4,
+    "tool_call": 690.6,
+    "input_posted": 730.8,
+    "first_reply": 1115.7,
+    "first_audio": 1274.1,
+    "done": 1274.2
    },
    "clocks": {
-    "stt": 276.4,
-    "think": 381.9,
-    "dispatch": 30.3,
-    "input": 40.1,
-    "react": null,
-    "reply": 1270.7,
-    "total": 1270.7
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "system",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 324.5,
-    "llm_first_token": 640.6,
-    "tool_call": 670.9,
-    "input_posted": 711.2,
-    "first_reply": 1104.9,
-    "first_audio": 1275.2,
-    "done": 1275.2
-   },
-   "clocks": {
-    "stt": 324.5,
-    "think": 316.1,
-    "dispatch": 30.3,
+    "stt": 276.6,
+    "think": 413.8,
+    "dispatch": 0.1,
     "input": 40.3,
     "react": null,
-    "reply": 1275.2,
-    "total": 1275.2
+    "reply": 1274.1,
+    "total": 1274.2
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1345,28 +1315,58 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 281.5,
-    "llm_first_token": 675.7,
-    "tool_call": 706.1,
-    "input_posted": 751.4,
-    "first_reply": 1130.8,
-    "first_audio": 1285.2,
-    "done": 1285.2
+    "transcript_final": 324.6,
+    "llm_first_token": 672.7,
+    "tool_call": 672.8,
+    "input_posted": 713.0,
+    "first_reply": 1107.8,
+    "first_audio": 1278.4,
+    "done": 1278.4
    },
    "clocks": {
-    "stt": 281.5,
-    "think": 394.2,
-    "dispatch": 30.4,
-    "input": 45.3,
+    "stt": 324.6,
+    "think": 348.0,
+    "dispatch": 0.1,
+    "input": 40.2,
     "react": null,
-    "reply": 1285.2,
-    "total": 1285.2
+    "reply": 1278.4,
+    "total": 1278.4
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 281.4,
+    "llm_first_token": 707.7,
+    "tool_call": 707.8,
+    "input_posted": 753.2,
+    "first_reply": 1134.0,
+    "first_audio": 1288.5,
+    "done": 1288.6
+   },
+   "clocks": {
+    "stt": 281.4,
+    "think": 426.3,
+    "dispatch": 0.1,
+    "input": 45.4,
+    "react": null,
+    "reply": 1288.5,
+    "total": 1288.6
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1376,27 +1376,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 340.6,
-    "llm_first_token": 685.7,
-    "tool_call": 716.1,
-    "input_posted": 754.5,
-    "first_reply": 1163.2,
-    "first_audio": 1296.5,
-    "done": 1296.6
+    "llm_first_token": 717.5,
+    "tool_call": 717.8,
+    "input_posted": 756.3,
+    "first_reply": 1165.2,
+    "first_audio": 1298.7,
+    "done": 1298.7
    },
    "clocks": {
     "stt": 340.6,
-    "think": 345.1,
-    "dispatch": 30.4,
-    "input": 38.3,
+    "think": 376.9,
+    "dispatch": 0.3,
+    "input": 38.5,
     "react": null,
-    "reply": 1296.5,
-    "total": 1296.6
+    "reply": 1298.7,
+    "total": 1298.7
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1405,28 +1405,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 320.2,
-    "llm_first_token": 687.2,
-    "tool_call": 717.5,
-    "input_posted": 756.7,
-    "first_reply": 1180.1,
-    "first_audio": 1335.5,
-    "done": 1335.5
+    "transcript_final": 320.5,
+    "llm_first_token": 719.6,
+    "tool_call": 719.7,
+    "input_posted": 759.1,
+    "first_reply": 1184.1,
+    "first_audio": 1339.6,
+    "done": 1339.6
    },
    "clocks": {
-    "stt": 320.2,
-    "think": 367.0,
-    "dispatch": 30.3,
-    "input": 39.2,
+    "stt": 320.5,
+    "think": 399.1,
+    "dispatch": 0.2,
+    "input": 39.4,
     "react": null,
-    "reply": 1335.5,
-    "total": 1335.5
+    "reply": 1339.6,
+    "total": 1339.6
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1435,28 +1435,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 269.2,
-    "llm_first_token": 612.2,
-    "tool_call": 642.5,
-    "input_posted": 688.8,
-    "first_reply": 1022.0,
-    "first_audio": 1186.4,
-    "done": 1186.4
+    "transcript_final": 269.5,
+    "llm_first_token": 644.8,
+    "tool_call": 644.9,
+    "input_posted": 691.1,
+    "first_reply": 1025.4,
+    "first_audio": 1189.7,
+    "done": 1189.7
    },
    "clocks": {
-    "stt": 269.2,
-    "think": 343.0,
-    "dispatch": 30.3,
-    "input": 46.3,
+    "stt": 269.5,
+    "think": 375.3,
+    "dispatch": 0.1,
+    "input": 46.2,
     "react": null,
-    "reply": 1186.4,
-    "total": 1186.4
+    "reply": 1189.7,
+    "total": 1189.7
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1466,27 +1466,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 305.6,
-    "llm_first_token": 688.7,
-    "tool_call": 719.2,
-    "input_posted": 765.4,
-    "first_reply": 1099.0,
-    "first_audio": 1246.4,
-    "done": 1246.4
+    "llm_first_token": 720.7,
+    "tool_call": 720.9,
+    "input_posted": 767.4,
+    "first_reply": 1101.8,
+    "first_audio": 1249.2,
+    "done": 1249.2
    },
    "clocks": {
     "stt": 305.6,
-    "think": 383.2,
-    "dispatch": 30.4,
-    "input": 46.3,
+    "think": 415.1,
+    "dispatch": 0.3,
+    "input": 46.5,
     "react": null,
-    "reply": 1246.4,
-    "total": 1246.4
+    "reply": 1249.2,
+    "total": 1249.2
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1496,27 +1496,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 299.5,
-    "llm_first_token": 651.5,
-    "tool_call": 681.9,
-    "input_posted": 727.1,
-    "first_reply": 1057.9,
-    "first_audio": 1194.3,
-    "done": 1194.3
+    "llm_first_token": 683.4,
+    "tool_call": 683.6,
+    "input_posted": 729.1,
+    "first_reply": 1060.7,
+    "first_audio": 1197.3,
+    "done": 1197.3
    },
    "clocks": {
     "stt": 299.5,
-    "think": 352.0,
-    "dispatch": 30.4,
-    "input": 45.2,
+    "think": 383.8,
+    "dispatch": 0.2,
+    "input": 45.5,
     "react": null,
-    "reply": 1194.3,
-    "total": 1194.3
+    "reply": 1197.3,
+    "total": 1197.3
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1525,28 +1525,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 323.5,
-    "llm_first_token": 708.5,
-    "tool_call": 738.8,
-    "input_posted": 785.1,
-    "first_reply": 1119.7,
-    "first_audio": 1285.1,
-    "done": 1285.1
+    "transcript_final": 323.7,
+    "llm_first_token": 740.8,
+    "tool_call": 740.9,
+    "input_posted": 787.3,
+    "first_reply": 1122.8,
+    "first_audio": 1288.2,
+    "done": 1288.2
    },
    "clocks": {
-    "stt": 323.5,
-    "think": 385.0,
-    "dispatch": 30.3,
-    "input": 46.3,
+    "stt": 323.7,
+    "think": 417.1,
+    "dispatch": 0.1,
+    "input": 46.4,
     "react": null,
-    "reply": 1285.1,
-    "total": 1285.1
+    "reply": 1288.2,
+    "total": 1288.2
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1555,28 +1555,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 256.3,
-    "llm_first_token": 638.3,
-    "tool_call": 668.7,
-    "input_posted": 705.9,
-    "first_reply": 1126.2,
-    "first_audio": 1283.5,
-    "done": 1283.5
+    "transcript_final": 256.5,
+    "llm_first_token": 670.4,
+    "tool_call": 670.6,
+    "input_posted": 707.8,
+    "first_reply": 1129.0,
+    "first_audio": 1286.5,
+    "done": 1286.5
    },
    "clocks": {
-    "stt": 256.3,
-    "think": 382.1,
-    "dispatch": 30.4,
-    "input": 37.2,
+    "stt": 256.5,
+    "think": 413.9,
+    "dispatch": 0.1,
+    "input": 37.3,
     "react": null,
-    "reply": 1283.5,
-    "total": 1283.5
+    "reply": 1286.5,
+    "total": 1286.5
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1586,27 +1586,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 298.5,
-    "llm_first_token": 613.4,
-    "tool_call": 643.7,
-    "input_posted": 688.9,
-    "first_reply": 1054.4,
-    "first_audio": 1224.8,
-    "done": 1224.8
+    "llm_first_token": 645.4,
+    "tool_call": 645.6,
+    "input_posted": 690.8,
+    "first_reply": 1057.9,
+    "first_audio": 1228.4,
+    "done": 1228.5
    },
    "clocks": {
     "stt": 298.5,
-    "think": 314.9,
-    "dispatch": 30.4,
-    "input": 45.2,
+    "think": 347.0,
+    "dispatch": 0.1,
+    "input": 45.3,
     "react": null,
-    "reply": 1224.8,
-    "total": 1224.8
+    "reply": 1228.4,
+    "total": 1228.5
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1616,27 +1616,27 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 258.5,
-    "llm_first_token": 602.6,
-    "tool_call": 633.0,
-    "input_posted": 668.2,
-    "first_reply": 1022.0,
-    "first_audio": 1193.4,
-    "done": 1193.5
+    "llm_first_token": 634.7,
+    "tool_call": 634.8,
+    "input_posted": 670.1,
+    "first_reply": 1024.7,
+    "first_audio": 1196.2,
+    "done": 1196.2
    },
    "clocks": {
     "stt": 258.5,
-    "think": 344.1,
-    "dispatch": 30.4,
+    "think": 376.2,
+    "dispatch": 0.1,
     "input": 35.2,
     "react": null,
-    "reply": 1193.4,
-    "total": 1193.5
+    "reply": 1196.2,
+    "total": 1196.2
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1645,28 +1645,28 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 287.5,
-    "llm_first_token": 591.7,
-    "tool_call": 622.0,
-    "input_posted": 661.4,
-    "first_reply": 1060.8,
-    "first_audio": 1221.1,
-    "done": 1221.2
+    "transcript_final": 287.6,
+    "llm_first_token": 623.2,
+    "tool_call": 623.3,
+    "input_posted": 662.8,
+    "first_reply": 1063.4,
+    "first_audio": 1223.9,
+    "done": 1224.0
    },
    "clocks": {
-    "stt": 287.5,
-    "think": 304.1,
-    "dispatch": 30.4,
-    "input": 39.3,
+    "stt": 287.6,
+    "think": 335.6,
+    "dispatch": 0.2,
+    "input": 39.4,
     "react": null,
-    "reply": 1221.1,
-    "total": 1221.2
+    "reply": 1223.9,
+    "total": 1224.0
    },
    "tools": [
     "bluetooth_connect"
    ],
    "model_calls": 2,
-   "tokens_in": 2189,
+   "tokens_in": 2436,
    "images": 0,
    "reply": "Connected to your Sony buds.",
    "success": true
@@ -1675,551 +1675,365 @@
    "scenario": "system",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 329.7,
-    "llm_first_token": 640.9,
-    "tool_call": 671.3,
-    "input_posted": 712.4,
-    "first_reply": 1080.8,
-    "first_audio": 1228.2,
-    "done": 1228.2
-   },
-   "clocks": {
-    "stt": 329.7,
-    "think": 311.3,
-    "dispatch": 30.3,
-    "input": 41.2,
-    "react": null,
-    "reply": 1228.2,
-    "total": 1228.2
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "system",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 309.5,
-    "llm_first_token": 619.4,
-    "tool_call": 649.8,
-    "input_posted": 695.1,
-    "first_reply": 1106.6,
-    "first_audio": 1260.9,
-    "done": 1260.9
-   },
-   "clocks": {
-    "stt": 309.5,
-    "think": 309.9,
-    "dispatch": 30.4,
-    "input": 45.3,
-    "react": null,
-    "reply": 1260.9,
-    "total": 1260.9
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "system",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 283.5,
-    "llm_first_token": 585.5,
-    "tool_call": 615.9,
-    "input_posted": 657.2,
-    "first_reply": 1081.6,
-    "first_audio": 1253.0,
-    "done": 1253.0
-   },
-   "clocks": {
-    "stt": 283.5,
-    "think": 302.0,
-    "dispatch": 30.4,
-    "input": 41.3,
-    "react": null,
-    "reply": 1253.0,
-    "total": 1253.0
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "system",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 331.5,
-    "llm_first_token": 731.6,
-    "tool_call": 761.8,
-    "input_posted": 805.0,
-    "first_reply": 1161.6,
-    "first_audio": 1324.0,
-    "done": 1324.0
-   },
-   "clocks": {
-    "stt": 331.5,
-    "think": 400.1,
-    "dispatch": 30.2,
-    "input": 43.2,
-    "react": null,
-    "reply": 1324.0,
-    "total": 1324.0
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "system",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 322.5,
-    "llm_first_token": 691.5,
-    "tool_call": 721.9,
-    "input_posted": 766.2,
-    "first_reply": 1178.9,
-    "first_audio": 1349.2,
-    "done": 1349.2
-   },
-   "clocks": {
-    "stt": 322.5,
-    "think": 369.1,
-    "dispatch": 30.4,
-    "input": 44.3,
-    "react": null,
-    "reply": 1349.2,
-    "total": 1349.2
-   },
-   "tools": [
-    "bluetooth_connect"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2189,
-   "images": 0,
-   "reply": "Connected to your Sony buds.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 300.5,
-    "llm_first_token": 637.6,
-    "tool_call": 661.9,
-    "input_posted": 684.1,
-    "screen_reacted": 832.4,
-    "first_reply": 1183.2,
-    "first_audio": 1312.6,
-    "done": 1312.6
-   },
-   "clocks": {
-    "stt": 300.5,
-    "think": 337.1,
-    "dispatch": 24.3,
-    "input": 22.2,
-    "react": 148.3,
-    "reply": 1312.6,
-    "total": 1312.6
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 287.5,
-    "llm_first_token": 637.6,
-    "tool_call": 662.0,
-    "input_posted": 682.2,
-    "screen_reacted": 814.6,
-    "first_reply": 1148.6,
-    "first_audio": 1292.8,
-    "done": 1292.8
-   },
-   "clocks": {
-    "stt": 287.5,
-    "think": 350.1,
-    "dispatch": 24.4,
-    "input": 20.2,
-    "react": 132.4,
-    "reply": 1292.8,
-    "total": 1292.8
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 337.6,
-    "llm_first_token": 711.8,
-    "tool_call": 736.2,
-    "input_posted": 759.4,
-    "screen_reacted": 888.8,
-    "first_reply": 1215.7,
-    "first_audio": 1368.2,
-    "done": 1368.2
-   },
-   "clocks": {
-    "stt": 337.6,
-    "think": 374.2,
-    "dispatch": 24.4,
-    "input": 23.2,
-    "react": 129.4,
-    "reply": 1368.2,
-    "total": 1368.2
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 261.5,
-    "llm_first_token": 584.6,
-    "tool_call": 609.0,
-    "input_posted": 630.2,
-    "screen_reacted": 758.5,
-    "first_reply": 1102.6,
-    "first_audio": 1232.0,
-    "done": 1232.0
-   },
-   "clocks": {
-    "stt": 261.5,
-    "think": 323.1,
-    "dispatch": 24.4,
-    "input": 21.2,
-    "react": 128.3,
-    "reply": 1232.0,
-    "total": 1232.0
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 277.5,
-    "llm_first_token": 670.6,
-    "tool_call": 694.9,
-    "input_posted": 715.0,
-    "screen_reacted": 855.4,
-    "first_reply": 1254.3,
-    "first_audio": 1421.7,
-    "done": 1421.7
-   },
-   "clocks": {
-    "stt": 277.5,
-    "think": 393.1,
-    "dispatch": 24.3,
-    "input": 20.2,
-    "react": 140.4,
-    "reply": 1421.7,
-    "total": 1421.7
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 278.3,
-    "llm_first_token": 622.5,
-    "tool_call": 646.9,
-    "input_posted": 666.1,
-    "screen_reacted": 828.2,
-    "first_reply": 1179.1,
-    "first_audio": 1342.5,
-    "done": 1342.6
-   },
-   "clocks": {
-    "stt": 278.3,
-    "think": 344.1,
-    "dispatch": 24.4,
-    "input": 19.2,
-    "react": 162.2,
-    "reply": 1342.5,
-    "total": 1342.6
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 323.5,
-    "llm_first_token": 636.2,
-    "tool_call": 660.6,
-    "input_posted": 679.8,
-    "screen_reacted": 841.3,
-    "first_reply": 1235.3,
-    "first_audio": 1371.5,
-    "done": 1371.6
-   },
-   "clocks": {
-    "stt": 323.5,
-    "think": 312.7,
-    "dispatch": 24.3,
-    "input": 19.2,
-    "react": 161.4,
-    "reply": 1371.5,
-    "total": 1371.6
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 333.2,
-    "llm_first_token": 653.3,
-    "tool_call": 677.7,
-    "input_posted": 698.0,
-    "screen_reacted": 855.4,
-    "first_reply": 1174.5,
-    "first_audio": 1325.8,
-    "done": 1325.9
-   },
-   "clocks": {
-    "stt": 333.2,
-    "think": 320.1,
-    "dispatch": 24.4,
-    "input": 20.3,
-    "react": 157.4,
-    "reply": 1325.8,
-    "total": 1325.9
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 295.5,
-    "llm_first_token": 604.6,
-    "tool_call": 629.0,
-    "input_posted": 648.2,
-    "screen_reacted": 795.6,
-    "first_reply": 1152.5,
-    "first_audio": 1303.9,
-    "done": 1303.9
-   },
-   "clocks": {
-    "stt": 295.5,
-    "think": 309.1,
-    "dispatch": 24.4,
-    "input": 19.3,
-    "react": 147.4,
-    "reply": 1303.9,
-    "total": 1303.9
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 261.5,
-    "llm_first_token": 605.6,
-    "tool_call": 630.0,
-    "input_posted": 653.1,
-    "screen_reacted": 813.4,
-    "first_reply": 1150.3,
-    "first_audio": 1309.7,
-    "done": 1309.7
-   },
-   "clocks": {
-    "stt": 261.5,
-    "think": 344.1,
-    "dispatch": 24.4,
-    "input": 23.1,
-    "react": 160.3,
-    "reply": 1309.7,
-    "total": 1309.7
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 291.6,
-    "llm_first_token": 650.6,
-    "tool_call": 675.0,
-    "input_posted": 694.2,
-    "screen_reacted": 822.5,
-    "first_reply": 1199.4,
-    "first_audio": 1348.6,
-    "done": 1348.7
-   },
-   "clocks": {
-    "stt": 291.6,
-    "think": 359.0,
-    "dispatch": 24.4,
-    "input": 19.2,
-    "react": 128.3,
-    "reply": 1348.6,
-    "total": 1348.7
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 260.4,
-    "llm_first_token": 664.6,
-    "tool_call": 688.9,
-    "input_posted": 710.2,
-    "screen_reacted": 849.4,
-    "first_reply": 1206.3,
-    "first_audio": 1370.7,
-    "done": 1370.8
-   },
-   "clocks": {
-    "stt": 260.4,
-    "think": 404.1,
-    "dispatch": 24.4,
-    "input": 21.3,
-    "react": 139.2,
-    "reply": 1370.7,
-    "total": 1370.8
-   },
-   "tools": [
-    "click_element"
-   ],
-   "model_calls": 2,
-   "tokens_in": 2439,
-   "images": 0,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "click",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 299.5,
+    "transcript_final": 329.6,
     "llm_first_token": 672.7,
-    "tool_call": 697.1,
-    "input_posted": 716.4,
-    "screen_reacted": 880.8,
-    "first_reply": 1243.9,
-    "first_audio": 1389.2,
-    "done": 1389.2
+    "tool_call": 672.9,
+    "input_posted": 714.3,
+    "first_reply": 1083.9,
+    "first_audio": 1231.4,
+    "done": 1231.4
    },
    "clocks": {
-    "stt": 299.5,
-    "think": 373.2,
-    "dispatch": 24.4,
+    "stt": 329.6,
+    "think": 343.1,
+    "dispatch": 0.2,
+    "input": 41.4,
+    "react": null,
+    "reply": 1231.4,
+    "total": 1231.4
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 309.6,
+    "llm_first_token": 651.6,
+    "tool_call": 651.8,
+    "input_posted": 697.2,
+    "first_reply": 1110.2,
+    "first_audio": 1264.6,
+    "done": 1264.7
+   },
+   "clocks": {
+    "stt": 309.6,
+    "think": 342.0,
+    "dispatch": 0.2,
+    "input": 45.4,
+    "react": null,
+    "reply": 1264.6,
+    "total": 1264.7
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 283.6,
+    "llm_first_token": 617.5,
+    "tool_call": 617.6,
+    "input_posted": 659.0,
+    "first_reply": 1084.6,
+    "first_audio": 1256.1,
+    "done": 1256.2
+   },
+   "clocks": {
+    "stt": 283.6,
+    "think": 333.9,
+    "dispatch": 0.1,
+    "input": 41.4,
+    "react": null,
+    "reply": 1256.1,
+    "total": 1256.2
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 331.6,
+    "llm_first_token": 763.9,
+    "tool_call": 764.1,
+    "input_posted": 807.5,
+    "first_reply": 1164.8,
+    "first_audio": 1327.2,
+    "done": 1327.3
+   },
+   "clocks": {
+    "stt": 331.6,
+    "think": 432.3,
+    "dispatch": 0.3,
+    "input": 43.4,
+    "react": null,
+    "reply": 1327.2,
+    "total": 1327.3
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "system",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 322.3,
+    "llm_first_token": 723.8,
+    "tool_call": 724.1,
+    "input_posted": 768.4,
+    "first_reply": 1182.2,
+    "first_audio": 1352.7,
+    "done": 1352.8
+   },
+   "clocks": {
+    "stt": 322.3,
+    "think": 401.6,
+    "dispatch": 0.2,
+    "input": 44.4,
+    "react": null,
+    "reply": 1352.7,
+    "total": 1352.8
+   },
+   "tools": [
+    "bluetooth_connect"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2436,
+   "images": 0,
+   "reply": "Connected to your Sony buds.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 300.7,
+    "llm_first_token": 663.6,
+    "tool_call": 663.7,
+    "input_posted": 686.2,
+    "screen_reacted": 834.8,
+    "first_reply": 1185.9,
+    "first_audio": 1315.4,
+    "done": 1315.5
+   },
+   "clocks": {
+    "stt": 300.7,
+    "think": 362.9,
+    "dispatch": 0.1,
+    "input": 22.6,
+    "react": 148.5,
+    "reply": 1315.4,
+    "total": 1315.5
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 287.6,
+    "llm_first_token": 663.3,
+    "tool_call": 663.4,
+    "input_posted": 683.9,
+    "screen_reacted": 816.4,
+    "first_reply": 1151.3,
+    "first_audio": 1295.8,
+    "done": 1295.8
+   },
+   "clocks": {
+    "stt": 287.6,
+    "think": 375.7,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 132.4,
+    "reply": 1295.8,
+    "total": 1295.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 337.5,
+    "llm_first_token": 737.5,
+    "tool_call": 737.6,
+    "input_posted": 761.0,
+    "screen_reacted": 890.5,
+    "first_reply": 1217.8,
+    "first_audio": 1370.2,
+    "done": 1370.2
+   },
+   "clocks": {
+    "stt": 337.5,
+    "think": 400.0,
+    "dispatch": 0.1,
+    "input": 23.4,
+    "react": 129.5,
+    "reply": 1370.2,
+    "total": 1370.2
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 261.6,
+    "llm_first_token": 610.8,
+    "tool_call": 611.0,
+    "input_posted": 632.4,
+    "screen_reacted": 760.7,
+    "first_reply": 1105.3,
+    "first_audio": 1234.8,
+    "done": 1234.9
+   },
+   "clocks": {
+    "stt": 261.6,
+    "think": 349.2,
+    "dispatch": 0.1,
+    "input": 21.4,
+    "react": 128.3,
+    "reply": 1234.8,
+    "total": 1234.9
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 277.6,
+    "llm_first_token": 696.9,
+    "tool_call": 697.2,
+    "input_posted": 717.6,
+    "screen_reacted": 858.1,
+    "first_reply": 1257.3,
+    "first_audio": 1424.7,
+    "done": 1424.8
+   },
+   "clocks": {
+    "stt": 277.6,
+    "think": 419.3,
+    "dispatch": 0.2,
+    "input": 20.4,
+    "react": 140.5,
+    "reply": 1424.7,
+    "total": 1424.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 278.5,
+    "llm_first_token": 649.6,
+    "tool_call": 649.9,
+    "input_posted": 669.3,
+    "screen_reacted": 831.7,
+    "first_reply": 1183.4,
+    "first_audio": 1346.8,
+    "done": 1346.8
+   },
+   "clocks": {
+    "stt": 278.5,
+    "think": 371.1,
+    "dispatch": 0.3,
+    "input": 19.4,
+    "react": 162.4,
+    "reply": 1346.8,
+    "total": 1346.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 323.3,
+    "llm_first_token": 661.9,
+    "tool_call": 662.1,
+    "input_posted": 681.4,
+    "screen_reacted": 842.7,
+    "first_reply": 1237.4,
+    "first_audio": 1373.8,
+    "done": 1373.9
+   },
+   "clocks": {
+    "stt": 323.3,
+    "think": 338.6,
+    "dispatch": 0.2,
     "input": 19.3,
-    "react": 164.4,
-    "reply": 1389.2,
-    "total": 1389.2
+    "react": 161.3,
+    "reply": 1373.8,
+    "total": 1373.9
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2228,29 +2042,29 @@
    "scenario": "click",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 292.5,
-    "llm_first_token": 683.6,
-    "tool_call": 707.9,
-    "input_posted": 731.2,
-    "screen_reacted": 874.6,
-    "first_reply": 1264.5,
-    "first_audio": 1408.7,
-    "done": 1408.7
+    "transcript_final": 333.6,
+    "llm_first_token": 679.8,
+    "tool_call": 679.9,
+    "input_posted": 700.4,
+    "screen_reacted": 857.9,
+    "first_reply": 1177.5,
+    "first_audio": 1328.9,
+    "done": 1328.9
    },
    "clocks": {
-    "stt": 292.5,
-    "think": 391.1,
-    "dispatch": 24.3,
-    "input": 23.3,
-    "react": 143.4,
-    "reply": 1408.7,
-    "total": 1408.7
+    "stt": 333.6,
+    "think": 346.1,
+    "dispatch": 0.2,
+    "input": 20.4,
+    "react": 157.5,
+    "reply": 1328.9,
+    "total": 1328.9
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2259,29 +2073,29 @@
    "scenario": "click",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 304.3,
-    "llm_first_token": 609.3,
-    "tool_call": 633.7,
-    "input_posted": 654.0,
-    "screen_reacted": 804.3,
-    "first_reply": 1113.2,
-    "first_audio": 1282.4,
-    "done": 1282.5
+    "transcript_final": 295.6,
+    "llm_first_token": 630.7,
+    "tool_call": 630.9,
+    "input_posted": 650.5,
+    "screen_reacted": 798.0,
+    "first_reply": 1155.9,
+    "first_audio": 1307.4,
+    "done": 1307.4
    },
    "clocks": {
-    "stt": 304.3,
-    "think": 305.0,
-    "dispatch": 24.4,
-    "input": 20.3,
-    "react": 150.3,
-    "reply": 1282.4,
-    "total": 1282.5
+    "stt": 295.6,
+    "think": 335.1,
+    "dispatch": 0.3,
+    "input": 19.6,
+    "react": 147.5,
+    "reply": 1307.4,
+    "total": 1307.4
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2290,29 +2104,29 @@
    "scenario": "click",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 324.4,
-    "llm_first_token": 718.5,
-    "tool_call": 742.8,
-    "input_posted": 764.0,
-    "screen_reacted": 900.3,
-    "first_reply": 1243.2,
-    "first_audio": 1374.4,
-    "done": 1374.4
+    "transcript_final": 261.6,
+    "llm_first_token": 632.1,
+    "tool_call": 632.4,
+    "input_posted": 656.0,
+    "screen_reacted": 816.5,
+    "first_reply": 1154.2,
+    "first_audio": 1313.7,
+    "done": 1313.8
    },
    "clocks": {
-    "stt": 324.4,
-    "think": 394.1,
-    "dispatch": 24.3,
-    "input": 21.2,
-    "react": 136.3,
-    "reply": 1374.4,
-    "total": 1374.4
+    "stt": 261.6,
+    "think": 370.5,
+    "dispatch": 0.3,
+    "input": 23.6,
+    "react": 160.5,
+    "reply": 1313.7,
+    "total": 1313.8
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2321,29 +2135,91 @@
    "scenario": "click",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 301.5,
-    "llm_first_token": 651.4,
-    "tool_call": 675.7,
-    "input_posted": 694.9,
-    "screen_reacted": 858.3,
-    "first_reply": 1232.2,
-    "first_audio": 1404.6,
-    "done": 1404.6
+    "transcript_final": 291.5,
+    "llm_first_token": 676.7,
+    "tool_call": 676.8,
+    "input_posted": 696.3,
+    "screen_reacted": 824.8,
+    "first_reply": 1202.2,
+    "first_audio": 1351.5,
+    "done": 1351.6
    },
    "clocks": {
-    "stt": 301.5,
-    "think": 349.9,
-    "dispatch": 24.3,
-    "input": 19.2,
-    "react": 163.4,
-    "reply": 1404.6,
-    "total": 1404.6
+    "stt": 291.5,
+    "think": 385.2,
+    "dispatch": 0.1,
+    "input": 19.5,
+    "react": 128.5,
+    "reply": 1351.5,
+    "total": 1351.6
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 260.6,
+    "llm_first_token": 690.0,
+    "tool_call": 690.2,
+    "input_posted": 711.6,
+    "screen_reacted": 850.9,
+    "first_reply": 1208.3,
+    "first_audio": 1372.7,
+    "done": 1372.8
+   },
+   "clocks": {
+    "stt": 260.6,
+    "think": 429.4,
+    "dispatch": 0.2,
+    "input": 21.4,
+    "react": 139.3,
+    "reply": 1372.7,
+    "total": 1372.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 299.6,
+    "llm_first_token": 698.4,
+    "tool_call": 698.7,
+    "input_posted": 718.2,
+    "screen_reacted": 882.7,
+    "first_reply": 1245.9,
+    "first_audio": 1391.2,
+    "done": 1391.2
+   },
+   "clocks": {
+    "stt": 299.6,
+    "think": 398.9,
+    "dispatch": 0.3,
+    "input": 19.5,
+    "react": 164.5,
+    "reply": 1391.2,
+    "total": 1391.2
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2353,28 +2229,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 292.6,
-    "llm_first_token": 655.4,
-    "tool_call": 679.7,
-    "input_posted": 698.9,
-    "screen_reacted": 845.2,
-    "first_reply": 1222.8,
-    "first_audio": 1366.1,
-    "done": 1366.1
+    "llm_first_token": 709.6,
+    "tool_call": 709.7,
+    "input_posted": 733.0,
+    "screen_reacted": 876.5,
+    "first_reply": 1267.0,
+    "first_audio": 1411.2,
+    "done": 1411.3
    },
    "clocks": {
     "stt": 292.6,
-    "think": 362.9,
-    "dispatch": 24.3,
-    "input": 19.2,
-    "react": 146.3,
-    "reply": 1366.1,
-    "total": 1366.1
+    "think": 417.0,
+    "dispatch": 0.1,
+    "input": 23.3,
+    "react": 143.5,
+    "reply": 1411.2,
+    "total": 1411.3
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2383,29 +2259,153 @@
    "scenario": "click",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 326.5,
-    "llm_first_token": 679.5,
-    "tool_call": 703.9,
-    "input_posted": 723.0,
-    "screen_reacted": 856.4,
-    "first_reply": 1166.3,
-    "first_audio": 1321.7,
-    "done": 1321.7
+    "transcript_final": 304.6,
+    "llm_first_token": 635.5,
+    "tool_call": 635.7,
+    "input_posted": 656.2,
+    "screen_reacted": 806.7,
+    "first_reply": 1116.7,
+    "first_audio": 1286.3,
+    "done": 1286.3
    },
    "clocks": {
-    "stt": 326.5,
-    "think": 353.1,
-    "dispatch": 24.3,
-    "input": 19.2,
-    "react": 133.4,
-    "reply": 1321.7,
-    "total": 1321.7
+    "stt": 304.6,
+    "think": 330.9,
+    "dispatch": 0.3,
+    "input": 20.5,
+    "react": 150.5,
+    "reply": 1286.3,
+    "total": 1286.3
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 324.4,
+    "llm_first_token": 744.2,
+    "tool_call": 744.3,
+    "input_posted": 765.7,
+    "screen_reacted": 902.0,
+    "first_reply": 1245.4,
+    "first_audio": 1376.7,
+    "done": 1376.8
+   },
+   "clocks": {
+    "stt": 324.4,
+    "think": 419.8,
+    "dispatch": 0.1,
+    "input": 21.4,
+    "react": 136.3,
+    "reply": 1376.7,
+    "total": 1376.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 301.6,
+    "llm_first_token": 677.8,
+    "tool_call": 677.9,
+    "input_posted": 697.3,
+    "screen_reacted": 860.7,
+    "first_reply": 1235.3,
+    "first_audio": 1407.8,
+    "done": 1407.8
+   },
+   "clocks": {
+    "stt": 301.6,
+    "think": 376.2,
+    "dispatch": 0.2,
+    "input": 19.4,
+    "react": 163.4,
+    "reply": 1407.8,
+    "total": 1407.8
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 292.6,
+    "llm_first_token": 681.4,
+    "tool_call": 681.7,
+    "input_posted": 701.1,
+    "screen_reacted": 846.5,
+    "first_reply": 1225.2,
+    "first_audio": 1368.5,
+    "done": 1368.6
+   },
+   "clocks": {
+    "stt": 292.6,
+    "think": 388.8,
+    "dispatch": 0.3,
+    "input": 19.4,
+    "react": 145.5,
+    "reply": 1368.5,
+    "total": 1368.6
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
+   "images": 0,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "click",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 326.6,
+    "llm_first_token": 705.9,
+    "tool_call": 706.2,
+    "input_posted": 725.8,
+    "screen_reacted": 858.3,
+    "first_reply": 1168.7,
+    "first_audio": 1324.1,
+    "done": 1324.2
+   },
+   "clocks": {
+    "stt": 326.6,
+    "think": 379.3,
+    "dispatch": 0.3,
+    "input": 19.6,
+    "react": 132.5,
+    "reply": 1324.1,
+    "total": 1324.2
+   },
+   "tools": [
+    "click_element"
+   ],
+   "model_calls": 2,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2415,28 +2415,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 278.4,
-    "llm_first_token": 612.2,
-    "tool_call": 636.7,
-    "input_posted": 659.9,
-    "screen_reacted": 790.2,
-    "first_reply": 1144.2,
-    "first_audio": 1302.5,
-    "done": 1302.5
+    "llm_first_token": 638.7,
+    "tool_call": 638.9,
+    "input_posted": 662.3,
+    "screen_reacted": 792.8,
+    "first_reply": 1147.2,
+    "first_audio": 1305.7,
+    "done": 1305.7
    },
    "clocks": {
     "stt": 278.4,
-    "think": 333.8,
-    "dispatch": 24.4,
-    "input": 23.3,
-    "react": 130.3,
-    "reply": 1302.5,
-    "total": 1302.5
+    "think": 360.3,
+    "dispatch": 0.1,
+    "input": 23.4,
+    "react": 130.5,
+    "reply": 1305.7,
+    "total": 1305.7
    },
    "tools": [
     "click_element"
    ],
    "model_calls": 2,
-   "tokens_in": 2439,
+   "tokens_in": 2710,
    "images": 0,
    "reply": "Done.",
    "success": true
@@ -2445,29 +2445,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 293.4,
-    "llm_first_token": 694.5,
-    "tool_call": 751.9,
-    "input_posted": 773.1,
-    "screen_reacted": 932.4,
-    "first_reply": 1296.2,
-    "first_audio": 1432.7,
-    "done": 1432.7
+    "transcript_final": 293.5,
+    "llm_first_token": 754.2,
+    "tool_call": 754.3,
+    "input_posted": 780.8,
+    "screen_reacted": 940.3,
+    "first_reply": 1304.9,
+    "first_audio": 1441.2,
+    "done": 1441.3
    },
    "clocks": {
-    "stt": 293.4,
-    "think": 401.0,
-    "dispatch": 57.4,
-    "input": 21.2,
-    "react": 159.3,
-    "reply": 1432.7,
-    "total": 1432.7
+    "stt": 293.5,
+    "think": 460.7,
+    "dispatch": 0.2,
+    "input": 26.4,
+    "react": 159.5,
+    "reply": 1441.2,
+    "total": 1441.3
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2476,29 +2476,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 330.5,
-    "llm_first_token": 718.7,
-    "tool_call": 776.1,
-    "input_posted": 795.4,
-    "screen_reacted": 952.7,
-    "first_reply": 1337.0,
-    "first_audio": 1497.4,
-    "done": 1497.4
+    "transcript_final": 330.6,
+    "llm_first_token": 777.5,
+    "tool_call": 777.7,
+    "input_posted": 797.2,
+    "screen_reacted": 954.5,
+    "first_reply": 1339.7,
+    "first_audio": 1500.1,
+    "done": 1500.1
    },
    "clocks": {
-    "stt": 330.5,
-    "think": 388.1,
-    "dispatch": 57.4,
-    "input": 19.3,
-    "react": 157.3,
-    "reply": 1497.4,
-    "total": 1497.4
+    "stt": 330.6,
+    "think": 446.9,
+    "dispatch": 0.2,
+    "input": 19.5,
+    "react": 157.4,
+    "reply": 1500.1,
+    "total": 1500.1
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2507,29 +2507,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 328.6,
-    "llm_first_token": 716.7,
-    "tool_call": 774.1,
-    "input_posted": 794.3,
-    "screen_reacted": 945.6,
-    "first_reply": 1331.8,
-    "first_audio": 1467.2,
-    "done": 1467.3
+    "transcript_final": 328.5,
+    "llm_first_token": 775.0,
+    "tool_call": 775.3,
+    "input_posted": 795.8,
+    "screen_reacted": 947.2,
+    "first_reply": 1334.3,
+    "first_audio": 1469.6,
+    "done": 1469.6
    },
    "clocks": {
-    "stt": 328.6,
-    "think": 388.2,
-    "dispatch": 57.4,
-    "input": 20.3,
-    "react": 151.3,
-    "reply": 1467.2,
-    "total": 1467.3
+    "stt": 328.5,
+    "think": 446.5,
+    "dispatch": 0.2,
+    "input": 20.6,
+    "react": 151.4,
+    "reply": 1469.6,
+    "total": 1469.6
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2538,29 +2538,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 258.5,
-    "llm_first_token": 573.5,
-    "tool_call": 630.9,
-    "input_posted": 654.1,
-    "screen_reacted": 798.5,
-    "first_reply": 1140.8,
-    "first_audio": 1274.2,
-    "done": 1274.2
+    "transcript_final": 258.6,
+    "llm_first_token": 632.4,
+    "tool_call": 632.6,
+    "input_posted": 655.4,
+    "screen_reacted": 799.8,
+    "first_reply": 1142.5,
+    "first_audio": 1275.9,
+    "done": 1276.0
    },
    "clocks": {
-    "stt": 258.5,
-    "think": 315.0,
-    "dispatch": 57.4,
-    "input": 23.2,
-    "react": 144.4,
-    "reply": 1274.2,
-    "total": 1274.2
+    "stt": 258.6,
+    "think": 373.8,
+    "dispatch": 0.2,
+    "input": 22.8,
+    "react": 144.5,
+    "reply": 1275.9,
+    "total": 1276.0
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2570,28 +2570,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 266.5,
-    "llm_first_token": 667.7,
-    "tool_call": 725.1,
-    "input_posted": 744.4,
-    "screen_reacted": 916.9,
-    "first_reply": 1285.2,
-    "first_audio": 1424.5,
-    "done": 1424.5
+    "llm_first_token": 726.4,
+    "tool_call": 726.6,
+    "input_posted": 746.3,
+    "screen_reacted": 918.7,
+    "first_reply": 1287.5,
+    "first_audio": 1427.0,
+    "done": 1427.1
    },
    "clocks": {
     "stt": 266.5,
-    "think": 401.2,
-    "dispatch": 57.4,
-    "input": 19.3,
+    "think": 459.9,
+    "dispatch": 0.2,
+    "input": 19.7,
     "react": 172.4,
-    "reply": 1424.5,
-    "total": 1424.5
+    "reply": 1427.0,
+    "total": 1427.1
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2601,28 +2601,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 257.4,
-    "llm_first_token": 649.5,
-    "tool_call": 706.9,
-    "input_posted": 727.1,
-    "screen_reacted": 898.5,
-    "first_reply": 1214.6,
-    "first_audio": 1379.1,
-    "done": 1379.1
+    "llm_first_token": 708.6,
+    "tool_call": 708.8,
+    "input_posted": 729.4,
+    "screen_reacted": 901.0,
+    "first_reply": 1217.8,
+    "first_audio": 1382.2,
+    "done": 1382.3
    },
    "clocks": {
     "stt": 257.4,
-    "think": 392.1,
-    "dispatch": 57.4,
-    "input": 20.2,
-    "react": 171.4,
-    "reply": 1379.1,
-    "total": 1379.1
+    "think": 451.2,
+    "dispatch": 0.2,
+    "input": 20.7,
+    "react": 171.6,
+    "reply": 1382.2,
+    "total": 1382.3
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2631,29 +2631,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 315.2,
-    "llm_first_token": 698.9,
-    "tool_call": 756.2,
-    "input_posted": 776.4,
-    "screen_reacted": 936.7,
-    "first_reply": 1292.9,
-    "first_audio": 1432.1,
-    "done": 1432.2
+    "transcript_final": 315.6,
+    "llm_first_token": 758.9,
+    "tool_call": 759.1,
+    "input_posted": 779.6,
+    "screen_reacted": 940.0,
+    "first_reply": 1296.9,
+    "first_audio": 1436.4,
+    "done": 1436.4
    },
    "clocks": {
-    "stt": 315.2,
-    "think": 383.7,
-    "dispatch": 57.3,
-    "input": 20.2,
-    "react": 160.3,
-    "reply": 1432.1,
-    "total": 1432.2
+    "stt": 315.6,
+    "think": 443.3,
+    "dispatch": 0.1,
+    "input": 20.5,
+    "react": 160.4,
+    "reply": 1436.4,
+    "total": 1436.4
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2662,29 +2662,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 268.3,
-    "llm_first_token": 618.4,
-    "tool_call": 675.8,
-    "input_posted": 698.0,
-    "screen_reacted": 827.4,
-    "first_reply": 1153.4,
-    "first_audio": 1322.7,
-    "done": 1322.8
+    "transcript_final": 268.5,
+    "llm_first_token": 678.1,
+    "tool_call": 678.3,
+    "input_posted": 700.8,
+    "screen_reacted": 830.2,
+    "first_reply": 1157.5,
+    "first_audio": 1326.8,
+    "done": 1326.8
    },
    "clocks": {
-    "stt": 268.3,
-    "think": 350.1,
-    "dispatch": 57.4,
-    "input": 22.2,
-    "react": 129.3,
-    "reply": 1322.7,
-    "total": 1322.8
+    "stt": 268.5,
+    "think": 409.5,
+    "dispatch": 0.2,
+    "input": 22.6,
+    "react": 129.4,
+    "reply": 1326.8,
+    "total": 1326.8
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2694,28 +2694,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 303.6,
-    "llm_first_token": 660.6,
-    "tool_call": 718.0,
-    "input_posted": 739.2,
-    "screen_reacted": 874.5,
-    "first_reply": 1230.8,
-    "first_audio": 1377.2,
-    "done": 1377.2
+    "llm_first_token": 719.8,
+    "tool_call": 719.9,
+    "input_posted": 741.5,
+    "screen_reacted": 877.0,
+    "first_reply": 1233.5,
+    "first_audio": 1380.0,
+    "done": 1380.0
    },
    "clocks": {
     "stt": 303.6,
-    "think": 357.0,
-    "dispatch": 57.4,
-    "input": 21.2,
-    "react": 135.3,
-    "reply": 1377.2,
-    "total": 1377.2
+    "think": 416.2,
+    "dispatch": 0.2,
+    "input": 21.6,
+    "react": 135.5,
+    "reply": 1380.0,
+    "total": 1380.0
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2725,28 +2725,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 320.5,
-    "llm_first_token": 671.4,
-    "tool_call": 728.7,
-    "input_posted": 749.9,
-    "screen_reacted": 919.3,
-    "first_reply": 1281.5,
-    "first_audio": 1445.9,
-    "done": 1446.0
+    "llm_first_token": 730.5,
+    "tool_call": 730.8,
+    "input_posted": 752.3,
+    "screen_reacted": 921.8,
+    "first_reply": 1284.6,
+    "first_audio": 1449.1,
+    "done": 1449.1
    },
    "clocks": {
     "stt": 320.5,
-    "think": 350.9,
-    "dispatch": 57.3,
-    "input": 21.2,
-    "react": 169.4,
-    "reply": 1445.9,
-    "total": 1446.0
+    "think": 410.1,
+    "dispatch": 0.2,
+    "input": 21.6,
+    "react": 169.5,
+    "reply": 1449.1,
+    "total": 1449.1
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2755,29 +2755,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 306.5,
-    "llm_first_token": 706.7,
-    "tool_call": 764.0,
-    "input_posted": 784.3,
-    "screen_reacted": 923.7,
-    "first_reply": 1333.9,
-    "first_audio": 1495.3,
-    "done": 1495.3
+    "transcript_final": 306.6,
+    "llm_first_token": 766.1,
+    "tool_call": 766.3,
+    "input_posted": 787.0,
+    "screen_reacted": 926.5,
+    "first_reply": 1337.6,
+    "first_audio": 1498.9,
+    "done": 1499.0
    },
    "clocks": {
-    "stt": 306.5,
-    "think": 400.1,
-    "dispatch": 57.4,
-    "input": 20.3,
-    "react": 139.4,
-    "reply": 1495.3,
-    "total": 1495.3
+    "stt": 306.6,
+    "think": 459.4,
+    "dispatch": 0.3,
+    "input": 20.7,
+    "react": 139.5,
+    "reply": 1498.9,
+    "total": 1499.0
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2786,29 +2786,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 269.5,
-    "llm_first_token": 606.6,
-    "tool_call": 664.0,
-    "input_posted": 684.3,
-    "screen_reacted": 814.7,
-    "first_reply": 1148.0,
-    "first_audio": 1281.3,
-    "done": 1281.3
+    "transcript_final": 269.6,
+    "llm_first_token": 665.6,
+    "tool_call": 665.8,
+    "input_posted": 686.4,
+    "screen_reacted": 816.9,
+    "first_reply": 1151.0,
+    "first_audio": 1284.5,
+    "done": 1284.5
    },
    "clocks": {
-    "stt": 269.5,
-    "think": 337.1,
-    "dispatch": 57.4,
-    "input": 20.3,
-    "react": 130.4,
-    "reply": 1281.3,
-    "total": 1281.3
+    "stt": 269.6,
+    "think": 396.0,
+    "dispatch": 0.2,
+    "input": 20.6,
+    "react": 130.5,
+    "reply": 1284.5,
+    "total": 1284.5
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2817,29 +2817,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 265.5,
-    "llm_first_token": 573.4,
-    "tool_call": 630.8,
-    "input_posted": 654.0,
-    "screen_reacted": 820.4,
-    "first_reply": 1183.6,
-    "first_audio": 1327.9,
-    "done": 1328.0
+    "transcript_final": 265.4,
+    "llm_first_token": 632.5,
+    "tool_call": 632.7,
+    "input_posted": 656.3,
+    "screen_reacted": 822.7,
+    "first_reply": 1186.9,
+    "first_audio": 1331.5,
+    "done": 1331.5
    },
    "clocks": {
-    "stt": 265.5,
-    "think": 308.0,
-    "dispatch": 57.4,
-    "input": 23.2,
+    "stt": 265.4,
+    "think": 367.1,
+    "dispatch": 0.2,
+    "input": 23.6,
     "react": 166.4,
-    "reply": 1327.9,
-    "total": 1328.0
+    "reply": 1331.5,
+    "total": 1331.5
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2848,29 +2848,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 335.5,
-    "llm_first_token": 715.6,
-    "tool_call": 772.9,
-    "input_posted": 793.2,
-    "screen_reacted": 938.5,
-    "first_reply": 1353.6,
-    "first_audio": 1483.0,
-    "done": 1483.0
+    "transcript_final": 335.7,
+    "llm_first_token": 774.8,
+    "tool_call": 775.0,
+    "input_posted": 795.5,
+    "screen_reacted": 941.0,
+    "first_reply": 1357.2,
+    "first_audio": 1485.7,
+    "done": 1485.8
    },
    "clocks": {
-    "stt": 335.5,
-    "think": 380.0,
-    "dispatch": 57.4,
-    "input": 20.3,
-    "react": 145.3,
-    "reply": 1483.0,
-    "total": 1483.0
+    "stt": 335.7,
+    "think": 439.1,
+    "dispatch": 0.2,
+    "input": 20.5,
+    "react": 145.5,
+    "reply": 1485.7,
+    "total": 1485.8
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2880,28 +2880,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 317.6,
-    "llm_first_token": 677.8,
-    "tool_call": 735.2,
-    "input_posted": 754.5,
-    "screen_reacted": 906.8,
-    "first_reply": 1238.1,
-    "first_audio": 1397.4,
-    "done": 1397.4
+    "llm_first_token": 736.7,
+    "tool_call": 737.0,
+    "input_posted": 756.5,
+    "screen_reacted": 908.8,
+    "first_reply": 1240.8,
+    "first_audio": 1400.4,
+    "done": 1400.5
    },
    "clocks": {
     "stt": 317.6,
-    "think": 360.2,
-    "dispatch": 57.4,
-    "input": 19.3,
+    "think": 419.1,
+    "dispatch": 0.3,
+    "input": 19.5,
     "react": 152.3,
-    "reply": 1397.4,
-    "total": 1397.4
+    "reply": 1400.4,
+    "total": 1400.5
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2910,29 +2910,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 316.5,
-    "llm_first_token": 687.5,
-    "tool_call": 744.9,
-    "input_posted": 766.0,
-    "screen_reacted": 896.4,
-    "first_reply": 1207.7,
-    "first_audio": 1370.1,
-    "done": 1370.1
+    "transcript_final": 316.6,
+    "llm_first_token": 746.5,
+    "tool_call": 746.7,
+    "input_posted": 768.3,
+    "screen_reacted": 898.7,
+    "first_reply": 1210.3,
+    "first_audio": 1372.6,
+    "done": 1372.6
    },
    "clocks": {
-    "stt": 316.5,
-    "think": 371.0,
-    "dispatch": 57.4,
-    "input": 21.2,
+    "stt": 316.6,
+    "think": 429.9,
+    "dispatch": 0.2,
+    "input": 21.6,
     "react": 130.4,
-    "reply": 1370.1,
-    "total": 1370.1
+    "reply": 1372.6,
+    "total": 1372.6
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2942,28 +2942,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 345.6,
-    "llm_first_token": 715.8,
-    "tool_call": 773.2,
-    "input_posted": 796.4,
-    "screen_reacted": 964.8,
-    "first_reply": 1320.9,
-    "first_audio": 1475.3,
-    "done": 1475.3
+    "llm_first_token": 774.4,
+    "tool_call": 774.6,
+    "input_posted": 798.2,
+    "screen_reacted": 966.5,
+    "first_reply": 1322.7,
+    "first_audio": 1477.1,
+    "done": 1477.1
    },
    "clocks": {
     "stt": 345.6,
-    "think": 370.2,
-    "dispatch": 57.4,
-    "input": 23.3,
+    "think": 428.8,
+    "dispatch": 0.2,
+    "input": 23.6,
     "react": 168.4,
-    "reply": 1475.3,
-    "total": 1475.3
+    "reply": 1477.1,
+    "total": 1477.1
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -2972,29 +2972,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 341.6,
-    "llm_first_token": 643.6,
-    "tool_call": 701.0,
-    "input_posted": 720.3,
-    "screen_reacted": 885.7,
-    "first_reply": 1298.0,
-    "first_audio": 1431.4,
-    "done": 1431.4
+    "transcript_final": 341.3,
+    "llm_first_token": 701.9,
+    "tool_call": 702.1,
+    "input_posted": 721.7,
+    "screen_reacted": 887.0,
+    "first_reply": 1300.1,
+    "first_audio": 1433.4,
+    "done": 1433.5
    },
    "clocks": {
-    "stt": 341.6,
-    "think": 302.0,
-    "dispatch": 57.4,
-    "input": 19.3,
+    "stt": 341.3,
+    "think": 360.6,
+    "dispatch": 0.2,
+    "input": 19.6,
     "react": 165.4,
-    "reply": 1431.4,
-    "total": 1431.4
+    "reply": 1433.4,
+    "total": 1433.5
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -3003,29 +3003,29 @@
    "scenario": "type",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 305.5,
-    "llm_first_token": 704.7,
-    "tool_call": 762.1,
-    "input_posted": 784.3,
-    "screen_reacted": 951.7,
-    "first_reply": 1287.0,
-    "first_audio": 1432.3,
-    "done": 1432.3
+    "transcript_final": 305.3,
+    "llm_first_token": 763.3,
+    "tool_call": 763.4,
+    "input_posted": 785.8,
+    "screen_reacted": 953.2,
+    "first_reply": 1289.2,
+    "first_audio": 1434.6,
+    "done": 1434.6
    },
    "clocks": {
-    "stt": 305.5,
-    "think": 399.2,
-    "dispatch": 57.4,
-    "input": 22.2,
+    "stt": 305.3,
+    "think": 458.0,
+    "dispatch": 0.1,
+    "input": 22.4,
     "react": 167.4,
-    "reply": 1432.3,
-    "total": 1432.3
+    "reply": 1434.6,
+    "total": 1434.6
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -3035,28 +3035,28 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 323.5,
-    "llm_first_token": 648.6,
-    "tool_call": 705.9,
-    "input_posted": 726.2,
-    "screen_reacted": 895.6,
-    "first_reply": 1300.6,
-    "first_audio": 1453.0,
-    "done": 1453.0
+    "llm_first_token": 707.7,
+    "tool_call": 707.9,
+    "input_posted": 728.3,
+    "screen_reacted": 897.8,
+    "first_reply": 1303.7,
+    "first_audio": 1456.0,
+    "done": 1456.0
    },
    "clocks": {
     "stt": 323.5,
-    "think": 325.0,
-    "dispatch": 57.4,
-    "input": 20.3,
-    "react": 169.4,
-    "reply": 1453.0,
-    "total": 1453.0
+    "think": 384.2,
+    "dispatch": 0.2,
+    "input": 20.4,
+    "react": 169.5,
+    "reply": 1456.0,
+    "total": 1456.0
    },
    "tools": [
     "type_into"
    ],
    "model_calls": 2,
-   "tokens_in": 2284,
+   "tokens_in": 2555,
    "images": 0,
    "reply": "Searching.",
    "success": true
@@ -3065,24 +3065,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 299.5,
-    "llm_first_token": 693.6,
-    "first_reply": 719.6,
-    "first_audio": 872.0,
-    "done": 872.0
+    "transcript_final": 299.6,
+    "llm_first_token": 702.8,
+    "first_reply": 721.8,
+    "first_audio": 874.2,
+    "done": 874.3
    },
    "clocks": {
-    "stt": 299.5,
-    "think": 394.1,
+    "stt": 299.6,
+    "think": 403.2,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 872.0,
-    "total": 872.0
+    "reply": 874.2,
+    "total": 874.3
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3091,24 +3091,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 334.6,
-    "llm_first_token": 693.7,
-    "first_reply": 719.5,
-    "first_audio": 892.9,
-    "done": 892.9
+    "transcript_final": 334.5,
+    "llm_first_token": 702.8,
+    "first_reply": 722.2,
+    "first_audio": 895.4,
+    "done": 895.5
    },
    "clocks": {
-    "stt": 334.6,
-    "think": 359.1,
+    "stt": 334.5,
+    "think": 368.3,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 892.9,
-    "total": 892.9
+    "reply": 895.4,
+    "total": 895.5
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3117,24 +3117,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 289.4,
-    "llm_first_token": 657.5,
-    "first_reply": 683.3,
-    "first_audio": 833.7,
-    "done": 833.7
+    "transcript_final": 289.6,
+    "llm_first_token": 667.2,
+    "first_reply": 686.3,
+    "first_audio": 836.7,
+    "done": 836.7
    },
    "clocks": {
-    "stt": 289.4,
-    "think": 368.1,
+    "stt": 289.6,
+    "think": 377.7,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 833.7,
-    "total": 833.7
+    "reply": 836.7,
+    "total": 836.7
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3144,23 +3144,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 307.6,
-    "llm_first_token": 640.7,
-    "first_reply": 666.7,
-    "first_audio": 831.1,
-    "done": 831.1
+    "llm_first_token": 653.5,
+    "first_reply": 672.6,
+    "first_audio": 837.1,
+    "done": 837.1
    },
    "clocks": {
     "stt": 307.6,
-    "think": 333.1,
+    "think": 345.9,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 831.1,
-    "total": 831.1
+    "reply": 837.1,
+    "total": 837.1
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3170,23 +3170,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 328.5,
-    "llm_first_token": 696.5,
-    "first_reply": 722.8,
-    "first_audio": 877.2,
-    "done": 877.2
+    "llm_first_token": 706.3,
+    "first_reply": 725.4,
+    "first_audio": 879.7,
+    "done": 879.7
    },
    "clocks": {
     "stt": 328.5,
-    "think": 368.0,
+    "think": 377.8,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 877.2,
-    "total": 877.2
+    "reply": 879.7,
+    "total": 879.7
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3196,23 +3196,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 259.5,
-    "llm_first_token": 639.6,
-    "first_reply": 665.8,
-    "first_audio": 810.2,
-    "done": 810.2
+    "llm_first_token": 648.9,
+    "first_reply": 667.8,
+    "first_audio": 812.2,
+    "done": 812.3
    },
    "clocks": {
     "stt": 259.5,
-    "think": 380.1,
+    "think": 389.4,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 810.2,
-    "total": 810.2
+    "reply": 812.2,
+    "total": 812.3
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3222,23 +3222,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 264.5,
-    "llm_first_token": 587.7,
-    "first_reply": 613.8,
-    "first_audio": 755.1,
-    "done": 755.1
+    "llm_first_token": 596.3,
+    "first_reply": 615.2,
+    "first_audio": 756.6,
+    "done": 756.6
    },
    "clocks": {
     "stt": 264.5,
-    "think": 323.1,
+    "think": 331.8,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 755.1,
-    "total": 755.1
+    "reply": 756.6,
+    "total": 756.6
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3247,24 +3247,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 268.5,
-    "llm_first_token": 618.5,
-    "first_reply": 644.0,
-    "first_audio": 811.4,
-    "done": 811.4
+    "transcript_final": 268.6,
+    "llm_first_token": 627.5,
+    "first_reply": 646.7,
+    "first_audio": 814.2,
+    "done": 814.3
    },
    "clocks": {
-    "stt": 268.5,
-    "think": 350.0,
+    "stt": 268.6,
+    "think": 358.9,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 811.4,
-    "total": 811.4
+    "reply": 814.2,
+    "total": 814.3
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3274,23 +3274,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 309.6,
-    "llm_first_token": 649.7,
-    "first_reply": 675.8,
-    "first_audio": 821.2,
-    "done": 821.2
+    "llm_first_token": 658.5,
+    "first_reply": 677.4,
+    "first_audio": 822.7,
+    "done": 822.8
    },
    "clocks": {
     "stt": 309.6,
-    "think": 340.1,
+    "think": 348.9,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 821.2,
-    "total": 821.2
+    "reply": 822.7,
+    "total": 822.8
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3300,23 +3300,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 331.5,
-    "llm_first_token": 705.7,
-    "first_reply": 731.7,
-    "first_audio": 884.0,
-    "done": 884.0
+    "llm_first_token": 715.1,
+    "first_reply": 734.1,
+    "first_audio": 886.6,
+    "done": 886.7
    },
    "clocks": {
     "stt": 331.5,
-    "think": 374.2,
+    "think": 383.5,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 884.0,
-    "total": 884.0
+    "reply": 886.6,
+    "total": 886.7
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3325,24 +3325,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 279.4,
-    "llm_first_token": 676.5,
-    "first_reply": 702.6,
-    "first_audio": 860.9,
-    "done": 860.9
+    "transcript_final": 279.5,
+    "llm_first_token": 685.6,
+    "first_reply": 704.6,
+    "first_audio": 863.0,
+    "done": 863.1
    },
    "clocks": {
-    "stt": 279.4,
-    "think": 397.1,
+    "stt": 279.5,
+    "think": 406.1,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 860.9,
-    "total": 860.9
+    "reply": 863.0,
+    "total": 863.1
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3351,24 +3351,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 332.5,
-    "llm_first_token": 660.5,
-    "first_reply": 686.4,
-    "first_audio": 841.8,
-    "done": 841.8
+    "transcript_final": 332.6,
+    "llm_first_token": 670.1,
+    "first_reply": 689.0,
+    "first_audio": 844.4,
+    "done": 844.5
    },
    "clocks": {
-    "stt": 332.5,
-    "think": 328.1,
+    "stt": 332.6,
+    "think": 337.5,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 841.8,
-    "total": 841.8
+    "reply": 844.4,
+    "total": 844.5
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3378,23 +3378,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 297.5,
-    "llm_first_token": 631.5,
-    "first_reply": 657.6,
-    "first_audio": 823.1,
-    "done": 823.1
+    "llm_first_token": 641.7,
+    "first_reply": 660.6,
+    "first_audio": 826.2,
+    "done": 826.2
    },
    "clocks": {
     "stt": 297.5,
-    "think": 334.1,
+    "think": 344.1,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 823.1,
-    "total": 823.1
+    "reply": 826.2,
+    "total": 826.2
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3404,23 +3404,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 309.5,
-    "llm_first_token": 712.7,
-    "first_reply": 738.8,
-    "first_audio": 904.2,
-    "done": 904.2
+    "llm_first_token": 721.7,
+    "first_reply": 740.3,
+    "first_audio": 905.6,
+    "done": 905.6
    },
    "clocks": {
     "stt": 309.5,
-    "think": 403.1,
+    "think": 412.2,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 904.2,
-    "total": 904.2
+    "reply": 905.6,
+    "total": 905.6
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3430,23 +3430,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 257.5,
-    "llm_first_token": 620.4,
-    "first_reply": 646.4,
-    "first_audio": 787.8,
-    "done": 787.8
+    "llm_first_token": 629.8,
+    "first_reply": 649.0,
+    "first_audio": 790.5,
+    "done": 790.5
    },
    "clocks": {
     "stt": 257.5,
-    "think": 362.9,
+    "think": 372.3,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 787.8,
-    "total": 787.8
+    "reply": 790.5,
+    "total": 790.5
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3455,24 +3455,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 327.6,
-    "llm_first_token": 712.6,
-    "first_reply": 738.7,
-    "first_audio": 876.1,
-    "done": 876.2
+    "transcript_final": 327.2,
+    "llm_first_token": 721.4,
+    "first_reply": 740.6,
+    "first_audio": 877.9,
+    "done": 877.9
    },
    "clocks": {
-    "stt": 327.6,
-    "think": 385.0,
+    "stt": 327.2,
+    "think": 394.2,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 876.1,
-    "total": 876.2
+    "reply": 877.9,
+    "total": 877.9
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3481,24 +3481,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 339.5,
-    "llm_first_token": 694.6,
-    "first_reply": 720.5,
-    "first_audio": 887.0,
-    "done": 887.0
+    "transcript_final": 339.6,
+    "llm_first_token": 703.8,
+    "first_reply": 722.6,
+    "first_audio": 889.1,
+    "done": 889.2
    },
    "clocks": {
-    "stt": 339.5,
-    "think": 355.1,
+    "stt": 339.6,
+    "think": 364.2,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 887.0,
-    "total": 887.0
+    "reply": 889.1,
+    "total": 889.2
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3507,24 +3507,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 312.5,
-    "llm_first_token": 627.6,
-    "first_reply": 653.7,
-    "first_audio": 806.1,
-    "done": 806.1
+    "transcript_final": 312.6,
+    "llm_first_token": 637.1,
+    "first_reply": 656.0,
+    "first_audio": 808.5,
+    "done": 808.6
    },
    "clocks": {
-    "stt": 312.5,
-    "think": 315.1,
+    "stt": 312.6,
+    "think": 324.5,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 806.1,
-    "total": 806.1
+    "reply": 808.5,
+    "total": 808.6
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3534,23 +3534,23 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 297.5,
-    "llm_first_token": 600.5,
-    "first_reply": 626.5,
-    "first_audio": 761.7,
-    "done": 761.8
+    "llm_first_token": 610.1,
+    "first_reply": 628.9,
+    "first_audio": 764.2,
+    "done": 764.2
    },
    "clocks": {
     "stt": 297.5,
-    "think": 303.1,
+    "think": 312.5,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 761.7,
-    "total": 761.8
+    "reply": 764.2,
+    "total": 764.2
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3559,24 +3559,24 @@
    "scenario": "answer",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 261.4,
-    "llm_first_token": 654.5,
-    "first_reply": 680.5,
-    "first_audio": 829.7,
-    "done": 829.7
+    "transcript_final": 261.6,
+    "llm_first_token": 663.9,
+    "first_reply": 683.1,
+    "first_audio": 832.6,
+    "done": 832.6
    },
    "clocks": {
-    "stt": 261.4,
-    "think": 393.1,
+    "stt": 261.6,
+    "think": 402.4,
     "dispatch": null,
     "input": null,
     "react": null,
-    "reply": 829.7,
-    "total": 829.7
+    "reply": 832.6,
+    "total": 832.6
    },
    "tools": [],
    "model_calls": 1,
-   "tokens_in": 1013,
+   "tokens_in": 1148,
    "images": 0,
    "reply": "The capital of France is Paris.",
    "success": true
@@ -3586,29 +3586,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 288.6,
-    "llm_first_token": 611.6,
-    "tool_call": 626.0,
-    "input_posted": 2271.6,
-    "screen_reacted": 2399.8,
-    "first_reply": 3548.7,
-    "first_audio": 3700.1,
-    "done": 3700.1
+    "llm_first_token": 627.8,
+    "tool_call": 627.9,
+    "input_posted": 2278.2,
+    "screen_reacted": 2406.6,
+    "first_reply": 3556.2,
+    "first_audio": 3707.7,
+    "done": 3707.7
    },
    "clocks": {
     "stt": 288.6,
-    "think": 323.0,
-    "dispatch": 14.4,
-    "input": 1645.5,
-    "react": 128.2,
-    "reply": 3700.1,
-    "total": 3700.1
+    "think": 339.2,
+    "dispatch": 0.1,
+    "input": 1650.3,
+    "react": 128.4,
+    "reply": 3707.7,
+    "total": 3707.7
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3618,29 +3618,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 324.5,
-    "llm_first_token": 655.5,
-    "tool_call": 669.9,
-    "input_posted": 2005.3,
-    "screen_reacted": 2148.6,
-    "first_reply": 3319.2,
-    "first_audio": 3491.6,
-    "done": 3491.7
+    "llm_first_token": 672.9,
+    "tool_call": 673.1,
+    "input_posted": 2009.2,
+    "screen_reacted": 2152.6,
+    "first_reply": 3324.0,
+    "first_audio": 3496.5,
+    "done": 3496.5
    },
    "clocks": {
     "stt": 324.5,
-    "think": 331.0,
-    "dispatch": 14.4,
-    "input": 1335.4,
-    "react": 143.3,
-    "reply": 3491.6,
-    "total": 3491.7
+    "think": 348.3,
+    "dispatch": 0.2,
+    "input": 1336.0,
+    "react": 143.4,
+    "reply": 3496.5,
+    "total": 3496.5
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3649,30 +3649,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 322.5,
-    "llm_first_token": 702.5,
-    "tool_call": 716.9,
-    "input_posted": 2080.3,
-    "screen_reacted": 2252.7,
-    "first_reply": 3691.2,
-    "first_audio": 3823.4,
-    "done": 3823.5
+    "transcript_final": 322.6,
+    "llm_first_token": 718.7,
+    "tool_call": 719.0,
+    "input_posted": 2083.3,
+    "screen_reacted": 2255.7,
+    "first_reply": 3695.8,
+    "first_audio": 3828.3,
+    "done": 3828.4
    },
    "clocks": {
-    "stt": 322.5,
-    "think": 380.0,
-    "dispatch": 14.4,
-    "input": 1363.3,
+    "stt": 322.6,
+    "think": 396.2,
+    "dispatch": 0.2,
+    "input": 1364.3,
     "react": 172.4,
-    "reply": 3823.4,
-    "total": 3823.5
+    "reply": 3828.3,
+    "total": 3828.4
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3681,30 +3681,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 311.5,
-    "llm_first_token": 705.5,
-    "tool_call": 719.9,
-    "input_posted": 2211.5,
-    "screen_reacted": 2357.9,
-    "first_reply": 3623.9,
-    "first_audio": 3770.2,
-    "done": 3770.3
+    "transcript_final": 311.6,
+    "llm_first_token": 722.1,
+    "tool_call": 722.3,
+    "input_posted": 2214.8,
+    "screen_reacted": 2361.1,
+    "first_reply": 3627.5,
+    "first_audio": 3774.0,
+    "done": 3774.0
    },
    "clocks": {
-    "stt": 311.5,
-    "think": 394.1,
-    "dispatch": 14.4,
-    "input": 1491.6,
-    "react": 146.4,
-    "reply": 3770.2,
-    "total": 3770.3
+    "stt": 311.6,
+    "think": 410.5,
+    "dispatch": 0.2,
+    "input": 1492.5,
+    "react": 146.3,
+    "reply": 3774.0,
+    "total": 3774.0
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3714,29 +3714,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 313.5,
-    "llm_first_token": 680.6,
-    "tool_call": 695.0,
-    "input_posted": 2215.6,
-    "screen_reacted": 2368.9,
-    "first_reply": 3632.8,
-    "first_audio": 3806.2,
-    "done": 3806.2
+    "llm_first_token": 696.8,
+    "tool_call": 696.9,
+    "input_posted": 2218.1,
+    "screen_reacted": 2371.6,
+    "first_reply": 3636.0,
+    "first_audio": 3809.3,
+    "done": 3809.4
    },
    "clocks": {
     "stt": 313.5,
-    "think": 367.1,
-    "dispatch": 14.4,
-    "input": 1520.6,
+    "think": 383.3,
+    "dispatch": 0.1,
+    "input": 1521.2,
     "react": 153.4,
-    "reply": 3806.2,
-    "total": 3806.2
+    "reply": 3809.3,
+    "total": 3809.4
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3745,30 +3745,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 331.6,
-    "llm_first_token": 692.7,
-    "tool_call": 707.1,
-    "input_posted": 2412.0,
-    "screen_reacted": 2547.4,
-    "first_reply": 3750.9,
-    "first_audio": 3883.3,
-    "done": 3883.3
+    "transcript_final": 331.5,
+    "llm_first_token": 711.6,
+    "tool_call": 711.9,
+    "input_posted": 2417.2,
+    "screen_reacted": 2552.6,
+    "first_reply": 3757.0,
+    "first_audio": 3889.5,
+    "done": 3889.5
    },
    "clocks": {
-    "stt": 331.6,
-    "think": 361.1,
-    "dispatch": 14.4,
-    "input": 1704.9,
+    "stt": 331.5,
+    "think": 380.1,
+    "dispatch": 0.3,
+    "input": 1705.2,
     "react": 135.4,
-    "reply": 3883.3,
-    "total": 3883.3
+    "reply": 3889.5,
+    "total": 3889.5
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3778,29 +3778,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 331.6,
-    "llm_first_token": 731.6,
-    "tool_call": 745.9,
-    "input_posted": 2071.3,
-    "screen_reacted": 2233.6,
-    "first_reply": 3515.2,
-    "first_audio": 3650.6,
-    "done": 3650.6
+    "llm_first_token": 747.9,
+    "tool_call": 748.1,
+    "input_posted": 2073.9,
+    "screen_reacted": 2236.3,
+    "first_reply": 3517.9,
+    "first_audio": 3653.4,
+    "done": 3653.4
    },
    "clocks": {
     "stt": 331.6,
-    "think": 400.1,
-    "dispatch": 14.3,
-    "input": 1325.4,
-    "react": 162.3,
-    "reply": 3650.6,
-    "total": 3650.6
+    "think": 416.3,
+    "dispatch": 0.2,
+    "input": 1325.8,
+    "react": 162.4,
+    "reply": 3653.4,
+    "total": 3653.4
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3809,30 +3809,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 337.5,
-    "llm_first_token": 677.4,
-    "tool_call": 691.6,
-    "input_posted": 2163.1,
-    "screen_reacted": 2295.5,
-    "first_reply": 3506.3,
-    "first_audio": 3645.7,
-    "done": 3645.8
+    "transcript_final": 337.6,
+    "llm_first_token": 693.4,
+    "tool_call": 693.6,
+    "input_posted": 2165.8,
+    "screen_reacted": 2298.2,
+    "first_reply": 3509.7,
+    "first_audio": 3649.2,
+    "done": 3649.2
    },
    "clocks": {
-    "stt": 337.5,
-    "think": 339.8,
-    "dispatch": 14.3,
-    "input": 1471.4,
+    "stt": 337.6,
+    "think": 355.8,
+    "dispatch": 0.2,
+    "input": 1472.1,
     "react": 132.4,
-    "reply": 3645.7,
-    "total": 3645.8
+    "reply": 3649.2,
+    "total": 3649.2
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -3841,222 +3841,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 285.5,
-    "llm_first_token": 627.6,
-    "tool_call": 641.9,
-    "input_posted": 2098.3,
-    "screen_reacted": 2236.6,
-    "first_reply": 3516.5,
-    "first_audio": 3647.9,
-    "done": 3647.9
+    "transcript_final": 285.6,
+    "llm_first_token": 644.4,
+    "tool_call": 644.6,
+    "input_posted": 2102.1,
+    "screen_reacted": 2240.5,
+    "first_reply": 3521.0,
+    "first_audio": 3652.5,
+    "done": 3652.5
    },
    "clocks": {
-    "stt": 285.5,
-    "think": 342.1,
-    "dispatch": 14.3,
-    "input": 1456.4,
-    "react": 138.3,
-    "reply": 3647.9,
-    "total": 3647.9
+    "stt": 285.6,
+    "think": 358.8,
+    "dispatch": 0.1,
+    "input": 1457.5,
+    "react": 138.5,
+    "reply": 3652.5,
+    "total": 3652.5
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 300.5,
-    "llm_first_token": 667.7,
-    "tool_call": 682.0,
-    "input_posted": 2005.4,
-    "screen_reacted": 2157.7,
-    "first_reply": 3461.5,
-    "first_audio": 3596.9,
-    "done": 3596.9
-   },
-   "clocks": {
-    "stt": 300.5,
-    "think": 367.1,
-    "dispatch": 14.4,
-    "input": 1323.3,
-    "react": 152.4,
-    "reply": 3596.9,
-    "total": 3596.9
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 279.5,
-    "llm_first_token": 587.5,
-    "tool_call": 602.0,
-    "input_posted": 2019.6,
-    "screen_reacted": 2186.9,
-    "first_reply": 3359.7,
-    "first_audio": 3523.1,
-    "done": 3523.2
-   },
-   "clocks": {
-    "stt": 279.5,
-    "think": 308.0,
-    "dispatch": 14.4,
-    "input": 1417.6,
-    "react": 167.3,
-    "reply": 3523.1,
-    "total": 3523.2
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 260.5,
-    "llm_first_token": 614.6,
-    "tool_call": 628.9,
-    "input_posted": 2177.7,
-    "screen_reacted": 2338.0,
-    "first_reply": 3644.0,
-    "first_audio": 3784.4,
-    "done": 3784.4
-   },
-   "clocks": {
-    "stt": 260.5,
-    "think": 354.1,
-    "dispatch": 14.4,
-    "input": 1548.7,
-    "react": 160.3,
-    "reply": 3784.4,
-    "total": 3784.4
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 269.5,
-    "llm_first_token": 657.5,
-    "tool_call": 671.8,
-    "input_posted": 2247.7,
-    "screen_reacted": 2412.0,
-    "first_reply": 3763.1,
-    "first_audio": 3902.5,
-    "done": 3902.5
-   },
-   "clocks": {
-    "stt": 269.5,
-    "think": 388.0,
-    "dispatch": 14.3,
-    "input": 1575.9,
-    "react": 164.3,
-    "reply": 3902.5,
-    "total": 3902.5
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 289.5,
-    "llm_first_token": 608.6,
-    "tool_call": 623.0,
-    "input_posted": 2262.5,
-    "screen_reacted": 2433.9,
-    "first_reply": 3814.7,
-    "first_audio": 3981.0,
-    "done": 3981.0
-   },
-   "clocks": {
-    "stt": 289.5,
-    "think": 319.0,
-    "dispatch": 14.4,
-    "input": 1639.5,
-    "react": 171.4,
-    "reply": 3981.0,
-    "total": 3981.0
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
-   "images": 2,
-   "reply": "Done.",
-   "success": true
-  },
-  {
-   "scenario": "pixels",
-   "marks": {
-    "speech_end": 0.0,
-    "transcript_final": 271.5,
-    "llm_first_token": 668.5,
-    "tool_call": 682.8,
-    "input_posted": 2060.4,
-    "screen_reacted": 2209.8,
-    "first_reply": 3554.6,
-    "first_audio": 3721.8,
-    "done": 3721.8
-   },
-   "clocks": {
-    "stt": 271.5,
-    "think": 397.0,
-    "dispatch": 14.3,
-    "input": 1377.6,
-    "react": 149.4,
-    "reply": 3721.8,
-    "total": 3721.8
-   },
-   "tools": [
-    "take_screenshot",
-    "click_at"
-   ],
-   "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -4066,29 +3874,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 300.6,
-    "llm_first_token": 609.7,
-    "tool_call": 624.1,
-    "input_posted": 2016.6,
-    "screen_reacted": 2152.8,
-    "first_reply": 3527.8,
-    "first_audio": 3693.2,
-    "done": 3693.2
+    "llm_first_token": 683.6,
+    "tool_call": 683.9,
+    "input_posted": 2007.7,
+    "screen_reacted": 2159.9,
+    "first_reply": 3465.5,
+    "first_audio": 3601.0,
+    "done": 3601.1
    },
    "clocks": {
     "stt": 300.6,
-    "think": 309.1,
-    "dispatch": 14.4,
-    "input": 1392.5,
-    "react": 136.3,
-    "reply": 3693.2,
-    "total": 3693.2
+    "think": 383.0,
+    "dispatch": 0.3,
+    "input": 1323.7,
+    "react": 152.2,
+    "reply": 3601.0,
+    "total": 3601.1
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -4097,30 +3905,222 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 312.5,
-    "llm_first_token": 653.6,
-    "tool_call": 667.9,
-    "input_posted": 2103.4,
-    "screen_reacted": 2235.7,
-    "first_reply": 3543.5,
-    "first_audio": 3680.8,
-    "done": 3680.9
+    "transcript_final": 279.6,
+    "llm_first_token": 603.8,
+    "tool_call": 604.0,
+    "input_posted": 2023.0,
+    "screen_reacted": 2190.5,
+    "first_reply": 3364.2,
+    "first_audio": 3527.6,
+    "done": 3527.7
    },
    "clocks": {
-    "stt": 312.5,
-    "think": 341.1,
-    "dispatch": 14.3,
-    "input": 1435.5,
+    "stt": 279.6,
+    "think": 324.2,
+    "dispatch": 0.2,
+    "input": 1419.0,
+    "react": 167.5,
+    "reply": 3527.6,
+    "total": 3527.7
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 260.5,
+    "llm_first_token": 630.8,
+    "tool_call": 631.1,
+    "input_posted": 2180.5,
+    "screen_reacted": 2340.9,
+    "first_reply": 3647.6,
+    "first_audio": 3787.1,
+    "done": 3787.2
+   },
+   "clocks": {
+    "stt": 260.5,
+    "think": 370.3,
+    "dispatch": 0.3,
+    "input": 1549.4,
+    "react": 160.5,
+    "reply": 3787.1,
+    "total": 3787.2
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 269.4,
+    "llm_first_token": 673.4,
+    "tool_call": 673.5,
+    "input_posted": 2250.6,
+    "screen_reacted": 2415.2,
+    "first_reply": 3766.9,
+    "first_audio": 3907.3,
+    "done": 3907.3
+   },
+   "clocks": {
+    "stt": 269.4,
+    "think": 404.0,
+    "dispatch": 0.1,
+    "input": 1577.1,
+    "react": 164.5,
+    "reply": 3907.3,
+    "total": 3907.3
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 289.5,
+    "llm_first_token": 625.4,
+    "tool_call": 625.7,
+    "input_posted": 2266.2,
+    "screen_reacted": 2437.7,
+    "first_reply": 3819.4,
+    "first_audio": 3985.9,
+    "done": 3986.0
+   },
+   "clocks": {
+    "stt": 289.5,
+    "think": 335.9,
+    "dispatch": 0.3,
+    "input": 1640.5,
+    "react": 171.5,
+    "reply": 3985.9,
+    "total": 3986.0
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 271.5,
+    "llm_first_token": 684.9,
+    "tool_call": 685.0,
+    "input_posted": 2063.0,
+    "screen_reacted": 2212.2,
+    "first_reply": 3558.3,
+    "first_audio": 3725.8,
+    "done": 3725.9
+   },
+   "clocks": {
+    "stt": 271.5,
+    "think": 413.3,
+    "dispatch": 0.2,
+    "input": 1378.0,
+    "react": 149.2,
+    "reply": 3725.8,
+    "total": 3725.9
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 300.4,
+    "llm_first_token": 625.6,
+    "tool_call": 625.7,
+    "input_posted": 2018.6,
+    "screen_reacted": 2154.8,
+    "first_reply": 3530.7,
+    "first_audio": 3696.3,
+    "done": 3696.4
+   },
+   "clocks": {
+    "stt": 300.4,
+    "think": 325.2,
+    "dispatch": 0.1,
+    "input": 1392.8,
+    "react": 136.2,
+    "reply": 3696.3,
+    "total": 3696.4
+   },
+   "tools": [
+    "take_screenshot",
+    "click_at"
+   ],
+   "model_calls": 3,
+   "tokens_in": 6405,
+   "images": 2,
+   "reply": "Done.",
+   "success": true
+  },
+  {
+   "scenario": "pixels",
+   "marks": {
+    "speech_end": 0.0,
+    "transcript_final": 312.6,
+    "llm_first_token": 670.1,
+    "tool_call": 670.4,
+    "input_posted": 2106.5,
+    "screen_reacted": 2238.8,
+    "first_reply": 3547.4,
+    "first_audio": 3684.9,
+    "done": 3684.9
+   },
+   "clocks": {
+    "stt": 312.6,
+    "think": 357.5,
+    "dispatch": 0.2,
+    "input": 1436.1,
     "react": 132.3,
-    "reply": 3680.8,
-    "total": 3680.9
+    "reply": 3684.9,
+    "total": 3684.9
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -4129,30 +4129,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 297.5,
-    "llm_first_token": 616.6,
-    "tool_call": 630.9,
-    "input_posted": 2306.4,
-    "screen_reacted": 2457.7,
-    "first_reply": 3852.7,
-    "first_audio": 3985.1,
-    "done": 3985.1
+    "transcript_final": 297.6,
+    "llm_first_token": 633.2,
+    "tool_call": 633.4,
+    "input_posted": 2309.9,
+    "screen_reacted": 2461.4,
+    "first_reply": 3857.0,
+    "first_audio": 3989.4,
+    "done": 3989.5
    },
    "clocks": {
-    "stt": 297.5,
-    "think": 319.0,
-    "dispatch": 14.3,
-    "input": 1675.5,
-    "react": 151.3,
-    "reply": 3985.1,
-    "total": 3985.1
+    "stt": 297.6,
+    "think": 335.5,
+    "dispatch": 0.2,
+    "input": 1676.5,
+    "react": 151.5,
+    "reply": 3989.4,
+    "total": 3989.5
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -4162,29 +4162,29 @@
    "marks": {
     "speech_end": 0.0,
     "transcript_final": 294.5,
-    "llm_first_token": 663.7,
-    "tool_call": 678.1,
-    "input_posted": 2185.8,
-    "screen_reacted": 2317.0,
-    "first_reply": 3646.9,
-    "first_audio": 3807.4,
-    "done": 3807.4
+    "llm_first_token": 679.7,
+    "tool_call": 679.8,
+    "input_posted": 2188.1,
+    "screen_reacted": 2318.5,
+    "first_reply": 3649.1,
+    "first_audio": 3809.6,
+    "done": 3809.6
    },
    "clocks": {
     "stt": 294.5,
-    "think": 369.2,
-    "dispatch": 14.4,
-    "input": 1507.6,
-    "react": 131.3,
-    "reply": 3807.4,
-    "total": 3807.4
+    "think": 385.2,
+    "dispatch": 0.2,
+    "input": 1508.2,
+    "react": 130.5,
+    "reply": 3809.6,
+    "total": 3809.6
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
@@ -4193,30 +4193,30 @@
    "scenario": "pixels",
    "marks": {
     "speech_end": 0.0,
-    "transcript_final": 259.5,
-    "llm_first_token": 642.6,
-    "tool_call": 656.9,
-    "input_posted": 2177.6,
-    "screen_reacted": 2346.0,
-    "first_reply": 3468.8,
-    "first_audio": 3615.2,
-    "done": 3615.2
+    "transcript_final": 259.6,
+    "llm_first_token": 659.0,
+    "tool_call": 659.2,
+    "input_posted": 2179.7,
+    "screen_reacted": 2348.2,
+    "first_reply": 3471.6,
+    "first_audio": 3618.0,
+    "done": 3618.1
    },
    "clocks": {
-    "stt": 259.5,
-    "think": 383.1,
-    "dispatch": 14.3,
-    "input": 1520.7,
-    "react": 168.4,
-    "reply": 3615.2,
-    "total": 3615.2
+    "stt": 259.6,
+    "think": 399.4,
+    "dispatch": 0.2,
+    "input": 1520.5,
+    "react": 168.5,
+    "reply": 3618.0,
+    "total": 3618.1
    },
    "tools": [
     "take_screenshot",
     "click_at"
    ],
    "model_calls": 3,
-   "tokens_in": 5998,
+   "tokens_in": 6405,
    "images": 2,
    "reply": "Done.",
    "success": true
