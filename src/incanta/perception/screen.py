@@ -12,6 +12,11 @@ Backends, first that works wins (``perception.capture.backend`` forces one):
   scrot / import   X11
   pillow           X11 via PIL.ImageGrab
 
+When the frame ring (``incanta.perception.capture``) is running, captures
+are served from it first: from memory for the portal stream, or one
+uncompressed ``grim -t ppm`` instead of a PNG round trip. ``use_ring=False``
+or ``capture.prefer_ring = false`` skips that.
+
 Config:
   perception.capture.backend = "auto"
   perception.capture.logical = true      # grim -s 1: one image pixel == one logical pixel
@@ -246,13 +251,38 @@ def _grab(backend: str, region: Rect | None) -> tuple[Image.Image, bool]:
             pass
 
 
-def capture_mapped(region: Any = None, window: Any = None, monitor: Any = None) -> tuple[Image.Image, ScreenMap]:
+def _from_ring(target: Rect | None) -> tuple[Image.Image, ScreenMap] | None:
+    """Fresh pixels from the running frame ring, or None (not running, not covered)."""
+    if not _cfg("capture.prefer_ring", True):
+        return None
+    try:
+        from incanta.perception.capture import current_ring
+    except Exception:  # noqa: BLE001
+        return None
+    ring = current_ring()
+    if ring is None:
+        return None
+    region = target if target is not None else _layout_rect()
+    if region is None:
+        return None
+    grab = ring.snapshot(region)
+    if grab is None:
+        return None
+    img = grab.image
+    img.info["incanta_map"] = grab.smap
+    img.info["incanta_backend"] = f"ring:{grab.backend}"
+    return img, grab.smap
+
+
+def capture_mapped(region: Any = None, window: Any = None, monitor: Any = None,
+                   use_ring: bool = True) -> tuple[Image.Image, ScreenMap]:
     """Capture and return ``(image, mapping)``.
 
     Args:
         region: ``(x, y, w, h)`` in logical coords, or a ``"x,y wxh"`` string.
         window: a ``Window`` (from incanta.desktop), or ``"active"``.
         monitor: monitor name, index, or ``"focused"``.
+        use_ring: serve from the running frame ring when it covers the target.
     """
     target: Rect | None = None
     if region is not None:
@@ -270,6 +300,11 @@ def capture_mapped(region: Any = None, window: Any = None, monitor: Any = None) 
         target = _window_rect(window)
     elif monitor is not None:
         target = _monitor_rect(monitor)
+
+    if use_ring:
+        hit = _from_ring(target)
+        if hit is not None:
+            return hit
 
     errors = []
     for backend in backend_order():
@@ -298,9 +333,9 @@ def capture_mapped(region: Any = None, window: Any = None, monitor: Any = None) 
     raise CaptureError("screenshot failed: " + "; ".join(errors) if errors else "no capture backend")
 
 
-def capture(region: Any = None, window: Any = None, monitor: Any = None) -> Image.Image:
+def capture(region: Any = None, window: Any = None, monitor: Any = None, use_ring: bool = True) -> Image.Image:
     """Capture the screen (or a region/window/monitor). ``img.info["incanta_map"]`` holds the ScreenMap."""
-    return capture_mapped(region=region, window=window, monitor=monitor)[0]
+    return capture_mapped(region=region, window=window, monitor=monitor, use_ring=use_ring)[0]
 
 
 def get_map(img: Image.Image) -> ScreenMap:
