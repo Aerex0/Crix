@@ -38,7 +38,7 @@ from incanta.perception import atspi
 
 log = logging.getLogger("incanta.perception.elements")
 
-ACTIONS = ("press", "focus", "type", "set")
+ACTIONS = ("press", "focus", "type", "set", "check")  # check: re-read only, do nothing
 
 # Short role words: the table is read every turn, so every token counts.
 _ROLE_SHORT = {

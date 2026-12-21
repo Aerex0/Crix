@@ -629,6 +629,8 @@ def el_act(key: str, action: str, role: str = "", name: str = "", rect=None, tex
         return {"ok": False, "error": "stale_target", "detail": f"moved to {cur_rect}"}
     if "enabled" not in states and "sensitive" not in states and action != "focus":
         return {"ok": False, "error": "disabled", "detail": "element is disabled"}
+    if action == "check":
+        return {"ok": True, "method": "check"}
     try:
         if action == "press":
             r = act_obj(obj, "click")
