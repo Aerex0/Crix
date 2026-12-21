@@ -74,6 +74,8 @@ persona = ""             # extra instructions appended to the system prompt
 [agent.screen]           # screen mode: the model writes one command per line, run as each line arrives
 mode = "auto"            # auto (UI tasks, or when the model asks via use_screen) | always | never
 max_steps = 15           # look -> lines -> settle rounds per request
+visible_pointer = "auto" # press lines move the real pointer and click the element, so you can watch.
+                         # auto: only while drive mode is allowed this turn; always: ask for it; never: accessibility only
 history = 3              # earlier steps (lines + results) resent each step; only the newest frame is sent
 
 # ============================================================
