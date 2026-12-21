@@ -6,7 +6,7 @@
     incanta models           list / pick LLM models (free ones first)
     incanta tools            list registered tools
     incanta config           show the resolved configuration
-    incanta serve | overlay | mcp | doctor | bench | undo | skills
+    incanta serve | overlay | mcp | doctor | bench | undo | skills | privacy
 
 Global flags (anywhere on the line): --provider, --model, --mode, --dry-run, -v.
 Subcommands live in other modules and expose ``main(argv) -> int``.
@@ -38,6 +38,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "skills": ("incanta.skills.cli", "manage skills"),
     "macros": ("incanta.skills.cli", "record and replay macros"),
     "routines": ("incanta.skills.cli", "scheduled routines"),
+    "privacy": ("incanta.safety.privacy", "who may see your screen: show | reset"),
     "ptt": ("incanta.voice.ptt", "push-to-talk: toggle | start | stop | dictate"),
     "tools": ("", "list registered tools"),
     "config": ("", "print the resolved config"),
