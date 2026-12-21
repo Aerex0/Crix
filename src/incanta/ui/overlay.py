@@ -5,7 +5,8 @@ distro Python rather than Incanta's venv, so it runs as a separate process
 (``overlay_app.py``, stdlib + gi only) that follows the dashboard server's
 ``/events`` stream. Runtimes can call :func:`spawn` to start it alongside.
 
-Config (``[ui.overlay]``): enabled, python, corner, margin, size, width, idle_opacity.
+Config (``[ui.overlay]``): enabled, python, corner, margin, size, width, idle_opacity,
+companion (the full-screen companion cursor, guide ink and countdown pill; on by default).
 """
 
 from __future__ import annotations
@@ -89,6 +90,7 @@ def spawn(url: str | None = None, token: str | None = None) -> subprocess.Popen 
         size=int(s.get("size", 56)),
         width=int(s.get("width", 300)),
         idle_opacity=float(s.get("idle_opacity", 0.55)),
+        extra=[] if s.get("companion", True) else ["--no-companion"],
     )
     return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, start_new_session=True)
 
@@ -106,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--python", default=s.get("python"), help="interpreter with PyGObject (default /usr/bin/python3)")
     p.add_argument("--no-layer-shell", action="store_true", help="use a normal keep-above window")
     p.add_argument("--demo", action="store_true", help="play a demo sequence without a server")
+    p.add_argument("--no-companion", action="store_true", default=s.get("companion", True) is False,
+                   help="only the orb: no companion cursor, ink or countdown pill")
     args = p.parse_args(argv)
 
     py = find_python(args.python)
@@ -118,7 +122,8 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    extra = (["--no-layer-shell"] if args.no_layer_shell else []) + (["--demo"] if args.demo else [])
+    extra = (["--no-layer-shell"] if args.no_layer_shell else []) + (["--demo"] if args.demo else []) \
+        + (["--no-companion"] if args.no_companion else [])
     cmd = build_command(args.url, python=py, token=args.token, corner=args.corner, margin=args.margin, size=args.size,
                         width=args.width, idle_opacity=args.idle_opacity, extra=extra)
     os.execv(cmd[0], cmd)

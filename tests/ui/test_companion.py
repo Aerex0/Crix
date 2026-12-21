@@ -142,3 +142,16 @@ def test_idle_companion_hides_after_a_while():
     assert m.cursor_visible(1.0)
     assert not m.cursor_visible(10.0)
     assert not m.animating(10.0)
+
+
+def test_overlay_command_can_drop_the_companion(monkeypatch):
+    from incanta.ui import overlay
+
+    cmd = overlay.build_command("http://x", python="/usr/bin/python3", extra=["--no-companion"])
+    assert cmd[-1] == "--no-companion"
+    launched = []
+    monkeypatch.setattr(overlay, "_settings", lambda: {"_port": 7777, "companion": False})
+    monkeypatch.setattr(overlay, "find_python", lambda p=None: "/usr/bin/python3")
+    monkeypatch.setattr(overlay.subprocess, "Popen", lambda cmd, **kw: launched.append(cmd))
+    overlay.spawn()
+    assert "--no-companion" in launched[0]
