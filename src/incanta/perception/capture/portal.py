@@ -263,7 +263,9 @@ class PortalBackend(Backend):
             self._ready.set()
         elif kind == "error":
             self.error = (str(header.get("code", "")), str(header.get("message", "")))
-            log.warning("screen stream: %s", self.error[1])
+            # Right after start the stream has no frame yet; callers retry, so it is not a warning.
+            level = logging.DEBUG if self.error[0] == "no_frame" else logging.WARNING
+            log.log(level, "screen stream: %s", self.error[1])
             self._ready.set()
             with self._frame_cv:
                 self._frame_cv.notify_all()
