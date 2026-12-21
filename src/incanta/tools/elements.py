@@ -135,8 +135,23 @@ async def press_element(ctx: ToolContext, element: int) -> ToolResult:
     Args:
         element: The number from the table, e.g. 12.
     """
-    res, _ = await _run(ctx, "press_element", element, "press")
+    res, el = await _run(ctx, "press_element", element, "press")
+    if res.ok and el is not None:
+        _offer_alternatives(ctx, el)
     return res
+
+
+def _offer_alternatives(ctx: ToolContext, el: Element) -> None:
+    """Same-looking controls in the table, so "no, the other one" can press the next one."""
+    table = el_mod.last_table(ctx)
+    if table is None:
+        return
+    name = el_mod.clean_text(el.name, 40).lower()
+    twins = [e for e in table.elements if e.role == el.role and el_mod.clean_text(e.name, 40).lower() == name]
+    if len(twins) < 2:
+        return
+    ids = [e.id for e in twins]
+    ctx.emit("ui_candidates", tool="press_element", args=[{"element": i} for i in ids], chosen=ids.index(el.id))
 
 
 @tool(risk=Risk.LOW, category="screen", confirm="Type {text!r} into element #{element}")

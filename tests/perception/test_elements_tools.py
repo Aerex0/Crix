@@ -154,3 +154,22 @@ async def test_dry_run_does_not_act(helper, settled):
     await REGISTRY.call("ui_elements", {}, ctx)
     r = await REGISTRY.call("press_element", {"element": 1}, ctx)
     assert r.ok and "dry-run" in r.output and "el_act" not in [c for c, _ in helper.calls]
+
+
+def test_lookalike_buttons_are_offered_for_the_other_one():
+    import time
+
+    from incanta.core.events import EventBus
+    from incanta.perception.elements import Element, ElementTable
+
+    def b(i, name):
+        return Element(i, "push button", name, None, frozenset({"enabled"}), (0, i * 30, 80, 20), "mail", (1, f"/b/{i}"))
+
+    ctx = ToolContext(bus=EventBus())
+    ctx.state["element_table"] = ElementTable([b(1, "Reply"), b(2, "Forward"), b(3, "Reply")], "Mail", "mail", time.monotonic())
+    seen = []
+    ctx.bus.subscribe(lambda e: seen.append(e.data), {"ui_candidates"})
+    te._offer_alternatives(ctx, ctx.state["element_table"].get(3))
+    assert seen == [{"tool": "press_element", "args": [{"element": 1}, {"element": 3}], "chosen": 1}]
+    te._offer_alternatives(ctx, ctx.state["element_table"].get(2))
+    assert len(seen) == 1
