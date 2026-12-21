@@ -65,7 +65,7 @@ PROVIDERS: dict[str, Provider] = {
     "opencode": Provider("opencode", "https://opencode.ai/inference/openai/v1", "OPENCODE_API_KEY", AUTO, AUTO, AUTO),
     "opencode-go": Provider("opencode-go", "https://opencode.ai/inference/go/openai/v1", "OPENCODE_API_KEY", AUTO, AUTO, AUTO),
     "openrouter": Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", AUTO, AUTO, AUTO),
-    "gemini": Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GOOGLE_API_KEY", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest"),
+    "gemini": Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GOOGLE_API_KEY", "gemini-flash-lite-latest", "gemini-flash-lite-latest", "gemini-flash-lite-latest"),
     "groq": Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b", "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.1-8b-instant"),
     "ollama": Provider("ollama", "http://localhost:11434/v1", None, "qwen3:8b", "qwen2.5vl:7b", "qwen3:4b"),
     "openai": Provider("openai", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-4.1-mini", "gpt-4.1-mini", "gpt-4.1-nano"),
@@ -110,6 +110,7 @@ class LLMSettings:
     offline_fallback: bool = True
     auto_fallbacks: bool = True
     cross_provider_fallback: bool = True
+    reasoning_effort: str = ""  # "" = the model's default; "low" keeps thinking models quick
     max_retry_wait: float = 4.0
     timeout: float = 25.0
 
@@ -148,6 +149,7 @@ def resolve_settings(role: str = "main", provider: str | None = None) -> LLMSett
         offline_fallback=bool(merged.get("offline_fallback", True)),
         auto_fallbacks=bool(merged.get("auto_fallbacks", True)),
         cross_provider_fallback=bool(merged.get("cross_provider_fallback", True)),
+        reasoning_effort=str(merged.get("reasoning_effort", "") or ""),
         max_retry_wait=float(merged.get("max_retry_wait", 4.0)),
         timeout=float(merged.get("timeout", 25.0)),
     )
@@ -357,6 +359,8 @@ class LLMClient:
             params["tool_choice"] = kw.pop("tool_choice", "auto")
         else:
             kw.pop("tool_choice", None)
+        if self.settings.reasoning_effort:
+            params["reasoning_effort"] = self.settings.reasoning_effort
         params.update(kw)
         return params
 

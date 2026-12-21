@@ -160,3 +160,11 @@ async def test_stream_text_does_not_restart_after_text_was_sent():
             got.append(t)
     assert got == ["click 1 2\n"]
     assert comps.calls == ["a:free"]
+
+
+def test_reasoning_effort_is_sent_only_when_set():
+    target = Target("gemini", "gemini-flash-lite-latest", "", "")
+    quick = LLMClient(settings(reasoning_effort="low"), models_fn=lambda p, r: [])
+    default = LLMClient(settings(), models_fn=lambda p, r: [])
+    assert quick._params(target, [], None, {})["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in default._params(target, [], None, {})
