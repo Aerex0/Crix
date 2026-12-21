@@ -82,8 +82,17 @@ def registry() -> ToolRegistry:
 
 
 @pytest.fixture
-def ctx() -> ToolContext:
-    return ToolContext(mode="trusted", bus=EventBus(), audit_path=None, origin="test")
+def stop_key_bound(monkeypatch):
+    """Pretend the kill switch has a stop key, so drive mode is available."""
+    from incanta.core import killswitch, modes  # noqa: F401 - killswitch installs its probe on import
+
+    monkeypatch.setattr(modes, "_stop_key_probe", lambda: (True, "test"))
+
+
+@pytest.fixture
+def ctx(stop_key_bound) -> ToolContext:
+    """Trusted session in drive mode: screen-mode lines may click and type."""
+    return ToolContext(mode="trusted", bus=EventBus(), audit_path=None, origin="test", state={"act_mode": "drive"})
 
 
 # -- fake LLM ---------------------------------------------------------------

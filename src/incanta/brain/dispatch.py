@@ -10,14 +10,13 @@ A line that is rejected, refused or fails stops the rest of the turn: the
 following lines were written for a screen that no longer exists, so the model
 gets a fresh look and the reason instead.
 
-Safety uses ``incanta.safety.gate.check`` when it is installed, and the
-session's normal confirm-by-risk path (``ctx.require``) otherwise.
+Every acting line passes ``incanta.core.preflight.before`` first: the acting
+mode (kill switch, background/drive/guide/dry run), then the safety gate.
 """
 
 from __future__ import annotations
 
 import asyncio
-import inspect
 import logging
 import time
 from dataclasses import dataclass, field
@@ -25,7 +24,7 @@ from typing import Any, Protocol
 
 from incanta.brain.lines import Command, Parsed, Rejected, to_screen
 from incanta.core.context import ToolContext
-from incanta.core.tools import PermissionDenied, Risk, ToolRegistry
+from incanta.core.tools import ToolRegistry
 
 log = logging.getLogger("incanta.dispatch")
 
@@ -89,66 +88,29 @@ class Executor(Protocol):
 # ---------------------------------------------------------------------------
 
 
-def _gate() -> Any:
-    try:
-        from incanta.safety.gate import check  # type: ignore[import-not-found]
-    except Exception:  # noqa: BLE001 - optional module
-        return None
-    return check
+async def check_line(cmd: Command, ctx: ToolContext, target: Any = None, gate: Any = None) -> tuple[bool, str]:
+    """Acting mode, then the safety gate, for one line. (ok, why not); why is "dry_run" for a preview.
 
+    ``gate`` replaces ``safety.gate.check`` (tests); the mode check always runs.
+    ``call`` and ``open`` lines run through ``REGISTRY.call``, which does the
+    same check for the tool, so they are not asked about twice.
+    """
+    from incanta.core.preflight import Blocked, before, line_kind
 
-def _decision(verdict: Any) -> tuple[str, str]:
-    """(allow|confirm|deny, reason) from whatever shape the gate returns."""
-    if verdict is None:
-        return "allow", ""
-    if isinstance(verdict, tuple):
-        raw, reason = (verdict + ("",))[:2]
-    else:
-        raw = next((getattr(verdict, a) for a in ("decision", "action", "verdict", "kind") if hasattr(verdict, a)), verdict)
-        reason = getattr(verdict, "reason", "")
-    raw = getattr(raw, "value", raw)
-    word = str(raw).lower()
-    for key in ("deny", "confirm"):
-        if key in word:
-            return key, str(reason or "")
-    return "allow", str(reason or "")
-
-
-async def check_line(cmd: Command, ctx: ToolContext, target: Any = None, gate: Any = "auto") -> tuple[bool, str]:
-    """Ask the safety gate (or the risk path) whether ``cmd`` may run. (ok, why not)."""
-    gate = _gate() if gate == "auto" else gate
-    if gate is not None:
-        verdict = gate(cmd, ctx, target)
-        if inspect.isawaitable(verdict):
-            verdict = await verdict
-        kind, reason = _decision(verdict)
-        if kind == "deny":
-            return False, f"refused: {reason or 'not allowed'}"
-        if kind == "confirm":
-            prompt = reason or cmd.describe()
-            if not await ctx.confirm(f"{prompt}: {cmd.describe()}" if reason else prompt, int(Risk.MEDIUM)):
-                return False, "the user declined"
+    if cmd.verb in ("call", "open"):
         return True, ""
-    if cmd.verb == "call" or cmd.verb == "open":
-        return True, ""  # REGISTRY.call applies the tool's own risk
-    if cmd.mutating:
-        try:
-            await ctx.require(Risk.LOW, cmd.describe(), tool="screen")
-        except PermissionDenied:
-            return False, "the user declined"
-    return True, ""
-
-
-def _act_mode(ctx: ToolContext) -> str:
-    if ctx.dry_run:
-        return "dry_run"
+    if not cmd.mutating:
+        return True, ""
     try:
-        from incanta.core.modes import current_mode  # type: ignore[import-not-found]
-
-        mode = current_mode(ctx)
-        return str(getattr(mode, "value", mode))
-    except Exception:  # noqa: BLE001 - modes are optional
-        return str(ctx.state.get("act_mode") or "drive")
+        await before(ctx, line_kind(cmd.verb, cmd.args), cmd, target=target, what=cmd.describe(),
+                     check=gate if callable(gate) else None)
+    except Blocked as e:
+        if e.simulate:
+            return False, "dry_run"
+        if e.layer == "mode":
+            return False, e.reason
+        return False, "the user declined" if "declined" in e.reason else f"refused: {e.reason or 'not allowed'}"
+    return True, ""
 
 
 # ---------------------------------------------------------------------------
@@ -160,7 +122,7 @@ class Dispatcher:
     """One ordered queue per turn; see the module doc."""
 
     def __init__(self, ctx: ToolContext, executor: Executor, *, turn_id: str = "", say: Any = None,
-                 gate: Any = "auto") -> None:
+                 gate: Any = None) -> None:
         self.ctx = ctx
         self.executor = executor
         self.turn_id = turn_id
@@ -239,20 +201,16 @@ class Dispatcher:
         await self._act(cmd)
 
     async def _act(self, cmd: Command) -> None:
-        mode = _act_mode(self.ctx)
-        if mode == "guide" and cmd.mutating:
-            self._fail(cmd.index, cmd.raw, cmd.verb, "guide mode shows the way but does not act; tell the user what to do with say")
-            return
         try:
             target = self.executor.target(cmd)
         except Exception:  # noqa: BLE001 - a missing target is the executor's problem, not safety's
             target = None
         ok, why = await check_line(cmd, self.ctx, target, self.gate)
+        if why == "dry_run" or (ok and self.ctx.dry_run and cmd.verb not in ("call", "open")):
+            self.report.outcomes.append(LineOutcome(cmd.index, cmd.raw, True, f"[dry-run] would run: {cmd.describe()}", cmd.verb))
+            return
         if not ok:
             self._fail(cmd.index, cmd.raw, cmd.verb, why)
-            return
-        if mode == "dry_run":
-            self.report.outcomes.append(LineOutcome(cmd.index, cmd.raw, True, f"[dry-run] would run: {cmd.describe()}", cmd.verb))
             return
         try:
             result = await self.executor.execute(cmd, self.ctx)

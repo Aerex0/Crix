@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-from incanta.brain.dispatch import DesktopExecutor, Dispatcher, LineResult, _decision, call_tool, check_line
+from incanta.brain.dispatch import DesktopExecutor, Dispatcher, LineResult, call_tool, check_line
 from incanta.brain.lines import LineParser, parse_line
 from incanta.core.context import ToolContext
 from incanta.core.events import EventBus
@@ -90,6 +90,8 @@ async def test_done_say_inspect_and_events(ctx):
 
 
 async def test_gate_deny_and_confirm(ctx):
+    from incanta.safety.gate import Verdict
+
     asked = []
 
     async def confirm(prompt, risk):
@@ -100,10 +102,10 @@ async def test_gate_deny_and_confirm(ctx):
 
     def gate(cmd, ctx, target):
         if cmd.verb == "key":
-            return SimpleNamespace(decision="deny", reason="shortcut blocked")
+            return Verdict("deny", "shortcut blocked")
         if cmd.verb == "type":
-            return ("confirm", "Send a message")
-        return SimpleNamespace(decision="allow", reason="")
+            return Verdict("confirm", "send a message")
+        return Verdict("allow")
 
     ex = FakeExecutor()
     d = Dispatcher(ctx, ex, gate=gate)
@@ -118,33 +120,31 @@ async def test_gate_deny_and_confirm(ctx):
     assert report.stop_reason == "the user declined" and asked
 
 
-def test_decision_shapes():
-    import enum
-
-    class V(enum.Enum):
-        allow = "allow"
-        deny = "deny"
-
-    assert _decision(SimpleNamespace(action=V.deny, reason="x")) == ("deny", "x")
-    assert _decision(("confirm", "why")) == ("confirm", "why")
-    assert _decision(None) == ("allow", "")
-
-
-async def test_without_gate_careful_mode_asks_for_input_lines():
+async def test_the_real_gate_always_runs(ctx):
+    """No gate argument means the real safety gate, never no gate."""
     asked = []
 
     async def confirm(prompt, risk):
         asked.append(prompt)
-        return True
+        return False
 
-    ctx = ToolContext(mode="careful", bus=EventBus(), confirm_fn=confirm)
-    ok, _ = await check_line(parse_line("click 1 1"), ctx, gate=None)
-    assert ok and asked == ["click 1 1"]
-    ok, _ = await check_line(parse_line('say "x"'), ctx, gate=None)
-    assert ok and len(asked) == 1
+    ctx.confirm_fn = confirm
+    ex = FakeExecutor()
+    d = Dispatcher(ctx, ex)
+    d.submit(parse_line("key ctrl+alt+delete"))
+    report = await d.finish()
+    assert ex.ran == [] and report.failed
 
 
-async def test_dry_run_and_guide_mode_do_not_act():
+async def test_background_mode_refuses_pixels_without_a_stop_key():
+    ctx = ToolContext(mode="trusted", bus=EventBus())  # default mode: background, no stop key under tests
+    ok, why = await check_line(parse_line("click 1 1"), ctx)
+    assert not ok and "background" in why
+    ok, _ = await check_line(parse_line('say "x"'), ctx)
+    assert ok
+
+
+async def test_dry_run_and_guide_mode_do_not_act(stop_key_bound):
     ctx = ToolContext(mode="trusted", bus=EventBus(), dry_run=True)
     ex = FakeExecutor()
     d = Dispatcher(ctx, ex, gate=None)
