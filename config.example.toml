@@ -11,6 +11,18 @@
 # mode = "normal"          # careful: ask before any action | normal: ask before changes | trusted: ask only before destructive ones
 # dry_run = false          # describe actions instead of doing them
 
+[safety.countdown]
+# enabled = true              # voice/overlay: "Pressing Send in 3… [Cancel] [Now]" instead of a blocking question
+# seconds = 3
+# on_timeout_high = "cancel"     # unanswered HIGH-risk steps never run
+# on_timeout_medium = "cancel"   # careful / normal mode
+# on_timeout_trusted = "proceed" # MEDIUM steps in trusted mode go ahead unless cancelled
+
+[privacy]
+# ask_consent = true          # ask once before the first screenshot goes to a hosted model (local ones never ask)
+# private_app = ""            # e.g. "firefox": model frames may show only this app, fail closed otherwise
+# hide_apps = ["keepassxc", "bitwarden", "1password"]   # always blacked out in model frames
+
 
 # ============================================================
 # ==== brain ====
