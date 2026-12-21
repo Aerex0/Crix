@@ -755,6 +755,18 @@ def _check_press(step: UIStep, ctx: Any, target: Any, app: str, table: Any) -> V
     return _level(int(Risk.LOW), ctx, what)
 
 
+_FILLER = re.compile(r"(?i)^\s*(the|a|an)\s+|\s+(button|link|field|box|tab|item|icon|option)\s*$")
+_ORDER = {"allow": 0, "confirm": 1, "deny": 2}
+
+
+def by_label(label: str, table: Any) -> list[Any]:
+    """Table elements a description like "the OK button" can mean (exact name match)."""
+    want = words.normalize(_FILLER.sub("", _FILLER.sub("", label or ""))).strip()
+    if not want or table is None:
+        return []
+    return [e for e in (_get(table, "elements", None) or []) if words.normalize(_name(e)).strip() == want]
+
+
 def check_tool(call: ToolCall, ctx: Any = None, target: Any = None, *, table: Any = None) -> Verdict:
     """Gate a tool call (JSON tool calling, MCP, or a ``call`` line)."""
     name, args = call.name, dict(call.args or {})
@@ -817,6 +829,12 @@ def check(action: Any, ctx: Any = None, target: Any = None, *, table: Any = None
         verdict = _check_key(step, ctx, target, app, tbl)
     elif step.kind in ("press", "click"):
         verdict = _check_press(step, ctx, target, app, tbl)
+        if target is None and step.label and tbl is not None:
+            # A description resolves to whichever element has that name; judge them all.
+            for el in by_label(str(step.label), tbl):
+                v = _check_press(step, ctx, el, _app(el, ctx) or app, tbl)
+                if _ORDER[v.decision] > _ORDER[verdict.decision] or (v.decision == verdict.decision and v.risk > verdict.risk):
+                    verdict = v
     elif step.kind in ("scroll", "wait", "done", "focus"):
         verdict = allow(step.kind, Risk.SAFE, "safe")
     else:
