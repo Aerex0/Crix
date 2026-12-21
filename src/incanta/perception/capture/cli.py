@@ -15,6 +15,8 @@ import shutil
 import time
 from typing import Any
 
+from incanta.perception.capture.backends import BackendError
+
 
 def _probe() -> dict[str, Any]:
     from incanta.perception.capture import backends, portal
@@ -68,6 +70,22 @@ def _bench(seconds: float, backend: str | None) -> dict[str, Any]:
         stop_ring()
 
 
+def first_grab(backend: Any, wait_s: float = 10.0, poll_s: float = 0.2) -> Any:
+    """Grab once the stream has delivered its first frame.
+
+    Right after the share dialog closes, PipeWire may not have sent a frame yet,
+    so an immediate grab can fail even though sharing worked.
+    """
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            return backend.grab()
+        except BackendError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(poll_s)
+
+
 def _grant() -> dict[str, Any]:
     from incanta.perception.capture.portal import PortalBackend, TokenStore
     from incanta.perception.capture.service import cfg
@@ -77,7 +95,7 @@ def _grant() -> dict[str, Any]:
     backend.start()
     try:
         t0 = time.monotonic()
-        grab = backend.grab()
+        grab = first_grab(backend)
         return {"granted": TokenStore().load() is not None, "stream": backend.stream,
                 "frame": [grab.image.width, grab.image.height], "first_grab_ms": round(1000 * (time.monotonic() - t0), 1)}
     finally:

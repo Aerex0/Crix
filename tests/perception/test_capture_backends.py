@@ -255,3 +255,32 @@ def test_helper_serve_without_token_reports_needs_grant(monkeypatch, capsysbinar
     assert helper.serve([]) == 3
     header = json.loads(capsysbinary.readouterr().out.splitlines()[0])
     assert header["code"] == "needs_grant"
+
+
+def test_dialog_wait_gives_a_person_time_to_pick_only_when_interactive():
+    assert helper.dialog_wait(True, 4.0) == 120.0
+    assert helper.dialog_wait(False, 4.0) == 4.0
+
+
+class _SlowStartBackend:
+    def __init__(self, fails: int) -> None:
+        self.fails = fails
+
+    def grab(self) -> str:
+        if self.fails:
+            self.fails -= 1
+            raise BackendError("no frame yet")
+        return "frame"
+
+
+def test_first_grab_waits_for_the_first_frame():
+    from incanta.perception.capture.cli import first_grab
+
+    assert first_grab(_SlowStartBackend(fails=3), wait_s=1.0, poll_s=0.0) == "frame"
+
+
+def test_first_grab_gives_up_after_the_wait():
+    from incanta.perception.capture.cli import first_grab
+
+    with pytest.raises(BackendError, match="no frame yet"):
+        first_grab(_SlowStartBackend(fails=10**6), wait_s=0.05, poll_s=0.01)
