@@ -385,6 +385,26 @@ async def api_audit(request: web.Request) -> web.Response:
     return web.json_response({"entries": entries})
 
 
+def recent_timings(limit: int = 50) -> dict[str, Any]:
+    """Latency timelines: the live clock's turns, else the last recorded run."""
+    from incanta.core import clock
+
+    live = clock.get_clock()
+    turns = live.recent(limit) if live is not None else []
+    if not turns:
+        path = clock.resolve_run("last")
+        turns = clock.load_run(path)[-limit:] if path is not None else []
+    return {"turns": turns, "summary": clock.summarize(turns), "clocks": list(clock.CLOCKS)}
+
+
+async def api_timings(request: web.Request) -> web.Response:
+    try:
+        limit = int(request.query.get("limit", "50"))
+    except ValueError:
+        limit = 50
+    return web.json_response(await asyncio.to_thread(recent_timings, max(1, min(limit, 500))))
+
+
 async def _json_body(request: web.Request) -> dict[str, Any]:
     try:
         data = await request.json()
@@ -501,6 +521,7 @@ def make_app(submit: SubmitFn, interrupt: InterruptFn | None = None, *, token: s
     app.router.add_get("/api/state", api_state)
     app.router.add_get("/api/tools", api_tools)
     app.router.add_get("/api/audit", api_audit)
+    app.router.add_get("/api/timings", api_timings)
     app.router.add_post("/api/say", api_say)
     app.router.add_post("/api/confirm", api_confirm)
     app.router.add_post("/api/interrupt", api_interrupt)
