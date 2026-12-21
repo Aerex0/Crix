@@ -148,3 +148,13 @@ def test_to_screen_uses_scale_and_origin():
     frame = SimpleNamespace(scale=0.5, origin=(100, 50))
     assert to_screen(frame, 10, 20) == (120, 90)
     assert to_screen(None, 3.4, 4.6) == (3, 5)
+
+
+def test_to_screen_defers_to_the_frame_mapping():
+    class Frame:
+        scale, origin = 9.0, (9, 9)  # ignored: the frame's own mapping wins
+
+        def to_screen(self, px, py):
+            return px * 2 + 1, py * 2 + 1
+
+    assert to_screen(Frame(), 10, 20) == (21, 41)

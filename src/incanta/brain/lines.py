@@ -606,6 +606,10 @@ def to_screen(frame: Any, x: float, y: float) -> tuple[int, int]:
     """Frame pixels -> screen pixels: ``origin + px / scale`` (contract of ``Frame``)."""
     if frame is None:
         return int(round(x)), int(round(y))
+    mapper = getattr(frame, "to_screen", None)
+    if callable(mapper):  # a capture Frame knows its own mapping
+        sx, sy = mapper(x, y)
+        return int(sx), int(sy)
     scale = float(getattr(frame, "scale", 1.0) or 1.0)
     ox, oy = getattr(frame, "origin", (0, 0)) or (0, 0)
     return int(round(ox + x / scale)), int(round(oy + y / scale))
