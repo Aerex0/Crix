@@ -98,6 +98,14 @@ def model_frame_sync(ctx: Any = None, crop: Any = "window", *, max_side: int | N
 
 async def model_frame(ctx: Any = None, crop: Any = "window", *, max_side: int | None = None,
                       quality: int | None = None) -> Frame:
-    """A model-ready frame of the focused window (or ``crop``), off the event loop."""
+    """A model-ready frame of the focused window (or ``crop``), off the event loop.
+
+    Private mode and the black-outs (password fields, hidden apps) are applied
+    before the frame is returned; ``safety.privacy.PrivacyBlocked`` is raised
+    when the frame may not be sent at all.
+    """
+    from incanta.safety.privacy import guard_frame
+
     loop = asyncio.get_running_loop()
-    return await asyncio.to_thread(model_frame_sync, ctx, crop, max_side=max_side, quality=quality, loop=loop)
+    frame = await asyncio.to_thread(model_frame_sync, ctx, crop, max_side=max_side, quality=quality, loop=loop)
+    return await asyncio.to_thread(guard_frame, ctx, frame)

@@ -303,6 +303,26 @@ def prepare_frame(ctx: Any, frame: Any, *, window: Any = None, windows: Iterable
     return blackout(frame, rects)
 
 
+def guard_frame(ctx: Any, frame: Any) -> Any:
+    """``prepare_frame`` with what the desktop knows right now: the focused and
+    visible windows and the last element table. Raises ``PrivacyBlocked``."""
+    window = None
+    windows = None
+    try:
+        from incanta.desktop import get_desktop
+
+        desk = get_desktop()
+        window = desk.active_window()
+        if hide_apps():
+            windows = desk.list_windows()
+    except Exception:  # noqa: BLE001 - no adapter: private mode still fails closed below
+        log.debug("no window info for the privacy pass", exc_info=True)
+    st = getattr(ctx, "state", None) if ctx is not None else None
+    table = st.get("element_table") if isinstance(st, dict) else None
+    elements = _get(table, "elements", None) if table is not None else None
+    return prepare_frame(ctx, frame, window=window, windows=windows, elements=elements)
+
+
 # ---------------------------------------------------------------------------
 # Consent
 # ---------------------------------------------------------------------------
