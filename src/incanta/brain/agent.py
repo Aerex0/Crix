@@ -30,6 +30,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator
 
+from incanta.brain import grounding
 from incanta.config import get_config
 from incanta.core.context import ToolContext
 from incanta.core.tools import REGISTRY, ToolRegistry, ToolResult, ToolSpec
@@ -314,6 +315,7 @@ USE_SCREEN_SCHEMA = {
 
 
 # Tool categories that mean the request is about an app's UI; use_screen is offered only then.
+MAX_DONE_DOUBTS = 2   # times a "done" is sent back before it is accepted anyway
 UI_CATEGORIES = frozenset({"screen", "input"})
 
 
@@ -632,6 +634,7 @@ class IncantaAgent:
         app = ""
         zoom: tuple[int, int, int, int] | None = None
         empty = 0
+        doubts = 0
         for step in range(self.screen_max_steps):
             self.ctx.emit("state", state="thinking")
             obs = await observe_fn(self.ctx, zoom)
@@ -642,8 +645,15 @@ class IncantaAgent:
             if done_steps is not None:
                 more = _replayable(report.ran, obs.table)
                 done_steps = None if more is None else done_steps + more
+            if report.done is not None and report.acted and doubts < MAX_DONE_DOUBTS:
+                doubt = await self._doubt_done(report, observe_fn)
+                if doubt:
+                    doubts += 1
+                    feedback = report.feedback() + "\n" + doubt
+                    steps.append((reply.text.strip(), feedback))
+                    continue
             if report.done is not None:
-                summary = report.done or "Done."
+                summary = grounding.strip_cwd(report.done or "Done.")
                 if not report.failed:
                     self._remember_path(task, app, done_steps, replay)
                 if final:
@@ -749,6 +759,20 @@ class IncantaAgent:
             ]
         msgs.append({"role": "user", "content": content})
         return msgs
+
+    async def _doubt_done(self, report: Any, observe_fn: Any) -> str:
+        """Why a ``done`` written after actions should not be believed yet, or ""."""
+        from incanta.brain.observe import settle
+
+        changed, waited, how = await settle(self.ctx, report.last_input_at or time.monotonic())
+        if changed is False and how != "none":
+            return f"You said done, but the screen did not change after your last action (waited {waited} ms)."
+        obs = await observe_fn(self.ctx, None)
+        table = getattr(obs, "table", None)
+        if table is None:
+            return ""
+        title = getattr(table, "window_title", "") or ""
+        return grounding.contradiction(report.done or "", title, grounding.table_names(table)) or ""
 
     async def _settle_note(self, report: Any, turn_id: str) -> str:
         from incanta.brain.observe import settle

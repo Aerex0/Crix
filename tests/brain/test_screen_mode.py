@@ -309,3 +309,38 @@ async def test_a_broken_replay_hands_over_and_the_path_heals(registry, ctx, monk
     text = first_prompt if isinstance(first_prompt, str) else first_prompt[0]["text"]
     assert "Stopped at step 1" in text
     assert healed == [plan]
+
+
+def _last_user_text(llm, call):
+    content = llm.seen[call][-1]["content"]
+    return content[0]["text"] if isinstance(content, list) else content
+
+
+async def test_done_is_sent_back_when_the_screen_did_not_change(registry, ctx, monkeypatch):
+    from incanta.brain import observe
+
+    async def settle(ctx, since, timeout=2.0):
+        return False, 1500, "timeout"
+
+    monkeypatch.setattr(observe, "settle", settle)
+    llm = StreamLLM(['press #3\ndone "Opened it"', 'done "Could not open it"'])
+    agent, log, _ = make_agent(ctx, registry, llm)
+    out = await collect(agent, "open it")
+    assert out == ["Could not open it"]
+    assert "screen did not change" in _last_user_text(llm, 1)
+
+
+async def test_done_claiming_a_path_not_on_screen_is_sent_back(registry, ctx):
+    llm = StreamLLM(['press #3\ndone "Now in ~/Documents/projects/Crix"', 'done "Inbox is open"'])
+    agent, log, _ = make_agent(ctx, registry, llm)
+    out = await collect(agent, "open crix")
+    assert out == ["Inbox is open"]
+    assert '"Crix" is not on screen' in _last_user_text(llm, 1)
+
+
+async def test_a_done_that_keeps_failing_is_accepted_after_two_doubts(registry, ctx):
+    claim = 'press #3\ndone "Now in /a/Nowhere"'
+    llm = StreamLLM([claim, claim, claim])
+    agent, log, _ = make_agent(ctx, registry, llm)
+    out = await collect(agent, "go")
+    assert out == ["Now in /a/Nowhere"] and len(llm.seen) == 3
