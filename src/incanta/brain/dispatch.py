@@ -58,6 +58,7 @@ class TurnReport:
     said: list[str] = field(default_factory=list)
     first_dispatch_at: float | None = None
     last_input_at: float | None = None
+    ran: list[tuple[Any, Any]] = field(default_factory=list)  # (Command, element it landed on) that worked
 
     @property
     def acted(self) -> bool:
@@ -226,6 +227,7 @@ class Dispatcher:
         if not result.ok:
             self._fail(cmd.index, cmd.raw, cmd.verb, result.output or "failed")
             return
+        self.report.ran.append((cmd, target))
         self.report.outcomes.append(LineOutcome(cmd.index, cmd.raw, True, result.output, cmd.verb))
 
 
