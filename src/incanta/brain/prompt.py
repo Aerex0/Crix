@@ -121,6 +121,25 @@ def _hook(module: str, func: str, *args: Any) -> str:
         return ""
 
 
+def _channels_snippet() -> str:
+    try:
+        from incanta.brain.channels import PROMPT_SNIPPET
+
+        return PROMPT_SNIPPET
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def focused_app(ctx: "ToolContext | None") -> str | None:
+    """The focused app as the runtime noted it in ``ctx.state`` (no compositor call)."""
+    try:
+        from incanta.brain.channels import active_app
+
+        return active_app(ctx)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def build_system_prompt(ctx: "ToolContext | None" = None, *, extra: str = "") -> str:
     """Assemble the full system prompt for one turn."""
     from incanta.config import get_config
@@ -131,7 +150,7 @@ def build_system_prompt(ctx: "ToolContext | None" = None, *, extra: str = "") ->
     if custom:
         sections.append("Extra instructions from the user:\n" + custom)
     sections.append("Environment:\n" + _system_facts(ctx) + "\n" + _desktop_facts())
-    sections.append(STRATEGY)
+    sections.append(STRATEGY + "\n" + _channels_snippet())
     sections.append(SAFETY)
     memory = _hook("incanta.memory", "context_snippet")
     if memory:
@@ -139,6 +158,12 @@ def build_system_prompt(ctx: "ToolContext | None" = None, *, extra: str = "") ->
     skills = _hook("incanta.skills", "prompt_snippet")
     if skills:
         sections.append("Skills you know (follow them when they match):\n" + skills)
+    app = focused_app(ctx)
+    if app:
+        for module, func in (("incanta.memory.app_notes", "snippet_for"), ("incanta.skills.appmaps", "prompt_snippet")):
+            part = _hook(module, func, app)
+            if part:
+                sections.append(part)
     if extra:
         sections.append(extra)
     return "\n\n".join(sections)
