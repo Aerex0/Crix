@@ -359,7 +359,7 @@ def describe(mode: ActMode) -> str:
 def _register() -> None:
     from incanta.core.tools import Risk, ToolResult, tool
 
-    @tool(risk=Risk.SAFE, category="basics", name="set_act_mode")
+    @tool(risk=Risk.SAFE, category="modes", name="set_act_mode")  # spoken switches hit the router first
     async def set_act_mode(ctx: "ToolContext", mode: str) -> ToolResult:
         """Switch how Incanta acts: background (through apps, your mouse stays yours), drive (real mouse and keyboard), guide (point and draw, never click) or dry_run (show steps, do nothing).
 
