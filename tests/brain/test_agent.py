@@ -203,3 +203,13 @@ def test_speech_cleanup_and_splitter():
     out = s.feed("<think>hmm</think>Hello there, friend. How are") + s.feed(" you today? Fine")
     assert out == ["Hello there, friend.", "How are you today?"]
     assert s.flush() == "Fine"
+
+
+async def test_json_path_marks_the_first_token(registry, ctx):
+    seen = []
+    ctx.bus.subscribe(lambda e: seen.append(e), {"llm_first_token"})
+    ctx.state["turn_id"] = "v3"
+    llm = FakeLLM([text_chunks("Hello there.")])
+    agent = IncantaAgent(ctx, registry, llm, use_router=False)
+    await collect(agent, "hi")
+    assert len(seen) == 1 and seen[0].data["turn_id"] == "v3" and "t" in seen[0].data

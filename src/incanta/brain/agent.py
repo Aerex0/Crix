@@ -676,7 +676,12 @@ class IncantaAgent:
         content = ""
         reasoning = ""
         slots: dict[int, dict[str, Any]] = {}
+        first = True
         async for chunk in self.llm.stream(messages, tools=tools or None):
+            if first:
+                first = False
+                self.ctx.emit("llm_first_token", t=time.monotonic(), turn_id=self.ctx.state.get("turn_id"),
+                              model=getattr(self.llm, "model", ""))
             if not getattr(chunk, "choices", None):
                 continue
             delta = chunk.choices[0].delta

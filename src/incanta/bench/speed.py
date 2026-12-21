@@ -150,7 +150,6 @@ class ScriptedLLM:
             self.images += 1
             self.tokens_in += IMAGE_TOKENS
         await self.jit.sleep(self.p.ttft_ms + (self.p.vision_ms if seen_shot else 0.0))
-        self.bus.emit("llm_first_token", t=time.monotonic())
         step = self.steps.pop(0) if self.steps else "Done."
         per_token = 1.0 / self.p.tps if self.p.tps > 0 else 0.0
         if isinstance(step, str):
