@@ -55,9 +55,15 @@ offline_fallback = true  # finally try local Ollama
 max_retry_wait = 4.0     # max seconds to sleep on a 429 Retry-After before moving on
 auto_cache_hours = 24    # how long the auto-picked ranking is cached in ~/.cache/incanta/
 vision_input = "auto"    # true/false to force whether the main model gets screenshots as images
+reasoning_effort = ""    # "" = model default, or low | medium | high for models that think
 
 [llm.vision]             # screenshots; inherits every [llm] key
 model = ""
+
+# [llm.screen]           # screen mode (look and click); inherits every [llm] key.
+# provider = "gemini"    # needs a fast model that can see; leave the section out to use [llm]
+# model = "gemini-flash-lite-latest"
+# reasoning_effort = "low"  # keep thinking models quick: every screen step waits for it
 
 [llm.fast]               # cheap/fast model; inherits every [llm] key
 model = ""
