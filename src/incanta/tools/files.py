@@ -58,11 +58,71 @@ async def find_files(query: str = "", modified: str | None = None, kind: str | N
     return ToolResult(ok=True, output=txt, data=hits)
 
 
+_LOCATION_FIELD = ("location", "path", "address")
+
+
+async def _file_manager_window(ctx: ToolContext) -> Any:
+    """The file manager window to navigate: the focused one, else the one the user named. None if none."""
+    from incanta.desktop import get_desktop
+
+    def lookup() -> Any:
+        desktop = get_desktop()
+        active = desktop.active_window()
+        if active is not None and F.is_file_manager(active.app_id):
+            return active
+        scope = ctx.state.get("app_scope")
+        if scope is not None and scope.is_file_manager:
+            return next((w for w in desktop.list_windows() if w.app_id == scope.app_id), None)
+        return None
+
+    try:
+        return await _t(lookup)
+    except Exception:  # noqa: BLE001 - no window list on this desktop: fall back to xdg-open
+        return None
+
+
+async def _navigate_file_manager(ctx: ToolContext, window: Any, folder: Path) -> ToolResult | None:
+    """Show ``folder`` in the open file manager window, or None to let the caller open a new window.
+
+    Every step is a registered tool call, so mode, consent and the safety gate
+    apply as for any other input. Prefers setting a location field through the
+    element table; otherwise Ctrl+L, the path, Enter.
+    """
+    from incanta.core.tools import REGISTRY
+    from incanta.perception import elements as el_mod
+
+    registry = ctx.state.get("tool_registry") or REGISTRY
+    path = str(folder)
+    if not window.focused:
+        res = await registry.call("focus_window", {"query": window.app_id}, ctx)
+        if not res.ok:
+            return None
+    table = await el_mod.snapshot(ctx, "focused")
+    field = next((e for e in table.elements if e.editable and any(w in (e.name or "").lower() for w in _LOCATION_FIELD)),
+                 None) if table.ok else None
+    if field is not None:
+        res = await registry.call("type_into_element", {"element": field.id, "text": path, "submit": True}, ctx)
+    else:
+        res = await registry.call("press_keys", {"keys": "ctrl+l"}, ctx)
+        if res.ok:
+            res = await registry.call("type_text", {"text": path, "submit": True}, ctx)
+    if not res.ok:
+        return ToolResult(ok=False, output=res.output)
+    return ToolResult(ok=True, output=f"Opened {folder.name or path} in the {window.app_id.rsplit('.', 1)[-1].title()} window.",
+                      data={"path": path, "window": window.app_id})
+
+
 @tool(risk=Risk.LOW, category="files")
 @_friendly
-async def open_file(target: str) -> ToolResult:
-    """Open a file or folder in its default app. Accepts a path or a fuzzy name."""
+async def open_file(ctx: ToolContext, target: str) -> ToolResult:
+    """Open a file or folder in its default app. Accepts a path or a fuzzy name. A folder opens in the file manager window already showing, instead of a new window."""
     p = await _t(F.resolve, target)
+    if await _t(p.is_dir):
+        window = await _file_manager_window(ctx)
+        if window is not None:
+            done = await _navigate_file_manager(ctx, window, p)
+            if done is not None:
+                return done
     await _t(F.open_path, p)
     return ToolResult(ok=True, output=f"Opening {p.name}.", data={"path": str(p)})
 

@@ -256,6 +256,17 @@ def check_writable(path: Path, what: str = "change") -> None:
 # Open / reveal / read / write
 # ---------------------------------------------------------------------------
 
+# Window classes of file managers, lowercase. Matched whole or by their last dotted part.
+FILE_MANAGER_IDS = frozenset({
+    "thunar", "org.kde.dolphin", "dolphin", "org.gnome.nautilus", "nautilus", "nemo", "pcmanfm", "pcmanfm-qt", "caja",
+})
+
+
+def is_file_manager(app_id: str | None) -> bool:
+    low = (app_id or "").lower()
+    return low in FILE_MANAGER_IDS or low.rsplit(".", 1)[-1] in FILE_MANAGER_IDS
+
+
 def open_path(path: Path) -> None:
     opener = _util.need("xdg-open", "gio")
     _util.spawn([opener, str(path)] if opener == "xdg-open" else ["gio", "open", str(path)])
