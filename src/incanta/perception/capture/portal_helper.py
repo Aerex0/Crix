@@ -180,6 +180,11 @@ class Out:
 # ---------------------------------------------------------------------------
 
 
+def dialog_wait(interactive: bool, start_timeout: float) -> float:
+    """Seconds to wait on a portal step that may be showing the share picker."""
+    return 120.0 if interactive else start_timeout
+
+
 class PortalError(RuntimeError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -256,11 +261,14 @@ class Portal:
             {"handle_token": ("s", tok), "session_handle_token": ("s", self._token())}),)), 10)
         self.session = str(res["session_handle"])
         session = self.session
-        self.request("SelectSources", lambda tok: GLib.Variant("(oa{sv})", (session, self._vardict(
-            select_options(tok, restore_token, cursor_mode, version)))), 10)
+        # Some portals (Hyprland's) show the share picker during SelectSources, others
+        # during Start, so both steps get the time a person needs to choose.
+        dialog_timeout = dialog_wait(interactive, start_timeout)
         try:
+            self.request("SelectSources", lambda tok: GLib.Variant("(oa{sv})", (session, self._vardict(
+                select_options(tok, restore_token, cursor_mode, version)))), dialog_timeout)
             res = self.request("Start", lambda tok: GLib.Variant("(osa{sv})", (session, "", self._vardict(
-                {"handle_token": ("s", tok)}))), 120 if interactive else start_timeout)
+                {"handle_token": ("s", tok)}))), dialog_timeout)
         except PortalError as e:
             if e.code == "timeout" and not interactive:
                 # A dialog is probably waiting for the user: take it down.
