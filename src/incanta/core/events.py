@@ -21,6 +21,8 @@ Event kinds (``kind`` string, payload is a dict):
   job_finished   {"id", "command", "code", "output"}   a background shell job ended
   level          {"level": 0..1}                       mic loudness, for UI animation
   error          {"message"}
+  screen_reacted {"t", "input_t", "latency_ms", "box", "seq", "source": "capture", "turn_id"?}
+                 first screen change the frame ring saw after an ``input_posted`` event
 """
 
 from __future__ import annotations

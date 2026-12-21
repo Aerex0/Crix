@@ -225,6 +225,25 @@ list_limit = 120         # max lines list_ui_elements returns
 backend = "auto"         # auto | grim | gnome-screenshot | spectacle | scrot | import | pillow
 logical = true           # grim -s 1: image pixels == logical input coordinates (smaller, faster images on HiDPI)
 
+[capture]
+# Continuous screen frames with a change gate (incanta capture --probe / --grant / --bench 10).
+enabled = true
+backend = "auto"         # auto | portal | grim | x11
+portal = "auto"          # auto: use the ScreenCast stream once granted (incanta capture --grant); always | never
+python = ""              # interpreter with PyGObject + GStreamer for the stream helper; "" = auto (/usr/bin/python3)
+fps = 4                  # stream: thumbnails per second at most (frames only arrive when the screen redraws)
+poll_fps = 2             # grim / X11 polling rate
+thumb_width = 320        # grey thumbnail the change gate compares
+threshold = 1.0          # mean abs grey difference (0-255) over still areas that counts as a change
+cell_threshold = 24      # ...or one thumbnail pixel this different (a typed character, a checkbox)
+busy_ticks = 4           # an area that moved in this many of the last 8 ticks (video, spinner) is ignored
+heartbeat = 2.0          # seconds: newest frame is never older than this while running
+ring_size = 8
+idle_stop = 30           # stop capturing after this many seconds without use; restarts on demand
+max_side = 1280          # model frames: long edge in px
+jpeg_quality = 70
+prefer_ring = true       # perception.screen captures use the running ring when it covers the area
+
 [perception.atspi]
 enabled = true
 python = ""              # interpreter with gi + Atspi 2.0 for the helper; "" = auto (/usr/bin/python3, then python3)
