@@ -23,6 +23,18 @@ Event kinds (``kind`` string, payload is a dict):
   error          {"message"}
   screen_reacted {"t", "input_t", "latency_ms", "box", "seq", "source": "capture", "turn_id"?}
                  first screen change the frame ring saw after an ``input_posted`` event
+
+Acting modes, kill switch and the companion cursor (``core.modes``, ``core.killswitch``,
+``input.guard``, drawn by ``ui/overlay_app.py``; coordinates are global logical px):
+  act_mode          {"mode", "previous", "escalated"?}  background|drive|guide|dry_run
+  kill_switch       {"reason", "t"}                    Esc twice / stop key: everything stopped
+  takeover          {"reason", "t"}                    the user touched mouse/keyboard while driving
+  companion         {"state", "label"?, "level"?}      idle|listening|thinking|working|paused|error|done
+  companion_move    {"x", "y", "label"?, "action"?, "t"}  companion flies here before an action
+  ink               {"op", "x", "y", "w"?, "h"?, "x2"?, "y2"?, "r"?, "label"?, "ttl"?}
+                    op = point|circle|arrow|highlight|clear (guide mode drawing)
+  confirm_countdown {"id", "prompt", "seconds"}        pill with Cancel / Now; answers via /api/confirm
+  input_posted      {"op", "t", "backend", ...}        emitted by the input guard after each op
 """
 
 from __future__ import annotations
