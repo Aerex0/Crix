@@ -221,8 +221,8 @@ class Dispatcher:
             result = LineResult(False, f"{type(e).__name__}: {e}")
         now = time.monotonic()
         if cmd.mutating and result.ok:
+            # input_posted itself comes from the layer that delivered it (input guard, element act, app API)
             self.report.last_input_at = now
-            self.ctx.emit("input_posted", t=now, turn_id=self.turn_id, index=cmd.index, verb=cmd.verb)
         if not result.ok:
             self._fail(cmd.index, cmd.raw, cmd.verb, result.output or "failed")
             return

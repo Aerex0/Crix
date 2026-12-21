@@ -84,9 +84,11 @@ async def test_done_say_inspect_and_events(ctx):
     assert ex.ran == ["click 2 2"]
     assert report.skipped == ["click 3 3"]
     kinds = [e.kind for e in seen]
-    assert kinds.count("line_dispatched") == 4 and kinds.count("input_posted") == 1
-    posted = next(e for e in seen if e.kind == "input_posted")
-    assert posted.data["turn_id"] == "t9" and "t" in posted.data
+    assert kinds.count("line_dispatched") == 4
+    assert kinds.count("input_posted") == 0  # the input layer posts it, not the dispatcher
+    assert report.last_input_at is not None
+    lined = next(e for e in seen if e.kind == "line_dispatched")
+    assert lined.data["turn_id"] == "t9" and "t" in lined.data
 
 
 async def test_gate_deny_and_confirm(ctx):

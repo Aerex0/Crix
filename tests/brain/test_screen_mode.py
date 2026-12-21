@@ -67,7 +67,10 @@ class Exec:
 
     async def execute(self, cmd, ctx):
         self.log.append((time.monotonic(), cmd.raw))
-        return LineResult(cmd.raw not in self.fail_on, "nope" if cmd.raw in self.fail_on else "")
+        ok = cmd.raw not in self.fail_on
+        if ok:
+            ctx.emit("input_posted", t=time.monotonic(), backend="fake")  # what the input guard does
+        return LineResult(ok, "" if ok else "nope")
 
 
 def make_agent(ctx, registry, llm, fail_on=(), table=True, frame=True):
