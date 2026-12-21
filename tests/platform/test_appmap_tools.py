@@ -14,7 +14,7 @@ from incanta.skills.appmaps import ExecutedStep, record_success
 
 @pytest.fixture
 def fake_backends(monkeypatch):
-    """Install contract fakes as incanta.perception.elements / settle; no safety gate."""
+    """Install contract fakes as incanta.perception.elements / settle."""
     els, settle = FakeElements([search_table()]), FakeSettle()
     for name, obj in (("incanta.perception.elements", els), ("incanta.perception.settle", settle)):
         mod = types.ModuleType(name)
@@ -22,7 +22,6 @@ def fake_backends(monkeypatch):
             if hasattr(obj, attr):
                 setattr(mod, attr, getattr(obj, attr))
         monkeypatch.setitem(sys.modules, name, mod)
-    monkeypatch.setitem(sys.modules, "incanta.safety.gate", None)
     monkeypatch.setattr(appmaps, "focused_app", lambda: "firefox")
 
     async def keys(ctx, k):

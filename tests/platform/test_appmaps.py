@@ -245,9 +245,10 @@ async def test_safety_gate_deny_confirm_and_decline(ctx):
     plan = match_plan("search for owls", "firefox")
     out = await replay(ctx, plan, elements=FakeElements([t]), settle=FakeSettle(), gate=FakeGate("deny"), keys_fn=no_keys)
     assert not out.ok and "blocked by safety" in out.reason
-    gate = FakeGate(lambda call, target: "confirm" if call["name"] == "ui_keys" else "allow")
+    gate = FakeGate(lambda call, target: "confirm" if call["verb"] == "type" else "allow")
     out = await replay(ctx, plan, elements=FakeElements([t]), settle=FakeSettle(), gate=gate, keys_fn=no_keys)
     assert out.ok and ctx.asked and gate.seen[1]["args"]["text"] == "owls"
+    assert len(gate.seen) == 2  # the keys step is checked by REGISTRY.call (press_keys), not twice
 
     async def no(prompt, risk):
         return False
@@ -255,7 +256,7 @@ async def test_safety_gate_deny_confirm_and_decline(ctx):
     ctx.confirm_fn = no
     ctx._approved.clear()
     out = await replay(ctx, plan, elements=FakeElements([t]), settle=FakeSettle(), gate=gate, keys_fn=no_keys)
-    assert not out.ok and out.reason == "user declined" and out.failed_at == 3
+    assert not out.ok and "declined" in out.reason and out.failed_at == 2
 
 
 async def test_dry_run_acts_on_nothing(ctx):

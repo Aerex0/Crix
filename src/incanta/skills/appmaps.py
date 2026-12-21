@@ -21,8 +21,8 @@ so every task the planner solves once becomes a zero-model replay next time.
 
 Every replayed step re-reads the screen through ``incanta.perception.elements``
 (snapshot, locate, act with a stale-target re-check), waits for the screen to
-settle instead of sleeping, and passes ``incanta.safety.gate.check`` when that
-module is available. Any mismatch stops the replay and hands back to the
+settle instead of sleeping, and passes ``incanta.core.preflight`` (acting mode,
+then the safety gate) before it acts. Any mismatch stops the replay and hands back to the
 planner with what was done so far; a replay never guesses.
 """
 
@@ -1140,44 +1140,34 @@ def _active_window_rect() -> tuple[int, int, int, int] | None:
         return None
 
 
-def _verdict_kind(v: Any) -> str:
-    """Read a safety Verdict without depending on its exact field name."""
-    for attr in ("decision", "verdict", "action", "kind", "value"):
-        val = getattr(v, attr, None)
-        if val is not None:
-            text = str(getattr(val, "value", val)).lower()
-            for kind in ("deny", "confirm", "allow"):
-                if kind in text:
-                    return kind
-    text = str(v[0] if isinstance(v, (tuple, list)) and v else v).lower()
-    return next((k for k in ("deny", "confirm", "allow") if k in text), "allow")
+async def _gate_check(gate: Any, ctx: Any, step: MapStep, slots: dict[str, str], target: Any,
+                      table: Any = None) -> tuple[bool, str, bool]:
+    """Pass one element step through the acting mode and the safety gate. (ok, reason, simulate).
 
+    ``gate`` may be a stand-in with a ``check(action, ctx, target)`` function;
+    the mode check runs either way, and there is no way to skip both.
+    """
+    from incanta.core.preflight import Blocked, before, line_kind
 
-async def _gate_check(gate: Any, ctx: Any, step: MapStep, slots: dict[str, str], target: Any) -> tuple[bool, str]:
-    """Pass one step through the safety gate; "confirm" asks the user. (ok, reason)."""
-    if gate is None:
-        return True, ""
-    call = {"name": f"ui_{step.action}", "args": {
-        "role": getattr(target, "role", None), "name": getattr(target, "name", None),
-        "text": fill(step.text or "", slots) or None, "keys": step.keys}, "origin": "appmap"}
+    act = "press" if step.action == "click_at" else step.action
+    args: dict[str, Any] = {"id": getattr(target, "id", None)}
+    text = fill(step.text or "", slots) if step.text is not None else None
+    if act in ("type", "set") and text is not None:
+        args["text"] = text
+    action = {"verb": act, "args": args, "raw": step.describe(slots)}
+    check = getattr(gate, "check", None) if gate not in (None, "auto") and not _is_real_gate(gate) else None
     try:
-        verdict = gate.check(call, ctx, target)
-        if asyncio.iscoroutine(verdict):
-            verdict = await verdict
-    except Exception as e:  # noqa: BLE001 - a broken gate blocks rather than allows
-        return False, f"safety check failed: {e}"
-    kind = _verdict_kind(verdict)
-    reason = str(getattr(verdict, "reason", "") or "")
-    if kind == "deny":
-        return False, f"blocked by safety: {reason or 'denied'}"
-    if kind == "confirm":
-        from incanta.core.tools import PermissionDenied, Risk
+        await before(ctx, line_kind(act, args), action, target=target, table=table,
+                     what=step.describe(slots), check=check)
+    except Blocked as e:
+        if e.simulate:
+            return True, "", True
+        return False, f"blocked by {'safety' if e.layer == 'gate' else 'mode'}: {e.reason}", False
+    return True, "", False
 
-        try:
-            await ctx.require(Risk.MEDIUM, reason or step.describe(slots), tool="appmap")
-        except PermissionDenied:
-            return False, "user declined"
-    return True, ""
+
+def _is_real_gate(gate: Any) -> bool:
+    return getattr(gate, "__name__", "") == "incanta.safety.gate"
 
 
 def _load_default(module: str) -> Any:
@@ -1212,7 +1202,6 @@ async def replay(ctx: Any, plan: ReplayPlan, *, elements: Any = None, settle: An
     """
     elements = elements if elements is not None else _load_default("incanta.perception.elements")
     settle = settle if settle is not None else _load_default("incanta.perception.settle")
-    gate = _load_default("incanta.safety.gate") if gate == "auto" else gate
     keys_fn = keys_fn or _registry_keys
     type_fn = type_fn or _registry_type
     window_rect = window_rect or _active_window_rect
@@ -1233,9 +1222,7 @@ async def replay(ctx: Any, plan: ReplayPlan, *, elements: Any = None, settle: An
         target = None
         table = None
         if step.action == "keys" or (step.action == "type" and step.target is None):
-            ok, why = await _gate_check(gate, ctx, step, plan.slots, None)
-            if not ok:
-                return _finish(stop(i, desc, why, t0), started, ctx, record_outcome)
+            # keys_fn / type_fn go through REGISTRY.call, which runs the same mode + gate check.
             if not dry:
                 done = await (keys_fn(ctx, step.keys or "") if step.action == "keys" else type_fn(ctx, text or ""))
                 if not done:
@@ -1262,10 +1249,10 @@ async def replay(ctx: Any, plan: ReplayPlan, *, elements: Any = None, settle: An
                 target, _score, why = locate(table, step.target, plan.slots) if step.target else (None, 0, "no target")
             if target is None:
                 return _finish(stop(i, desc, why, t0), started, ctx, record_outcome)
-            ok, why = await _gate_check(gate, ctx, step, plan.slots, target)
+            ok, why, simulate = await _gate_check(gate, ctx, step, plan.slots, target, table)
             if not ok:
                 return _finish(stop(i, desc, why, t0), started, ctx, record_outcome)
-            if not dry:
+            if not (dry or simulate):
                 act = "press" if step.action == "click_at" else step.action
                 res = await elements.act(ctx, target.id, act, text if act in ("type", "set") else None)
                 if not getattr(res, "ok", False):

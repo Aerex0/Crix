@@ -86,7 +86,7 @@ class FakeGate:
     def check(self, call: dict, ctx: Any, target: Any) -> Verdict:
         self.seen.append(call)
         d = self.decide(call, target) if callable(self.decide) else self.decide
-        return Verdict(d, f"rule for {call['name']}")
+        return Verdict(d, f"rule for {call['verb']}")
 
 
 def search_table(app: str = "firefox") -> ElementTable:
