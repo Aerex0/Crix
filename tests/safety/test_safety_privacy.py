@@ -170,3 +170,59 @@ async def test_consent_refusal_is_remembered_and_resettable(make_ctx, monkeypatc
     assert "refused" in capsys.readouterr().out
     assert privacy.main(["reset", "groq"]) == 0
     assert privacy.consents() == {}
+
+
+class _Desk:
+    def __init__(self, active, windows=()):
+        self._active, self._windows = active, list(windows)
+
+    def active_window(self):
+        return self._active
+
+    def list_windows(self):
+        return self._windows
+
+
+def test_guard_frame_blacks_out_password_fields_from_the_last_table(monkeypatch):
+    import incanta.desktop as desktop
+    from incanta.core.context import ToolContext
+
+    win = Win("Login", "firefox", 0, 0, 200, 100, focused=True)
+    monkeypatch.setattr(desktop, "get_desktop", lambda: _Desk(win, [win]))
+    ctx = ToolContext()
+    pw = El(1, "password text", "Password", rect=(20, 20, 60, 20))
+
+    class T:
+        elements = [pw]
+
+    ctx.state["element_table"] = T()
+    out = privacy.guard_frame(ctx, _frame())
+    img = Image.open(io.BytesIO(out.jpeg)).convert("L")
+    assert img.getpixel((50, 30)) < 40 and img.getpixel((150, 80)) > 200
+
+
+def test_guard_frame_refuses_other_apps_in_private_mode(monkeypatch):
+    import incanta.desktop as desktop
+    from incanta.core.context import ToolContext
+
+    monkeypatch.setattr(desktop, "get_desktop", lambda: _Desk(Win("Chat", "signal", 0, 0, 200, 100, focused=True)))
+    ctx = ToolContext()
+    privacy.set_private(ctx, "firefox")
+    with pytest.raises(privacy.PrivacyBlocked):
+        privacy.guard_frame(ctx, _frame())
+
+
+async def test_screen_mode_gets_no_frame_when_private_mode_forbids_it(monkeypatch):
+    import incanta.desktop as desktop
+    from incanta.brain import observe
+    from incanta.core.context import ToolContext
+    from incanta.perception import capture
+
+    async def frame(ctx, crop="window"):
+        return privacy.guard_frame(ctx, _frame())
+
+    monkeypatch.setattr(desktop, "get_desktop", lambda: _Desk(Win("Chat", "signal", 0, 0, 200, 100, focused=True)))
+    monkeypatch.setattr(capture, "model_frame", frame)
+    ctx = ToolContext()
+    privacy.set_private(ctx, "firefox")
+    assert await observe.latest_frame(ctx) is None

@@ -70,7 +70,13 @@ def grab_frame() -> ShotFrame:
 
 
 async def latest_frame(ctx: Any) -> Any:
-    """The newest model frame: the ring if running, else a fresh screenshot."""
+    """The newest model frame: the ring if running, else a fresh screenshot.
+
+    Both go through the privacy pass; a frame private mode forbids is None
+    (the model then works from the element table alone).
+    """
+    from incanta.safety.privacy import PrivacyBlocked, guard_frame
+
     try:
         from incanta.perception.capture import model_frame  # type: ignore[import-not-found]
     except Exception:  # noqa: BLE001 - capture module not installed
@@ -78,10 +84,17 @@ async def latest_frame(ctx: Any) -> Any:
     if model_frame is not None:
         try:
             return await model_frame(ctx, crop="window")
+        except PrivacyBlocked as e:
+            log.info("no frame: %s", e)
+            return None
         except Exception as e:  # noqa: BLE001
             log.info("frame ring unavailable (%s); taking a screenshot", e)
     try:
-        return await asyncio.to_thread(grab_frame)
+        frame = await asyncio.to_thread(grab_frame)
+        return await asyncio.to_thread(guard_frame, ctx, frame)
+    except PrivacyBlocked as e:
+        log.info("no frame: %s", e)
+        return None
     except Exception as e:  # noqa: BLE001
         log.info("screenshot failed: %s", e)
         return None
