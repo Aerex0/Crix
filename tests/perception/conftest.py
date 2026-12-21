@@ -23,6 +23,22 @@ def fake_atspi(monkeypatch):
     atspi.set_client(None)
 
 
+@pytest.fixture(autouse=True)
+def quick_settle(monkeypatch):
+    """Screen tools wait for a reaction; tests never start a real frame ring or grab the screen."""
+    import incanta.tools.screen as ts
+    from incanta.perception.settle import Settle
+
+    calls = []
+
+    async def settle(ctx, since, timeout=2.0):
+        calls.append((since, timeout))
+        return Settle(True, 30, "atspi")
+
+    monkeypatch.setattr(ts, "wait_settle", settle)
+    return calls
+
+
 @pytest.fixture
 def fake_input(monkeypatch):
     inp = FakeInput()

@@ -12,6 +12,7 @@ from typing import Literal
 
 from incanta.core.tools import Risk, ToolContext, ToolResult, tool
 from incanta.perception import atspi, marks, screen, vision
+from incanta.perception.settle import wait_settle
 
 Action = Literal["click", "double_click", "right_click", "focus", "toggle", "select", "expand"]
 
@@ -66,10 +67,19 @@ def describe_change(before: dict, after: dict) -> str:
     return "; ".join(out[:4])
 
 
-async def _verify(before: atspi.Snapshot | None) -> str:
+async def _verify(before: atspi.Snapshot | None, ctx: ToolContext | None = None, since: float | None = None) -> str:
+    """What changed after an action. Waits for the first sign of a reaction (frame ring,
+    accessibility events, screenshot diff) instead of a fixed nap, capped by ``perception.verify_delay``."""
     if before is None or not before.ok:
         return ""
-    await asyncio.sleep(float(_cfg("perception.verify_delay", 0.45)))
+    cap = float(_cfg("perception.verify_delay", 0.45))
+    if since is not None:
+        try:
+            await wait_settle(ctx, since, max(cap, float(_cfg("perception.settle.timeout", 1.5))))
+        except Exception:  # noqa: BLE001
+            await asyncio.sleep(cap)
+    else:
+        await asyncio.sleep(cap)
     after = await asyncio.to_thread(atspi.snapshot_full)
     if not after.ok:
         return "the window changed (new window or app has no accessibility tree)"
@@ -211,6 +221,7 @@ async def click_element(ctx: ToolContext, description: str, action: Action = "cl
             if len(alts) > 1:
                 ctx.state["ui_elements"] = {e.id: e for e in alts}
                 return ToolResult(ok=False, output=f"Several elements match {description!r}; say which (or pass its id):\n" + atspi.format_elements(alts))
+    since = time.monotonic()
     if target.element is not None and action in ("click", "focus", "toggle", "select", "expand"):
         res = await asyncio.to_thread(atspi.act, target.element, action)
         if not res.ok:
@@ -219,7 +230,7 @@ async def click_element(ctx: ToolContext, description: str, action: Action = "cl
     else:
         await _click_xy(target.x, target.y, action)
         how = f"{action} at {target.x},{target.y}"
-    change = await _verify(before)
+    change = await _verify(before, ctx, since)
     ctx.state["last_target"] = {"x": target.x, "y": target.y, "label": target.label, "source": target.source}
     msg = f"Clicked {target.label or description!r} ({target.source}, {how})."
     if change:
@@ -254,6 +265,7 @@ async def type_into(ctx: ToolContext, field_description: str, text: str, submit:
         if not res.ok:
             return ToolResult(ok=False, output=f"Found the field but couldn't type into it: {res.detail}")
         method = res.method
+        since = time.monotonic()
         if submit:
             await asyncio.to_thread(_input().key, "Return")
     else:
@@ -262,10 +274,11 @@ async def type_into(ctx: ToolContext, field_description: str, text: str, submit:
         await asyncio.sleep(0.08)
         await asyncio.to_thread(inp.key, "ctrl+a")
         await asyncio.to_thread(inp.type_text, text)
+        since = time.monotonic()
         if submit:
             await asyncio.to_thread(inp.key, "Return")
         method = f"typed at {target.x},{target.y}"
-    change = await _verify(before) if submit else ""
+    change = await _verify(before, ctx, since) if submit else ""
     msg = f"Typed into {target.label or field_description!r} ({method})."
     if change:
         msg += f" Result: {change}."
@@ -302,6 +315,7 @@ async def click_mark(ctx: ToolContext, n: int, action: Action = "click") -> Tool
         return ToolResult(ok=False, output=f"No mark {n}. Call show_marks first.")
     before = await asyncio.to_thread(atspi.snapshot_full)
     el = atspi.get_by_id(m.element_id, before.elements) if m.element_id else None
+    since = time.monotonic()
     if el is not None and action in ("click", "focus", "toggle", "select", "expand"):
         res = await asyncio.to_thread(atspi.act, el, action)
         how = res.method if res.ok else ""
@@ -311,7 +325,7 @@ async def click_mark(ctx: ToolContext, n: int, action: Action = "click") -> Tool
     else:
         await _click_xy(m.x, m.y, action)
         how = f"{action} at {m.x},{m.y}"
-    change = await _verify(before)
+    change = await _verify(before, ctx, since)
     msg = f"Clicked mark {n}{' ' + repr(m.label) if m.label else ''} ({how})."
     if change:
         msg += f" Result: {change}."

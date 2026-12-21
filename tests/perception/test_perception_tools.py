@@ -44,6 +44,15 @@ async def test_click_element_by_description(fake_atspi, fake_input, no_ocr, monk
     assert acts[-1][1]["eid"] == "4242/0.0.1"
 
 
+async def test_click_waits_for_the_screen_instead_of_sleeping(fake_atspi, fake_input, no_ocr, monkeypatch, quick_settle):
+    import time
+
+    _img(monkeypatch)
+    before = time.monotonic()
+    await ts.click_element(ToolContext(), "Save")
+    assert len(quick_settle) == 1 and quick_settle[0][0] >= before
+
+
 async def test_click_element_ambiguous_asks(fake_atspi, fake_input, no_ocr, monkeypatch):
     _img(monkeypatch)
     r = await ts.click_element(ToolContext(), "Delete")
