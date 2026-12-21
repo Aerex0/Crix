@@ -239,10 +239,16 @@ class ToolRegistry:
         started = time.monotonic()
         ctx.emit("tool_call", name=name, args=args, risk=int(spec.risk))
         try:
-            if spec.risk > Risk.SAFE:
-                desc = _format_confirm(spec, args)
-                await ctx.require(spec.risk, desc, tool=name)
-            if ctx.dry_run and spec.risk > Risk.SAFE:
+            from incanta.core.preflight import Blocked, before_tool
+
+            try:
+                await before_tool(ctx, spec, args, _format_confirm(spec, args))
+                simulate = ctx.dry_run and spec.risk > Risk.SAFE
+            except Blocked as e:
+                if not e.simulate:
+                    raise
+                simulate = True
+            if simulate:
                 result = ToolResult(ok=True, output=f"[dry-run] would call {name}({args})")
             else:
                 call_args = ([ctx] if spec.wants_ctx else [])

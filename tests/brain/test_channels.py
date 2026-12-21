@@ -142,7 +142,12 @@ async def test_learner_records_from_events(reg, store):
     learner = ch.ChannelLearner(bus, store, app_fn=lambda: "thunderbird", registry=reg).attach()
     bus.emit("transcript", text="click send", final=True)
     await reg.call("list_ui_elements", {}, ToolContext(bus=bus, mode="trusted"))  # read-only: ignored
-    await reg.call("click_element", {"name": "Send"}, ToolContext(bus=bus, mode="trusted"))
+
+    async def yes(prompt, risk):
+        return True
+
+    # pressing "Send" passes the safety gate's confirm first
+    await reg.call("click_element", {"name": "Send"}, ToolContext(bus=bus, mode="trusted", confirm_fn=yes))
     assert store.preferred("thunderbird", "click send") is K.ACCESSIBILITY
     assert "pixels" not in store.stats("thunderbird", "click send")
     learner.detach()

@@ -139,7 +139,7 @@ TOOL_KINDS: dict[str, ActionKind] = {
     "type_text": ActionKind.KEYS,
     "press_keys": ActionKind.KEYS,
     "paste_text": ActionKind.KEYS,
-    "play_macro": ActionKind.KEYS,
+    "play_macro": ActionKind.API,  # each replayed step goes through REGISTRY.call and is checked there
     "click_element": ActionKind.ELEMENT,
     "type_into": ActionKind.ELEMENT,
     "act_element": ActionKind.ELEMENT,
