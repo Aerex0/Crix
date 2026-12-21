@@ -64,3 +64,16 @@ def test_geometry():
     assert compute_geometry("maximize", area, gap=5) == (65, 15, 1840, 1050)
     x, y, w, h = compute_geometry("right-third", (0, 0, 1920, 1080))
     assert (x, w) == (1280, 640)
+
+
+def test_folder_named_finds_home_folders_by_spoken_name(tmp_path):
+    from incanta.tools.desktop import folder_named
+
+    (tmp_path / "Documents").mkdir()
+    (tmp_path / "notes.txt").write_text("x")
+    assert folder_named("documents", home=tmp_path) == tmp_path / "Documents"
+    assert folder_named("Documents folder", home=tmp_path) == tmp_path / "Documents"
+    assert folder_named(str(tmp_path / "Documents")) == tmp_path / "Documents"
+    assert folder_named("notes.txt", home=tmp_path) is None
+    assert folder_named("go back", home=tmp_path) is None
+    assert folder_named("", home=tmp_path) is None

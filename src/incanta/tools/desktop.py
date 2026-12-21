@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import shlex
 import shutil
 import time
 from dataclasses import asdict
+from pathlib import Path
 from typing import Literal
 
 from incanta.core.tools import Risk, ToolResult, tool
@@ -20,6 +22,7 @@ from incanta.desktop import (
     list_desktop_entries,
     terminal_command,
 )
+from incanta.system import files as F
 
 _ACTIVE_WORDS = {"", "this", "current", "active", "it", "this window", "current window", "active window", "focused"}
 
@@ -344,13 +347,39 @@ def _launch_and_wait(argv: list[str], label: str, entry: DesktopEntry | None, ti
     return f"Started {label}; no window appeared yet (it may still be loading)."
 
 
+_EXACT_APP_SCORE = 200.0
+
+
+def folder_named(name: str, home: Path | None = None) -> Path | None:
+    """The folder a spoken name means: a path, or a folder directly in home ("documents")."""
+    text = name.strip()
+    if not text:
+        return None
+    path = Path(os.path.expanduser(text))
+    if path.is_absolute():
+        return path if path.is_dir() else None
+    home = home or Path.home()
+    wanted = text.lower().removesuffix(" folder").strip()
+    try:
+        return next((c for c in home.iterdir() if c.is_dir() and c.name.lower() == wanted), None)
+    except OSError:
+        return None
+
+
 def _open_app(name: str, new_window: bool) -> str:
     timeout = float(_cfg("desktop.launch_wait", 5.0))
     matches = find_apps(name)
+    # "open documents" means the folder, unless an app has exactly that name.
+    if not matches or matches[0][0] < _EXACT_APP_SCORE:
+        folder = folder_named(name)
+        if folder is not None:
+            F.open_path(folder)
+            return f"Opened the {folder.name} folder."
     if not matches:
         exe = shutil.which(name.strip().split()[0]) if name.strip() else None
         if exe:
-            return _launch_and_wait(shlex.split(name), name, None, timeout)
+            argv = [os.path.expanduser(a) for a in shlex.split(name)]
+            return _launch_and_wait(argv, name, None, timeout)
         raise LookupError(f"No installed app matches '{name}'. Try list_apps to see what's installed.")
     entry = matches[0][1]
     d = get_desktop()
