@@ -13,7 +13,7 @@ Event kinds (``kind`` string, payload is a dict):
   confirm        {"id", "prompt", "risk"}              waiting for a yes/no
   confirm_result {"id", "approved": bool, "how"?}       how: now | cancel | voice | timeout (countdowns)
   confirm_countdown {"id", "prompt", "seconds", "risk", "on_timeout"}  "Pressing Send in 3… [Cancel] [Now]";
-                 answer with BROKER.answer(bool, id=...) or BROKER.answer_text(speech)
+                 answer with BROKER.answer(bool, id=...) (overlay: /api/confirm) or BROKER.answer_text(speech)
   safety         {"decision", "reason", "rule"}         the gate refused a step
   privacy        {"private_app"} | {"consent", "granted", "label"}
   plan           {"steps": [str]}                      optional plan narration
@@ -33,7 +33,6 @@ Acting modes, kill switch and the companion cursor (``core.modes``, ``core.kills
   companion_move    {"x", "y", "label"?, "action"?, "t"}  companion flies here before an action
   ink               {"op", "x", "y", "w"?, "h"?, "x2"?, "y2"?, "r"?, "label"?, "ttl"?}
                     op = point|circle|arrow|highlight|clear (guide mode drawing)
-  confirm_countdown {"id", "prompt", "seconds"}        pill with Cancel / Now; answers via /api/confirm
   input_posted      {"op", "t", "backend", ...}        emitted by the input guard after each op
 """
 
