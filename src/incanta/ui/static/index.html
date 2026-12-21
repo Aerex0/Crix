@@ -216,6 +216,7 @@ kbd{font:11px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var
       <button class="tab" data-view="activity" id="tabActivity" style="display:none">Activity</button>
       <button class="tab" data-view="tools">Tools<span class="badge" id="toolCount">0</span></button>
       <button class="tab" data-view="audit">Audit</button>
+      <button class="tab" data-view="timings">Timings</button>
     </nav>
 
     <div class="view on" id="view-live">
@@ -243,6 +244,11 @@ kbd{font:11px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var
       <div class="toolbar"><input class="search" id="toolSearch" placeholder="Search tools…"></div>
       <div class="cats" id="cats"></div>
       <div class="grid" id="tools"><div class="muted">Loading…</div></div>
+    </div>
+
+    <div class="view" id="view-timings">
+      <div class="toolbar"><span style="color:var(--dim);font-size:13px">Milliseconds per request, from the end of speech.</span><span style="flex:1"></span><button class="cat" id="timingsRefresh">Refresh</button></div>
+      <div class="audit-wrap"><table class="audit"><thead id="timingsHead"></thead><tbody id="timings"></tbody></table></div>
     </div>
 
     <div class="view" id="view-audit">
@@ -537,6 +543,7 @@ function showView(v){
   else if (!left.contains($(".timeline"))) left.append($(".timeline"));
   if (v === "tools" && !allTools.length) loadTools();
   if (v === "audit") loadAudit();
+  if (v === "timings") loadTimings();
 }
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => showView(t.dataset.view));
 const mq = matchMedia("(max-width:860px)");
@@ -569,6 +576,17 @@ async function loadAudit(){
   }).join("") : `<tr><td colspan="5" class="muted">No actions recorded yet.</td></tr>`;
 }
 $("#auditRefresh").onclick = loadAudit;
+async function loadTimings(){
+  let j = {turns: [], summary: {}, clocks: []};
+  try { j = await (await api("/api/timings?limit=50")).json(); } catch {}
+  const cl = j.clocks || [], ms = v => v == null ? "–" : Math.round(v);
+  $("#timingsHead").innerHTML = `<tr><th>Request</th>${cl.map(c => `<th>${esc(c)}</th>`).join("")}<th>Tools</th></tr>`;
+  const rows = (j.turns || []).slice().reverse().map(t => `<tr><td>${esc((t.text || "").slice(0, 40))}${t.fast_path ? " <span class='chip r0'>fast</span>" : ""}</td>${cl.map(c => `<td class="mono">${ms((t.clocks || {})[c])}</td>`).join("")}<td class="mono">${esc((t.tools || []).slice(0, 3).join(", "))}</td></tr>`);
+  const sum = j.summary || {};
+  const foot = (j.turns || []).length ? [`<tr><td><b>p50</b></td>${cl.map(c => `<td class="mono"><b>${ms(sum[c]?.p50)}</b></td>`).join("")}<td></td></tr>`, `<tr><td><b>p95</b></td>${cl.map(c => `<td class="mono">${ms(sum[c]?.p95)}</td>`).join("")}<td></td></tr>`] : [];
+  $("#timings").innerHTML = rows.length ? [...foot, ...rows].join("") : `<tr><td colspan="${cl.length + 2}" class="muted">No timed requests yet.</td></tr>`;
+}
+$("#timingsRefresh").onclick = loadTimings;
 
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
