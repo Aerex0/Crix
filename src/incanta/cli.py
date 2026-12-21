@@ -275,6 +275,23 @@ def cmd_chat(argv: list[str]) -> int:
     return asyncio.run(_chat(args.yes))
 
 
+def _start_session(agent: Any) -> Any:
+    """Latency clock and kill switch for an interactive session; returns the switch (or None)."""
+    try:
+        from incanta.core.clock import install as install_clock
+
+        install_clock(agent.ctx.bus, origin="text")
+    except Exception as exc:  # noqa: BLE001
+        log.debug("latency clock unavailable: %s", exc)
+    try:
+        from incanta.core import killswitch
+
+        return killswitch.start(agent.ctx.bus, on_stop=agent.interrupt)
+    except Exception as exc:  # noqa: BLE001 - chat works without stop keys (drive mode stays off)
+        log.debug("kill switch unavailable: %s", exc)
+        return None
+
+
 async def _chat(assume_yes: bool) -> int:
     from rich.console import Console
 
@@ -290,6 +307,7 @@ async def _chat(assume_yes: bool) -> int:
         loop.add_signal_handler(signal.SIGINT, agent.interrupt)
     except (NotImplementedError, RuntimeError):
         pass
+    switch = _start_session(agent)
     llm = get_llm("main")
     console.print(f"[bold]Incanta[/] chat · {llm.settings.provider}/{llm.settings.model or 'default'} · mode {agent.ctx.mode}"
                   f"{' · DRY RUN' if agent.ctx.dry_run else ''}")
@@ -314,6 +332,8 @@ async def _chat(assume_yes: bool) -> int:
     finally:
         unsubscribe()
         lines.stop()
+        if switch is not None:
+            switch.disarm()
         try:
             loop.remove_signal_handler(signal.SIGINT)
         except (NotImplementedError, RuntimeError):

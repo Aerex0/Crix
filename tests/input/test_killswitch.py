@@ -184,3 +184,51 @@ def test_disarm_calls_backend():
     sw.arm()
     sw.disarm()
     assert keys.disarmed == 1 and not sw.armed
+
+
+def _fake_start(calls):
+    class Switch:
+        def status(self):
+            return False, "test"
+
+        def disarm(self):
+            calls.append("disarm")
+
+    def start(bus=None, on_stop=None):
+        calls.append(("start", bus, on_stop))
+        return Switch()
+
+    return start
+
+
+def test_chat_session_arms_the_kill_switch(monkeypatch):
+    from types import SimpleNamespace
+
+    from incanta import cli
+    from incanta.core import killswitch
+    from incanta.core.events import EventBus
+
+    from incanta.core import clock
+
+    calls = []
+    monkeypatch.setattr(killswitch, "start", _fake_start(calls))
+    monkeypatch.setattr(clock, "install", lambda bus=None, **kw: calls.append("clock"))
+    agent = SimpleNamespace(ctx=SimpleNamespace(bus=EventBus()), interrupt=lambda: None)
+    sw = cli._start_session(agent)
+    assert calls[0] == "clock"
+    assert calls[1][0] == "start" and calls[1][1] is agent.ctx.bus and calls[1][2] is agent.interrupt
+    sw.disarm()
+    assert calls[-1] == "disarm"
+
+
+def test_voice_runtime_arms_the_kill_switch(monkeypatch):
+    from types import SimpleNamespace
+
+    from incanta.core import killswitch
+    from incanta.voice import runtime
+
+    calls = []
+    monkeypatch.setattr(killswitch, "start", _fake_start(calls))
+    rt = SimpleNamespace(bus=object(), interrupt=lambda: None)
+    assert runtime._start_killswitch(rt) is not None
+    assert calls[0][1] is rt.bus and calls[0][2] is rt.interrupt
