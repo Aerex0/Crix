@@ -13,6 +13,15 @@
 * Confirmations are spoken and answered by voice, racing the overlay/web UI
   through ``BROKER``.
 * Dictation mode types what you say into the focused window.
+* Early transcription (``voice.early``): Whisper starts in the first pause,
+  while the end-of-speech hangover is still running; a safe fast-path command
+  in that early transcript ("volume up") runs without waiting for the
+  hangover at all.
+* Follow-up windows need no wake word; the decider judges whether what was
+  heard was meant for Incanta or for someone else in the room.
+* "again", "a little more", "too much" repeat or reverse the last
+  adjustment; "no, the other one" re-runs the last click on the next match.
+* Narration: short spoken progress lines during long, multi-step turns.
 
 Config:
     voice.followup_s         = 6.0    # listen without wake word after a reply (0 = off)
@@ -24,6 +33,8 @@ Config:
     voice.barge_in.echo_margin = 2.5
     voice.dictation.idle_s   = 60     # leave dictation after this much silence
     voice.earcons.enabled    = true
+    voice.early.*            (see incanta.voice.early)
+    voice.narration.*        (see incanta.voice.narration)
     ui.server.enabled        = true   # embed the web dashboard (host/port: ui.host, ui.port)
 """
 
@@ -49,6 +60,9 @@ from incanta.voice.bargein import BargeInDetector
 from incanta.voice.chunker import SentenceChunker
 from incanta.voice.dictation import START_RE, STOP_RE, DictationSession
 from incanta.voice.earcons import earcon
+from incanta.voice.early import EarlyTranscriber, early_enabled, early_route
+from incanta.voice.followups import FollowupTracker
+from incanta.voice.narration import Narrator
 from incanta.voice.vad import VAD, EndKind, EndpointConfig, Endpointer
 from incanta.voice.wakeword import NoWake, WakeEngine, WakeHit, match_wake
 
@@ -78,6 +92,14 @@ class RuntimeSettings:
     earcons: bool = True
     tts: bool = True
     confirm_listen_s: float = 8.0
+    early_mode: str = "auto"
+    early_pause_ms: int = 200
+    early_after_margin_db: float = 6.0
+    early_fast_path: bool = True
+    narration: bool = True
+    narration_after_s: float = 1.0
+    narration_gap_s: float = 3.0
+    narration_max: int = 4
 
     @classmethod
     def from_config(cls) -> "RuntimeSettings":
@@ -94,6 +116,14 @@ class RuntimeSettings:
             echo_margin=float(c.get("voice.barge_in.echo_margin", 2.5)),
             dictation_idle_s=float(c.get("voice.dictation.idle_s", 60)),
             earcons=bool(c.get("voice.earcons.enabled", True)),
+            early_mode=str(c.get("voice.early.enabled", "auto")),
+            early_pause_ms=int(c.get("voice.early.pause_ms", 200)),
+            early_after_margin_db=float(c.get("voice.early.after_margin_db", 6.0)),
+            early_fast_path=bool(c.get("voice.early.fast_path", True)),
+            narration=bool(c.get("voice.narration.enabled", True)),
+            narration_after_s=float(c.get("voice.narration.after_s", 1.0)),
+            narration_gap_s=float(c.get("voice.narration.min_gap_s", 3.0)),
+            narration_max=int(c.get("voice.narration.max_per_turn", 4)),
         )
 
 
@@ -170,6 +200,10 @@ class VoiceRuntime:
         broker: ConfirmBroker = BROKER,
         dictation: DictationSession | None = None,
         echo: Callable[[str, str], None] | None = None,
+        decider: Any = None,
+        registry: Any = None,
+        router_match: Callable[[str], Any] | None = None,
+        narrator: Narrator | None = None,
     ) -> None:
         self.mic, self.player, self.vad = mic, player, vad
         self.stt, self.tts = stt, tts
@@ -197,6 +231,31 @@ class VoiceRuntime:
         self._running = False
         self._t_end_speech = 0.0
         self.latencies: list[dict[str, float]] = []
+
+        self._registry = registry
+        self._router_match = router_match or _default_router_match
+        if decider is None:
+            from incanta.brain.decider import Decider, Heuristics
+
+            decider = Decider(heuristics=Heuristics(match=self._router_match))
+        self.decider = decider
+        self._early_on = early_enabled(stt, self.s.early_mode)
+        self._early: EarlyTranscriber | None = None
+        self._followup = False               # current LISTENING is a follow-up window (no wake word)
+        self._followup_until = 0.0
+        self._last_reply = ""
+        self._last_reply_t = 0.0
+        self._last_command = ""
+        self._turn_seq = 0
+        self.followups = FollowupTracker()
+        self.narrator = narrator or Narrator(
+            self._narrate, self._player_busy, enabled=self.s.narration, after_s=self.s.narration_after_s,
+            min_gap_s=self.s.narration_gap_s, max_per_turn=self.s.narration_max,
+        )
+        self._unsubs = [
+            self.bus.subscribe(self.followups.on_event, {"tool_call", "tool_result", "ui_candidates"}),
+            self.bus.subscribe(self.narrator.on_event, {"tool_call", "line_dispatched"}),
+        ]
 
     # ------------------------------------------------------------ context
     def _make_context(self) -> Any:
@@ -229,9 +288,14 @@ class VoiceRuntime:
 
     # ---------------------------------------------------------- listening
     def start_listening(self, purpose: str = "command", timeout: float | None = None, *,
-                        seed: np.ndarray | None = None, hold: bool = False, chime: str | None = None) -> None:
+                        seed: np.ndarray | None = None, hold: bool = False, chime: str | None = None,
+                        followup: bool = False) -> None:
         self._purpose = purpose
         self._hold = hold
+        self._followup = followup and purpose == "command"
+        if self._followup and timeout:
+            self._followup_until = time.monotonic() + timeout
+        self._reset_early()
         cfg = self.endpoint_cfg
         if hold:
             cfg = EndpointConfig(**{**cfg.__dict__, "silence_ms": 120_000, "max_speech_s": 120})
@@ -247,6 +311,8 @@ class VoiceRuntime:
 
     def _go_idle(self) -> None:
         self._purpose, self._hold, self._deadline = "command", False, None
+        self._followup = False
+        self._reset_early()
         self.endpointer.reset()
         self.wake.reset()
         if self.s.always_listening:
@@ -269,8 +335,13 @@ class VoiceRuntime:
                     self.player.stop()  # user talks over the confirm question / earcon
             elif ev is not None and ev.kind is EndKind.END and ev.audio is not None:
                 self._on_utterance(ev.audio)
-            elif self._deadline is not None and time.monotonic() > self._deadline and not self.endpointer.in_speech:
+                return
+            elif ev is None and self._deadline is not None and time.monotonic() > self._deadline \
+                    and not self.endpointer.in_speech:
                 self._on_listen_timeout()
+                return
+            if self._early is not None and self._purpose == "command" and self.state is State.LISTENING:
+                self._early.feed(frame, prob, self.endpointer.snapshot)
         elif st in (State.THINKING, State.SPEAKING):
             self._check_barge_in(frame, prob)
 
@@ -294,6 +365,7 @@ class VoiceRuntime:
         self.barge.reset()
         if self._confirming:
             return  # the confirm flow is about to listen for the answer itself
+        self.bus.emit("barge_in", t=time.monotonic(), turn_id=self.ctx.state.get("turn_id"))
         self.interrupt(go_idle=False)
         self.start_listening("command", self.s.listen_timeout_s, seed=seed)
 
@@ -319,18 +391,78 @@ class VoiceRuntime:
             self._dictation_q.put_nowait(audio)
             self.start_listening("dictation", self.s.dictation_idle_s)
         else:
-            self.bus.emit("speech_end")
+            early, self._early = self._early, None
+            followup = self._followup
+            turn_id = self._new_turn_id()
+            self._emit_speech_end(turn_id, early=early is not None and early.pending)
             self._set_state(State.THINKING)
-            self._spawn_turn(self._turn_from_audio(audio))
+            self._spawn_turn(self._turn_from_audio(audio, early=early, followup=followup, turn_id=turn_id))
+
+    # ------------------------------------------------------ early / telemetry
+    def _reset_early(self) -> None:
+        """Drop the current utterance's early run and arm a fresh one."""
+        if self._early is not None:
+            self._early.cancel()
+        self._early = None
+        if self._early_on and self.stt is not None and self._purpose == "command":
+            early = EarlyTranscriber(
+                self.stt.transcribe,
+                pause_ms=self.s.early_pause_ms,
+                vad_threshold=self.endpoint_cfg.threshold,
+                after_margin_db=self.s.early_after_margin_db,
+            )
+            early.on_ready = lambda text, e=early: self._on_early_ready(e, text)
+            self._early = early
+
+    def _on_early_ready(self, early: EarlyTranscriber, text: str) -> None:
+        """An early transcript is in while the hangover still runs: act now if it is safe."""
+        if (
+            not self.s.early_fast_path
+            or early is not self._early
+            or self.state is not State.LISTENING
+            or self._purpose != "command"
+            or self._hold
+            or not self.endpointer.in_speech
+        ):
+            return
+        hit = early_route(text, self._router_match)
+        if hit is None:
+            return
+        log.info("fast path before end of speech: %r", text)
+        self._early = None
+        self._t_end_speech = time.perf_counter()
+        turn_id = self._new_turn_id()
+        hangover = self.endpointer.trailing_silence_ms
+        self.endpointer.reset()
+        self._emit_speech_end(turn_id, early=True, fast_path=True, hangover_skipped_ms=round(
+            max(0.0, self.endpoint_cfg.silence_ms - hangover), 1))
+        self._emit_transcript_final(turn_id, text, stt_ms=0.0, source="fast_path")
+        followup = self._followup
+        self._set_state(State.THINKING)
+        self._spawn_turn(self._turn_from_text(text, followup=followup, turn_id=turn_id))
+
+    def _new_turn_id(self) -> str:
+        self._turn_seq += 1
+        turn_id = f"v{self._turn_seq}"
+        self.ctx.state["turn_id"] = turn_id
+        return turn_id
+
+    def _emit_speech_end(self, turn_id: str, **extra: Any) -> None:
+        self.bus.emit("speech_end", t=time.monotonic(), turn_id=turn_id, **extra)
+
+    def _emit_transcript_final(self, turn_id: str, text: str, *, stt_ms: float, source: str) -> None:
+        self.bus.emit("transcript_final", t=time.monotonic(), turn_id=turn_id, text=text,
+                      stt_ms=round(stt_ms, 1), source=source)
 
     def _on_wake(self, hit: WakeHit) -> None:
         self.bus.emit("wake", name=hit.name, confidence=round(hit.confidence, 3))
         if hit.remainder and len(hit.remainder.split()) >= 2 and hit.audio is not None:
             # "hey incanta, open firefox" in one breath: no second round trip.
             self._t_end_speech = time.perf_counter()
-            self.bus.emit("speech_end")
+            turn_id = self._new_turn_id()
+            self._emit_speech_end(turn_id, wake=True)
             self._set_state(State.THINKING)
-            self._spawn_turn(self._turn_from_audio(hit.audio, strip_wake=True, fallback=hit.remainder))
+            self._spawn_turn(self._turn_from_audio(hit.audio, strip_wake=True, fallback=hit.remainder, turn_id=turn_id))
         else:
             self.start_listening("command", self.s.listen_timeout_s, chime="wake")
 
@@ -358,32 +490,71 @@ class VoiceRuntime:
             self._turn.cancel()
         self._turn = asyncio.ensure_future(coro)
 
-    async def _turn_from_audio(self, audio: np.ndarray, *, strip_wake: bool = False, fallback: str = "") -> None:
+    async def _turn_from_audio(self, audio: np.ndarray, *, strip_wake: bool = False, fallback: str = "",
+                               early: EarlyTranscriber | None = None, followup: bool = False,
+                               turn_id: str | None = None) -> None:
         t0 = time.perf_counter()
-        try:
-            text = await asyncio.to_thread(self.stt.transcribe, audio)
-        except Exception as exc:  # noqa: BLE001
-            log.exception("STT failed")
-            self.bus.emit("error", message=f"speech recognition failed: {exc}")
-            self._chime("error")
-            self._go_idle()
-            return
+        turn_id = turn_id or self._new_turn_id()
+        text: str | None = None
+        source = "full"
+        if early is not None:
+            text = await early.take()
+            if text is not None:
+                source = "early"
+        if text is None:
+            try:
+                text = await asyncio.to_thread(self.stt.transcribe, audio)
+            except Exception as exc:  # noqa: BLE001
+                log.exception("STT failed")
+                self.bus.emit("error", message=f"speech recognition failed: {exc}")
+                self._chime("error")
+                self._go_idle()
+                return
         stt_ms = (time.perf_counter() - t0) * 1000
         if strip_wake:
             ok, rest = match_wake(text)
             text = rest if ok else (fallback or text)
         text = text.strip()
+        self._emit_transcript_final(turn_id, text, stt_ms=stt_ms, source=source)
+        if source == "early":
+            log.info("early transcript used (waited %.0f ms after end of speech)", stt_ms)
         if not text:
-            self._go_idle()
+            self._resume_or_idle(followup)
             return
+        await self._turn_from_text(text, followup=followup, turn_id=turn_id, stt_ms=stt_ms)
+
+    async def _turn_from_text(self, text: str, *, followup: bool = False, turn_id: str | None = None,
+                              stt_ms: float = 0.0) -> None:
+        """Gate follow-up speech through the decider, then run it as a turn."""
+        if followup:
+            verdict = await self.decider.addressed(
+                text, since_reply_s=time.monotonic() - self._last_reply_t if self._last_reply_t else 99.0,
+                last_reply=self._last_reply, last_command=self._last_command,
+            )
+            if not verdict.yes:
+                log.info("ignored (not for me: %s): %r", verdict.reason, text)
+                self.bus.emit("transcript", text=text, final=True, ignored=True, reason=verdict.reason)
+                self._resume_or_idle(followup)
+                return
         await self.handle_text(text, stt_ms=stt_ms)
+
+    def _resume_or_idle(self, followup: bool) -> None:
+        """After an empty or ignored utterance, keep what is left of a follow-up window."""
+        left = self._followup_until - time.monotonic()
+        if followup and left > 0.5 and self.mic is not None:
+            self.start_listening("command", left, followup=True)
+        else:
+            self._go_idle()
 
     async def handle_text(self, text: str, *, stt_ms: float = 0.0) -> None:
         self.bus.emit("transcript", text=text, final=True)
         self._echo("you", text)
-        if CANCEL_RE.match(text):
+        if CANCEL_RE.match(text) or (await self.decider.wants_stop(text)).yes:
             self._chime("stop")
             self._go_idle()
+            return
+        if await self._quick_followup(text):
+            self._after_turn()
             return
         if START_RE.match(text):
             self.start_dictation()
@@ -401,6 +572,8 @@ class VoiceRuntime:
 
         unsub = self.bus.subscribe(on_reply, {"reply"})
         ok = True
+        self._last_command = text
+        self.narrator.start_turn()
         try:
             await self._speak_stream(self.agent.run_turn(text), stt_ms=stt_ms, spoken=spoken)
         except asyncio.CancelledError:
@@ -413,6 +586,9 @@ class VoiceRuntime:
             await self._speak_stream(_aiter(["Sorry, something went wrong."]))
         finally:
             unsub()
+            self.narrator.end_turn()
+        if spoken:
+            self._last_reply = " ".join(spoken)
         if not seen_final and spoken:
             self.bus.emit("reply", text=" ".join(spoken), final=True)
         if ok:
@@ -425,7 +601,8 @@ class VoiceRuntime:
             self._pending_dictation = False
             self._enter_dictation()
         elif self.mic is not None and self.s.followup_s > 0:
-            self.start_listening("command", self.s.followup_s)
+            self._last_reply_t = time.monotonic()
+            self.start_listening("command", self.s.followup_s, followup=True)
         else:
             self._go_idle()
 
@@ -463,7 +640,7 @@ class VoiceRuntime:
                 if first:
                     first = False
                     self.barge.new_playback()
-                    self.bus.emit("tts_started")
+                    self.bus.emit("tts_started", t=time.monotonic(), turn_id=self.ctx.state.get("turn_id"))
                     self._set_state(State.SPEAKING)
                     if self._t_end_speech:
                         total = (time.perf_counter() - self._t_end_speech) * 1000
@@ -478,6 +655,52 @@ class VoiceRuntime:
             if not producer.done():
                 producer.cancel()
                 await asyncio.gather(producer, return_exceptions=True)
+
+    # ------------------------------------------------- quick follow-ups
+    @property
+    def registry(self) -> Any:
+        if self._registry is None:
+            from incanta.core.tools import REGISTRY
+
+            self._registry = REGISTRY
+        return self._registry
+
+    async def _quick_followup(self, text: str) -> bool:
+        """'again', 'a little more', 'no, the other one': re-run the last step without the LLM."""
+        step = self.followups.repeat_for(text)
+        replay = False
+        if step is None:
+            step = await self.followups.other_for(text, self.ctx.state)
+            replay = step is not None
+        if step is None:
+            return False
+        tool, args = step
+        if self.registry.get(tool) is None:
+            return False
+        self._set_state(State.THINKING)
+        self.followups.replaying = replay
+        try:
+            result = await self.registry.call(tool, args, self.ctx)
+        finally:
+            self.followups.replaying = False
+        from incanta.brain.agent import clean_for_speech
+
+        reply = clean_for_speech(result.output) if result.ok else "That didn't work."
+        reply = (reply.split(" Result:")[0] if replay else reply) or "Done."
+        self.bus.emit("reply", text=reply, final=True)
+        await self._speak_stream(_aiter([reply]))
+        return True
+
+    # --------------------------------------------------------- narration
+    def _player_busy(self) -> bool:
+        return self.player is not None and self.player.playing
+
+    def _narrate(self, line: str) -> None:
+        self.bus.emit("reply", text=line, final=False, progress=True)
+        try:
+            asyncio.get_running_loop().create_task(self.say(line))
+        except RuntimeError:
+            self._echo("incanta", line)
 
     # ----------------------------------------------------- tool callbacks
     async def say(self, text: str) -> None:
@@ -657,10 +880,21 @@ class VoiceRuntime:
 
     def stop(self) -> None:
         self._running = False
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        if self._early is not None:
+            self._early.cancel()
         self.interrupt(go_idle=False)
         if self._dictation_task is not None:
             self._dictation_task.cancel()
         self.wake.close()
+
+
+def _default_router_match(text: str) -> Any:
+    from incanta.brain.router import match
+
+    return match(text)
 
 
 async def _aiter(items: list[str]) -> AsyncIterator[str]:
@@ -698,6 +932,12 @@ def _make_agent(ctx: Any) -> Any:
     from incanta.brain.agent import IncantaAgent
 
     return IncantaAgent(ctx)
+
+
+def _make_decider() -> Any:
+    from incanta.brain.decider import get_decider
+
+    return get_decider()
 
 
 async def _start_ui(rt: VoiceRuntime) -> Any:
@@ -804,6 +1044,7 @@ async def _amain(args: argparse.Namespace) -> int:
     rt = VoiceRuntime(
         mic=mic, player=player, vad=m["vad"], stt=m["stt"], tts=m["tts"], wake=m["wake"],
         agent_factory=_make_agent, settings=settings, endpoint=EndpointConfig.from_config(),
+        decider=_make_decider(),
     )
     from incanta.core.clock import install as install_clock
 
