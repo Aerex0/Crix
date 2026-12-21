@@ -263,7 +263,7 @@ class ToolRegistry:
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001 - tools must never crash the agent
-            if isinstance(e, _EXPECTED_ERRORS):
+            if isinstance(e, _EXPECTED_ERRORS) or type(e).__name__ == "InputError":
                 log.info("tool %s: %s", name, e)
             else:
                 log.exception("tool %s failed", name)
@@ -274,7 +274,8 @@ class ToolRegistry:
         return result
 
 
-# Errors that mean "not found / not possible", not a bug: no traceback for these.
+# Errors that mean "not found / not possible", not a bug: no traceback for these
+# (InputError too, matched by name: a missing input helper is a setup problem).
 _EXPECTED_ERRORS = (LookupError, FileNotFoundError, NotADirectoryError)
 
 
