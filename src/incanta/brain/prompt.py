@@ -194,6 +194,7 @@ done "what you did"     the whole task is finished
 
 Rules:
 - Prefer press #N and type #N over pixels, and keys over clicks.
+- To open or select something visible in the list (a folder, file, tab, link), press its #N. Type a path or url into a location bar only when the item is not listed.
 - Write at most 5 lines, then stop: you get a fresh look with the results. Stop right after anything that changes the screen a lot.
 - No prose, markdown or numbering. Command words stay in English.
 - If a line failed, do not repeat it; try another way.
