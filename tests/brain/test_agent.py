@@ -89,6 +89,28 @@ async def test_image_attached_for_vision_models(registry, ctx, monkeypatch):
     assert img_msgs and img_msgs[0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
+async def test_screenshots_are_withheld_until_the_user_agrees(registry, ctx, monkeypatch):
+    import incanta.brain.models as models
+    from incanta.config import get_config
+
+    monkeypatch.setattr(models, "supports_vision", lambda p, m: True)
+    get_config().set("privacy.ask_consent", True)
+    asked = []
+
+    async def no(prompt, risk):
+        asked.append(prompt)
+        return False
+
+    ctx.confirm_fn = no
+    llm = FakeLLM([call_chunks("take_screenshot", {}), text_chunks("I can't see it.")])
+    agent = IncantaAgent(ctx, registry, llm, use_router=False)
+    await collect(agent, "what's on screen")
+    assert asked and "screen" in asked[0].lower()
+    sent = [m for m in llm.seen[1] if isinstance(m.get("content"), list)]
+    assert sent and all(p.get("type") == "text" for m in sent for p in m["content"])
+    assert "withheld" in sent[-1]["content"][0]["text"]
+
+
 async def test_interrupt_cancels_and_keeps_history_valid(registry, ctx):
     llm = FakeLLM([text_chunks("This is a very long answer that keeps going. " * 50, size=3)], delay=0.01)
     agent = IncantaAgent(ctx, registry, llm, use_router=False)

@@ -19,6 +19,7 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("INCANTA_CONFIG", str(tmp_path / "none.toml"))
     monkeypatch.setenv("INCANTA__PATHS__CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("INCANTA__PATHS__STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("INCANTA__PRIVACY__ASK_CONSENT", "false")  # tests that need the question turn it on
     reset_config()
     import incanta.brain.prompt as prompt
 

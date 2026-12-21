@@ -488,7 +488,7 @@ class IncantaAgent:
         system = await asyncio.to_thread(build_system_prompt, self.ctx)
         self.history.append({"role": "user", "content": text})
         if images:
-            await self._attach_images(images, "The user shared this image.")
+            await self._attach_images(images, "The user shared this image.", from_screen=False)
         self.tool_selector.begin_turn(text, self.ctx)
         self._last_said = time.monotonic()
         nudged = False
@@ -621,6 +621,7 @@ class IncantaAgent:
 
         frame = getattr(obs, "frame", None)
         see = frame is not None and await self._can_see(getattr(self.llm, "provider", ""), getattr(self.llm, "model", ""))
+        see = see and await self._share_ok(self.llm)
         msgs: list[dict[str, Any]] = [{"role": "system", "content": build_screen_prompt(self.ctx, image=see, table=obs.table is not None)}]
         for lines, result in steps[-self.screen_history:]:
             msgs.append({"role": "assistant", "content": lines or "(no lines)"})
@@ -783,19 +784,37 @@ class IncantaAgent:
             out += _VERIFY_HINT
         return out
 
-    async def _attach_images(self, images: list[bytes], caption: str) -> None:
+    async def _attach_images(self, images: list[bytes], caption: str, *, from_screen: bool = True) -> None:
         llm = self.llm
         settings = getattr(llm, "settings", None)
         provider = getattr(llm, "provider", None) or getattr(settings, "provider", "")
         model = getattr(llm, "model", "")
+        if from_screen and not await self._share_ok(llm):
+            note = f"{caption} [image withheld: the user has not allowed screenshots to go to this model]"
+            self.history.append({"role": "user", "content": [{"type": "text", "text": note}]})
+            return
         if await self._can_see(provider, model):
             parts: list[dict[str, Any]] = [{"type": "text", "text": caption}]
             parts += [{"type": "image_url", "image_url": {"url": _png_data_url(img)}} for img in images[-2:]]
             self.history.append({"role": "user", "content": parts})
             return
-        description = await self._describe(images[-1])
+        description = await self._describe(images[-1]) if from_screen else ""
         note = f"{caption} (described by a vision model) {description}" if description else f"{caption} [image omitted: this model cannot see images]"
         self.history.append({"role": "user", "content": [{"type": "text", "text": note}]})
+
+    async def _share_ok(self, llm: Any) -> bool:
+        """May screen pixels go to this model? Asks once per hosted provider (``safety.privacy``)."""
+        settings = getattr(llm, "settings", None)
+        provider = str(getattr(llm, "provider", None) or getattr(settings, "provider", "") or "")
+        model = str(getattr(llm, "model", "") or "")
+        base_url = str(getattr(settings, "base_url", "") or getattr(llm, "base_url", "") or "")
+        try:
+            from incanta.safety import privacy
+
+            return await privacy.ensure_consent(self.ctx, provider, model, base_url)
+        except Exception as e:  # noqa: BLE001 - no answer means no pixels
+            log.info("screen consent check failed: %s", e)
+            return False
 
     async def _can_see(self, provider: str, model: str) -> bool:
         key = f"{provider}:{model}"
@@ -814,6 +833,8 @@ class IncantaAgent:
 
             vision = get_llm("vision")
             if not await self._can_see(vision.provider, vision.model) and vision.model != "auto":
+                return ""
+            if not await self._share_ok(vision):
                 return ""
             resp = await vision.chat([{
                 "role": "user",
