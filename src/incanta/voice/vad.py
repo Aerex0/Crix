@@ -266,14 +266,31 @@ class Endpointer:
         if not self.in_speech:
             self.reset()
             return None
-        audio = np.concatenate(self._frames) if self._frames else np.zeros(0, np.float32)
         # Trim most of the trailing silence; keep 150 ms so words aren't clipped.
+        audio = self.snapshot()
+        if audio is None:
+            audio = np.zeros(0, np.float32)
+        self.reset()
+        return EndpointEvent(EndKind.END, audio)
+
+    @property
+    def trailing_silence_ms(self) -> float:
+        """How long the current utterance has been below the end threshold."""
+        return self._silence_samples * 1000 / SAMPLE_RATE
+
+    def snapshot(self) -> np.ndarray | None:
+        """The utterance so far, trimmed like ``flush`` would trim it, without ending it.
+
+        Early transcription works on this copy while the hangover is still
+        running; None before speech has started."""
+        if not self.in_speech or not self._frames:
+            return None
+        audio = np.concatenate(self._frames)
         keep = SAMPLE_RATE * 150 // 1000
         cut = max(0, self._silence_samples - keep)
         if cut and cut < audio.size:
             audio = audio[: audio.size - cut]
-        self.reset()
-        return EndpointEvent(EndKind.END, audio)
+        return audio
 
     def take_all(self) -> np.ndarray:
         """Everything buffered (pre-roll + speech), for push-to-talk release."""
