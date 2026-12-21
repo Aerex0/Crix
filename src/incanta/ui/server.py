@@ -9,13 +9,13 @@ Runtimes embed it::
 Endpoints
   GET  /                 dashboard SPA (ui/static/index.html, no CDN)
   WS   /ws               every BUS event as JSON; accepts {"type":"say","text"},
-                         {"type":"confirm","approved"}, {"type":"interrupt"}
+                         {"type":"confirm","approved","id"?}, {"type":"interrupt"}
   GET  /events           the same stream as Server-Sent Events (used by the overlay)
   GET  /api/state        current state, pending confirm, recent events
   GET  /api/tools        the tool registry
   GET  /api/audit        tail of audit.jsonl (?limit=100)
   POST /api/say          {"text"}           (overlay / scripts)
-  POST /api/confirm      {"approved": bool}
+  POST /api/confirm      {"approved": bool, "id"?, "how"?}  answers BROKER (a countdown by id)
   POST /api/interrupt
   POST /api/audio        raw audio body (webm/ogg/wav) -> STT -> submit
 
@@ -185,10 +185,11 @@ def _do_say(app: web.Application, text: str) -> bool:
     return True
 
 
-def _do_confirm(approved: bool) -> bool:
+def _do_confirm(approved: bool, cid: Any = None, how: Any = None) -> bool:
+    """Answer a pending question or countdown (``cid`` picks one; else the oldest)."""
     from incanta.core.confirm import BROKER
 
-    return BROKER.answer(bool(approved))
+    return BROKER.answer(bool(approved), id=str(cid) if cid else None, how=str(how) if how else None)
 
 
 async def _do_interrupt(app: web.Application) -> None:
@@ -205,7 +206,7 @@ async def _handle_message(app: web.Application, msg: dict[str, Any]) -> dict[str
     if kind == "say":
         return {"type": "ack", "ok": _do_say(app, str(msg.get("text", "")))}
     if kind == "confirm":
-        return {"type": "ack", "ok": _do_confirm(bool(msg.get("approved")))}
+        return {"type": "ack", "ok": _do_confirm(bool(msg.get("approved")), msg.get("id"), msg.get("how"))}
     if kind == "interrupt":
         await _do_interrupt(app)
         return {"type": "ack", "ok": True}
@@ -421,7 +422,7 @@ async def api_say(request: web.Request) -> web.Response:
 
 async def api_confirm(request: web.Request) -> web.Response:
     data = await _json_body(request)
-    return web.json_response({"ok": _do_confirm(bool(data.get("approved")))})
+    return web.json_response({"ok": _do_confirm(bool(data.get("approved")), data.get("id"), data.get("how"))})
 
 
 async def api_interrupt(request: web.Request) -> web.Response:

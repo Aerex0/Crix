@@ -219,3 +219,23 @@ def test_state_tracker():
     snap = tr.snapshot()
     assert snap["state"] == "listening" and snap["pending_confirm"] is None and snap["last_reply"] == "Done."
     tr.detach()
+
+
+async def test_confirm_answers_the_countdown_by_id(tmp_state):
+    from incanta.core.confirm import BROKER
+
+    client = await make_client(Fake())
+    events = []
+    try:
+        first = asyncio.ensure_future(BROKER.countdown("Press Send", 5, emit=lambda k, **d: events.append((k, d))))
+        second = asyncio.ensure_future(BROKER.countdown("Press Delete", 5, emit=lambda k, **d: events.append((k, d))))
+        await asyncio.sleep(0.01)
+        ids = [d["id"] for k, d in events if k == "confirm_countdown"]
+        r = await client.post("/api/confirm", json={"approved": True, "id": ids[1], "how": "now"})
+        assert (await r.json())["ok"] is True
+        assert await asyncio.wait_for(second, 1) is True and not first.done()
+        r = await client.post("/api/confirm", json={"approved": False, "id": ids[0]})
+        assert await asyncio.wait_for(first, 1) is False
+    finally:
+        BROKER.cancel_all()
+        await client.close()
