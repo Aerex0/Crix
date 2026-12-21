@@ -20,7 +20,11 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("INCANTA__PATHS__CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("INCANTA__PATHS__STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("INCANTA__PRIVACY__ASK_CONSENT", "false")  # tests that need the question turn it on
+    monkeypatch.setenv("INCANTA__PATHS__DATA_DIR", str(tmp_path / "data"))  # app maps, notes
     reset_config()
+    from incanta.skills import appmaps
+
+    monkeypatch.setattr(appmaps, "focused_app", lambda: None)  # never the real desktop
     import incanta.brain.prompt as prompt
 
     monkeypatch.setattr(prompt, "build_system_prompt", lambda ctx=None, **kw: "You are Incanta (test).")

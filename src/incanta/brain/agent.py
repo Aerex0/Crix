@@ -326,6 +326,23 @@ def use_screen(task: str) -> bool:
     return bool(_SCREEN_CUES.search(task)) and not _NOT_SCREEN.search(task)
 
 
+def _replayable(ran: list[tuple[Any, Any]], table: Any) -> list[Any] | None:
+    """The lines that ran, as app map steps; None when one of them can't be replayed
+    through the element layer (a drag, a scroll, a tool call, a click on nothing)."""
+    from incanta.skills.appmaps import ExecutedStep, executed_from_command
+
+    out: list[Any] = []
+    for cmd, target in ran:
+        if cmd.verb in ("click", "double") and table is not None and getattr(target, "id", None) is not None:
+            out.append(ExecutedStep("press", element=target, table=table))
+            continue
+        step = executed_from_command(cmd, table) if cmd.verb not in ("click", "double", "open", "call") else None
+        if step is None:
+            return None
+        out.append(step)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Agent
 # ---------------------------------------------------------------------------
@@ -431,7 +448,9 @@ class IncantaAgent:
             self.ctx.emit("state", state="thinking")
             if not (await self._fast_path(text, images, say)):
                 if self._wants_screen(text, images):
-                    await self._screen_turn(text, say)
+                    replay = await self._try_app_map(text, say)
+                    if replay is not True:
+                        await self._screen_turn(text, say, replay)
                 else:
                     await self._loop(text, images, say)
         except asyncio.CancelledError:
@@ -536,15 +555,38 @@ class IncantaAgent:
             return False
         return self.screen_mode == "always" or use_screen(text)
 
-    async def _screen_turn(self, text: str, say: Any) -> None:
+    async def _try_app_map(self, text: str, say: Any) -> Any:
+        """Replay a saved path for this request: True when it finished the task,
+        a failed outcome to hand to the planner, or None when no path fits."""
+        try:
+            from incanta.skills import appmaps
+
+            outcome = await appmaps.try_replay(self.ctx, text)
+        except Exception as e:  # noqa: BLE001 - a broken map never blocks the planner
+            log.info("app map replay failed: %s", e)
+            return None
+        if outcome is None:
+            return None
+        if not outcome.ok:
+            log.info("%s", outcome.summary())
+            return outcome
+        reply = "Done."
+        self.history.append({"role": "user", "content": text})
+        self.history.append({"role": "assistant", "content": reply})
+        say(reply)
+        return True
+
+    async def _screen_turn(self, text: str, say: Any, replay: Any = None) -> None:
         """A whole user request handled in screen mode; history keeps a short summary."""
         self.history.append({"role": "user", "content": text})
-        summary, _ = await self._screen_task(text, say, final=True)
+        summary, _ = await self._screen_task(text, say, final=True, replay=replay)
         self.history.append({"role": "assistant", "content": summary})
 
-    async def _screen_task(self, task: str, say: Any, *, final: bool = False) -> tuple[str, bool]:
+    async def _screen_task(self, task: str, say: Any, *, final: bool = False, replay: Any = None) -> tuple[str, bool]:
         """Observe, stream lines, dispatch, settle; repeat until ``done`` or the step cap.
 
+        ``replay`` is an app map replay that stopped part way: the model is told
+        what was already done, and the finished task heals the map.
         Returns (summary, finished). With ``final`` the summary is also spoken.
         """
         from incanta.brain.observe import observe
@@ -552,7 +594,9 @@ class IncantaAgent:
         observe_fn = self.observe or observe
         turn_id = str(self.ctx.state.get("turn_id") or uuid.uuid4().hex[:12])
         steps: list[tuple[str, str]] = []      # (lines the model wrote, what happened)
-        feedback = ""
+        feedback = replay.handoff() if replay is not None else ""
+        done_steps: list[Any] | None = list(getattr(replay, "executed", []) or [])
+        app = ""
         zoom: tuple[int, int, int, int] | None = None
         empty = 0
         for step in range(self.screen_max_steps):
@@ -561,8 +605,14 @@ class IncantaAgent:
             messages = await self._screen_messages(task, obs, steps, feedback)
             report, reply, stats = await self._screen_step(messages, obs, turn_id, step, say)
             log.info("screen step %d: ttft %s ms, %d line(s), stop=%r", step, stats.ttft_ms, len(report.outcomes), report.stop_reason)
+            app = app or str(getattr(obs.table, "app", "") or "")
+            if done_steps is not None:
+                more = _replayable(report.ran, obs.table)
+                done_steps = None if more is None else done_steps + more
             if report.done is not None:
                 summary = report.done or "Done."
+                if not report.failed:
+                    self._remember_path(task, app, done_steps, replay)
                 if final:
                     say(summary)
                 return summary, True
@@ -588,6 +638,17 @@ class IncantaAgent:
         if final:
             say(summary)
         return summary, False
+
+    def _remember_path(self, task: str, app: str, steps: list[Any] | None, replay: Any) -> None:
+        """A finished screen task becomes a saved path, so next time it replays with no model call."""
+        if not steps or not app:
+            return
+        try:
+            from incanta.skills import appmaps
+
+            appmaps.record_success(task, app, steps, heal=getattr(replay, "plan", None), bus=self.ctx.bus)
+        except Exception as e:  # noqa: BLE001
+            log.info("could not save the path: %s", e)
 
     async def _screen_step(self, messages: list[dict[str, Any]], obs: Any, turn_id: str, step: int, say: Any) -> tuple[Any, Any, Any]:
         """Stream one reply; each complete line goes straight to the dispatcher."""

@@ -252,3 +252,60 @@ def test_crop_zoom_enlarges_region():
     out = crop_zoom(buf.getvalue(), (10, 10, 100, 50))
     img = Image.open(io.BytesIO(out))
     assert img.size == (400, 200)  # 4x cap
+
+
+# -- app maps: replay first, remember what worked ---------------------------------
+
+
+async def test_finished_screen_task_is_saved_as_an_app_path(registry, ctx):
+    from incanta.skills import appmaps
+
+    llm = StreamLLM(['press #3\ntype "cats"\nkey enter\ndone "Searched"'], delay=0)
+    agent, log, _ = make_agent(ctx, registry, llm)
+    await collect(agent, "search for cats")
+    entries = appmaps.load_map("mail").entries
+    assert len(entries) == 1
+    assert [s.action for s in entries[0].steps] == ["press", "type", "keys"]
+
+
+async def test_a_saved_path_replays_without_the_model(registry, ctx, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from incanta.skills import appmaps
+
+    calls = []
+
+    async def fake_replay(ctx, text, app=None, **kw):
+        calls.append(text)
+        return NS(ok=True, summary=lambda: "ok")
+
+    monkeypatch.setattr(appmaps, "try_replay", fake_replay)
+    llm = StreamLLM([])
+    agent, log, _ = make_agent(ctx, registry, llm)
+    out = await collect(agent, "search for owls")
+    assert calls == ["search for owls"] and out == ["Done."] and llm.seen == []
+
+
+async def test_a_broken_replay_hands_over_and_the_path_heals(registry, ctx, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from incanta.skills import appmaps
+
+    healed = []
+    plan = NS(app="mail")
+    broken = NS(ok=False, plan=plan, executed=[], summary=lambda: "stopped",
+                handoff=lambda: "A saved path was replayed. Stopped at step 1: not_found.")
+
+    async def fake_replay(ctx, text, app=None, **kw):
+        return broken
+
+    monkeypatch.setattr(appmaps, "try_replay", fake_replay)
+    monkeypatch.setattr(appmaps, "record_success", lambda task, app, steps, **kw: healed.append(kw.get("heal")))
+    llm = StreamLLM(['press #7\ndone "Fixed"'], delay=0)
+    agent, log, _ = make_agent(ctx, registry, llm)
+    out = await collect(agent, "search for owls")
+    assert out == ["Fixed"]
+    first_prompt = llm.seen[0][-1]["content"]
+    text = first_prompt if isinstance(first_prompt, str) else first_prompt[0]["text"]
+    assert "Stopped at step 1" in text
+    assert healed == [plan]
