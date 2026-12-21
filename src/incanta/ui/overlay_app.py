@@ -9,7 +9,11 @@ It follows the Incanta server's ``/events`` Server-Sent-Events stream and shows:
     (idle / listening / thinking / acting / speaking / error),
   * a waveform while listening, the live transcript, the current tool step
     and the reply,
-  * a confirm card with Yes / No when Incanta asks for permission.
+  * a confirm card with Yes / No when Incanta asks for permission,
+  * the companion cursor: a second pointer on a full-screen, click-through
+    layer per monitor that flies (eased, with a short trail) to where Incanta
+    is about to act, guide-mode ink (point, circle, arrow, highlight) and the
+    countdown pill (Cancel / Now) for confirmations. Only the pill takes clicks.
 
 The window is click-through while idle. On wlroots/Hyprland/KDE it is a
 layer-shell overlay pinned to a corner; elsewhere it falls back to an
@@ -43,6 +47,11 @@ except (ValueError, ImportError):  # pragma: no cover - depends on the system
     GtkLayerShell = None
 
 import cairo  # noqa: E402  (pycairo ships with PyGObject)
+
+from pathlib import Path  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from companion import CompanionModel, Ink, Monitor, to_local  # noqa: E402  (stdlib-only sibling)
 
 STATES = {
     # state: (colours inner->outer, speed, label colour)
@@ -559,6 +568,288 @@ class Overlay(Gtk.Window):
         return False
 
 
+# ---------------------------------------------------------------------------
+# Companion cursor (one full-screen click-through layer per monitor)
+# ---------------------------------------------------------------------------
+
+INK_COL = (0.98, 0.80, 0.08)
+ARROW_COL = (0.93, 0.29, 0.60)
+
+
+def gdk_monitors() -> list[tuple[Monitor, object]]:
+    display = Gdk.Display.get_default()
+    out = []
+    for i in range(display.get_n_monitors()):
+        gm = display.get_monitor(i)
+        g = gm.get_geometry()  # logical px, same space as the compositor layout
+        name = gm.get_model() or f"monitor-{i}"
+        out.append((Monitor(f"{name}#{i}", g.x, g.y, g.width, g.height, float(gm.get_scale_factor())), gm))
+    return out
+
+
+class CompanionWindow(Gtk.Window):
+    def __init__(self, layer: "CompanionLayer", monitor: Monitor, gdk_monitor) -> None:
+        super().__init__(title="Incanta companion")
+        self.layer = layer
+        self.monitor = monitor
+        self._region_key = None
+        self.set_decorated(False)
+        self.set_app_paintable(True)
+        self.set_accept_focus(False)
+        visual = self.get_screen().get_rgba_visual()
+        if visual is not None:
+            self.set_visual(visual)
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_namespace(self, "incanta-companion")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_monitor(self, gdk_monitor)
+        GtkLayerShell.set_exclusive_zone(self, -1)
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, True)
+        if hasattr(GtkLayerShell, "set_keyboard_mode"):
+            GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
+        else:
+            GtkLayerShell.set_keyboard_interactivity(self, False)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect("draw", self.on_draw)
+        self.connect("button-press-event", self.on_click)
+        self.connect("realize", lambda *_: self.update_input_region(force=True))
+        self.show_all()
+
+    def update_input_region(self, force: bool = False) -> None:
+        gdkwin = self.get_window()
+        if gdkwin is None:
+            return
+        rects = self.layer.model.input_rects(self.monitor)
+        if rects == self._region_key and not force:
+            return
+        self._region_key = rects
+        region = cairo.Region([cairo.RectangleInt(*r) for r in rects]) if rects else cairo.Region()
+        gdkwin.input_shape_combine_region(region, 0, 0)  # empty region = click-through
+
+    def on_click(self, _w, ev) -> bool:
+        pill = self.layer.model.pill_layout(self.monitor)
+        hit = pill.hit(ev.x, ev.y) if pill is not None else None
+        if hit is not None:
+            self.layer.answer(hit == "now")
+        return True
+
+    # -- drawing -------------------------------------------------------
+    def on_draw(self, _w, cr) -> bool:
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        m, t = self.layer.model, time.monotonic()
+        for ink in m.ink:
+            self.draw_ink(cr, ink, t)
+        if m.cursor_visible(t):
+            cr.new_path()
+            for x, y, a in m.trail_points(t):
+                lx, ly = to_local(x, y, self.monitor)
+                cr.set_source_rgba(*m.colour(), a)
+                cr.arc(lx, ly, 4.5, 0, 2 * math.pi)
+                cr.fill()
+            pos = m.position(t)
+            if pos is not None and self.monitor.contains(*pos):
+                self.draw_cursor(cr, *to_local(*pos, self.monitor), t)
+        pill = m.pill_layout(self.monitor)
+        if pill is not None:
+            self.draw_pill(cr, pill, t)
+        return False
+
+    def draw_cursor(self, cr, x: float, y: float, t: float) -> None:
+        m = self.layer.model
+        col = m.colour()
+        cr.new_path()
+        glow = cairo.RadialGradient(x + 6, y + 8, 2, x + 6, y + 8, 30)
+        glow.add_color_stop_rgba(0, *col, 0.45)
+        glow.add_color_stop_rgba(1, *col, 0)
+        cr.set_source(glow)
+        cr.arc(x + 6, y + 8, 30, 0, 2 * math.pi)
+        cr.fill()
+        if m.state == "listening":
+            cr.set_source_rgba(*col, 0.8)
+            cr.set_line_width(2)
+            cr.arc(x, y, 14 + 16 * m.level, 0, 2 * math.pi)
+            cr.stroke()
+        elif m.state in ("thinking", "working"):
+            a = t * (5 if m.state == "thinking" else 3)
+            cr.set_source_rgba(*col, 0.9)
+            cr.set_line_width(2.5)
+            cr.arc(x + 6, y + 8, 20, a, a + 1.6)
+            cr.stroke()
+        # Arrow pointer, tip at (x, y).
+        pts = [(0, 0), (0, 21), (5.5, 16), (9.5, 25), (13, 23.5), (9, 15), (16, 15)]
+        cr.move_to(x, y)
+        for px, py in pts[1:]:
+            cr.line_to(x + px, y + py)
+        cr.close_path()
+        cr.set_source_rgb(*col)
+        cr.fill_preserve()
+        cr.set_source_rgba(1, 1, 1, 0.95)
+        cr.set_line_width(1.6)
+        cr.stroke()
+        if m.state == "paused":
+            cr.set_source_rgba(1, 1, 1, 0.95)
+            cr.rectangle(x + 18, y + 2, 3, 10)
+            cr.rectangle(x + 24, y + 2, 3, 10)
+            cr.fill()
+        if m.label:
+            self.draw_label(cr, x + 20, y + 26, m.label, col)
+
+    def draw_label(self, cr, x: float, y: float, text: str, col) -> None:
+        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(12.5)
+        ext = cr.text_extents(text)
+        w, h = ext.x_advance + 18, 24
+        x = min(x, self.monitor.width - w - 6)
+        y = min(y, self.monitor.height - h - 6)
+        _rounded(cr, x, y, w, h, 12)
+        cr.set_source_rgba(0.06, 0.06, 0.10, 0.92)
+        cr.fill_preserve()
+        cr.set_source_rgba(*col, 0.9)
+        cr.set_line_width(1.2)
+        cr.stroke()
+        cr.set_source_rgb(0.95, 0.95, 0.98)
+        cr.move_to(x + 9, y + 16.5)
+        cr.show_text(text)
+        cr.new_path()  # show_text leaves a current point that the next arc would join
+
+    def draw_ink(self, cr, ink: Ink, t: float) -> None:
+        a, k = ink.alpha(t), ink.progress(t)
+        if a <= 0:
+            return
+        cr.new_path()
+        bx, by, bw, bh = ink.bounds()
+        lx, ly = to_local(bx, by, self.monitor)
+        if lx + bw < -50 or ly + bh < -50 or lx > self.monitor.width + 50 or ly > self.monitor.height + 50:
+            return
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        if ink.op == "highlight":
+            _rounded(cr, lx - 4, ly - 4, bw + 8, bh + 8, 8)
+            cr.set_source_rgba(*INK_COL, 0.22 * a)
+            cr.fill_preserve()
+            cr.set_source_rgba(*INK_COL, 0.9 * a)
+            cr.set_line_width(2.5)
+            cr.stroke()
+        elif ink.op == "circle":
+            cx, cy = lx + bw / 2, ly + bh / 2
+            cr.save()
+            cr.translate(cx, cy)
+            cr.scale(max(bw, 8) / 2 + 6, max(bh, 8) / 2 + 6)
+            cr.arc(0, 0, 1, -math.pi / 2, -math.pi / 2 + 2 * math.pi * k)
+            cr.restore()
+            cr.set_source_rgba(*ARROW_COL, 0.95 * a)
+            cr.set_line_width(4)
+            cr.stroke()
+        elif ink.op == "arrow":
+            x0, y0 = to_local(ink.x, ink.y, self.monitor)
+            x1, y1 = to_local(ink.x2, ink.y2, self.monitor)
+            ex, ey = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k
+            cr.set_source_rgba(*ARROW_COL, 0.95 * a)
+            cr.set_line_width(4.5)
+            cr.move_to(x0, y0)
+            cr.line_to(ex, ey)
+            cr.stroke()
+            ang = math.atan2(ey - y0, ex - x0)
+            for side in (-1, 1):
+                cr.move_to(ex, ey)
+                cr.line_to(ex - 18 * math.cos(ang + side * 0.45), ey - 18 * math.sin(ang + side * 0.45))
+            cr.stroke()
+        elif ink.op == "point":
+            px, py = to_local(ink.x, ink.y, self.monitor)
+            pulse = (t - ink.t0) % 1.2 / 1.2
+            cr.set_source_rgba(*ARROW_COL, (1 - pulse) * 0.8 * a)
+            cr.set_line_width(3)
+            cr.arc(px, py, 8 + 26 * pulse, 0, 2 * math.pi)
+            cr.stroke()
+            cr.set_source_rgba(*ARROW_COL, 0.95 * a)
+            cr.arc(px, py, 6, 0, 2 * math.pi)
+            cr.fill()
+        if ink.label:
+            self.draw_label(cr, lx, ly + bh + 10, ink.label, INK_COL if ink.op == "highlight" else ARROW_COL)
+
+    def draw_pill(self, cr, pill, t: float) -> None:
+        cd = self.layer.model.countdown
+        left = cd.remaining(t)
+        _rounded(cr, pill.x, pill.y, pill.w, pill.h, pill.h / 2)
+        cr.set_source_rgba(0.06, 0.06, 0.10, 0.95)
+        cr.fill_preserve()
+        cr.set_source_rgba(0.96, 0.62, 0.04, 0.9)
+        cr.set_line_width(1.5)
+        cr.stroke()
+        # Progress along the bottom edge.
+        cr.set_source_rgba(0.96, 0.62, 0.04, 0.85)
+        inner = pill.w - pill.h
+        cr.rectangle(pill.x + pill.h / 2, pill.y + pill.h - 3, inner * cd.fraction_left(t), 2)
+        cr.fill()
+        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(13)
+        text = f"{_ellipsize(cd.prompt, 26)} in {math.ceil(left)}…" if left > 0 else f"{_ellipsize(cd.prompt, 26)}…"
+        cr.set_source_rgb(0.96, 0.96, 0.99)
+        cr.move_to(pill.x + 18, pill.y + pill.h / 2 + 5)
+        cr.show_text(text)
+        cr.new_path()
+        for (bx, by, bw, bh), label, fill in ((pill.cancel, "Cancel", (1, 1, 1, 0.12)), (pill.now, "Now", (0.06, 0.73, 0.51, 1))):
+            _rounded(cr, bx, by, bw, bh, bh / 2)
+            cr.set_source_rgba(*fill)
+            cr.fill()
+            cr.set_font_size(12)
+            ext = cr.text_extents(label)
+            cr.set_source_rgb(1, 1, 1)
+            cr.move_to(bx + (bw - ext.x_advance) / 2, by + bh / 2 + 4)
+            cr.show_text(label)
+            cr.new_path()
+
+
+class CompanionLayer:
+    """Owns the model and one window per monitor; redraws only while something moves."""
+
+    def __init__(self, args: argparse.Namespace) -> None:
+        self.args = args
+        self.windows: list[CompanionWindow] = []
+        self.model = CompanionModel()
+        self._was_animating = False
+        self.build()
+        display = Gdk.Display.get_default()
+        display.connect("monitor-added", lambda *_: self.build())
+        display.connect("monitor-removed", lambda *_: GLib.idle_add(self.build))
+        GLib.timeout_add(16, self.tick)
+
+    def build(self) -> bool:
+        for w in self.windows:
+            w.destroy()
+        mons = gdk_monitors()
+        self.model.monitors = [m for m, _ in mons]
+        self.windows = [CompanionWindow(self, m, gm) for m, gm in mons]
+        return False
+
+    def on_event(self, ev: dict) -> None:
+        if self.model.apply(ev, time.monotonic()):
+            self.redraw()
+
+    def answer(self, approved: bool) -> None:
+        post(self.args.url, self.args.token, "/api/confirm", {"approved": approved})
+        self.model.countdown = None
+        self.redraw()
+
+    def redraw(self) -> None:
+        for w in self.windows:
+            w.update_input_region()
+            w.queue_draw()
+
+    def tick(self) -> bool:
+        t = time.monotonic()
+        had_pill = self.model.countdown is not None
+        self.model.tick(t)
+        animating = self.model.animating(t) or self.model.cursor_visible(t)
+        if animating or self._was_animating or had_pill != (self.model.countdown is not None):
+            self.redraw()
+        self._was_animating = animating
+        return True
+
+
 def _rounded(cr, x: float, y: float, w: float, h: float, r: float) -> None:
     r = min(r, w / 2, h / 2)
     cr.new_sub_path()
@@ -580,6 +871,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--idle-opacity", type=float, default=0.55)
     p.add_argument("--no-layer-shell", action="store_true")
     p.add_argument("--demo", action="store_true", help="cycle through states without a server")
+    p.add_argument("--no-companion", action="store_true", help="no companion cursor, ink or countdown pill")
     return p.parse_args(argv)
 
 
@@ -593,7 +885,12 @@ def run_demo(win: Overlay) -> None:
         (1.8, {"kind": "tool_result", "name": "set_volume", "ok": True}),
         (1.9, {"kind": "state", "state": "speaking"}),
         (2.0, {"kind": "reply", "text": "Volume is 30%.", "final": True}),
-        (3.4, {"kind": "confirm", "id": "c1", "prompt": "rm -rf ~/Downloads/old-isos", "risk": 3}),
+        (2.6, {"kind": "companion_move", "x": 640, "y": 420, "label": "Downloads"}),
+        (3.4, {"kind": "ink", "op": "circle", "x": 900, "y": 420, "r": 40, "label": "this one"}),
+        (4.0, {"kind": "ink", "op": "arrow", "x": 640, "y": 600, "x2": 880, "y2": 450}),
+        (4.6, {"kind": "confirm_countdown", "id": "c0", "prompt": "Pressing Send", "seconds": 3}),
+        (8.2, {"kind": "ink", "op": "clear"}),
+        (8.4, {"kind": "confirm", "id": "c1", "prompt": "rm -rf ~/Downloads/old-isos", "risk": 3}),
     ]
     win.on_status(True)
     for delay, ev in script:
@@ -603,6 +900,16 @@ def run_demo(win: Overlay) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     win = Overlay(args)
+    companion = None
+    if not args.no_companion and not args.no_layer_shell and GtkLayerShell is not None and GtkLayerShell.is_supported():
+        companion = CompanionLayer(args)
+        orb_event = win.on_event
+
+        def on_event(ev: dict) -> bool:
+            companion.on_event(ev)
+            return orb_event(ev)
+
+        win.on_event = on_event
     if args.demo:
         run_demo(win)
     else:
