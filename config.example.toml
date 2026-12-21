@@ -157,6 +157,28 @@ idle_s = 60                # leave dictation after this much silence
 enabled = true             # soft chimes on wake / done / error (generated, no files)
 volume = 0.25
 
+[voice.early]
+enabled = "auto"           # auto (on for local whisper, off for API engines) | on | off
+                           #   transcribe in the first pause instead of after the end-of-speech hangover
+pause_ms = 200             # quiet this long starts the early transcription
+after_margin_db = 6.0      # after that, anything this far above the room noise counts as more speech
+fast_path = true           # run reversible quick commands ("volume up", "pause") before the hangover ends
+
+[voice.narration]
+enabled = true             # short spoken progress lines ("Opening Settings") during longer tasks
+after_s = 1.0              # stay quiet for turns faster than this
+min_gap_s = 3.0            # at most one line this often
+max_per_turn = 4
+
+[decider]
+backend = "heuristic"      # heuristic (offline, default) | ollama | llm
+                           #   quick yes/no calls such as "was that meant for me?" in follow-up windows
+timeout_ms = 400           # model budget; the heuristic answer stands after that
+trust_heuristics_above = 0.9  # skip the model when the rules are already this sure
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "qwen2.5:0.5b"
+llm_role = "fast"          # llm backend: which [llm.*] role to ask (JSON output)
+
 # Read by `incanta run` (owned by the UI):
 # [ui.server]
 # enabled = true           # embed the web dashboard in `incanta run`; address comes from ui.host / ui.port
