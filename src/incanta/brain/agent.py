@@ -374,6 +374,28 @@ class IncantaAgent:
         self._task: asyncio.Task[None] | None = None
         self._vision: dict[str, bool] = {}
         self._last_said = 0.0
+        self._learner = self._attach_learner()
+
+    def _attach_learner(self) -> Any:
+        """Learn which channel (system tool, app API, elements, pixels) works per app and request."""
+        try:
+            from incanta.brain.channels import ChannelLearner, active_app
+
+            return ChannelLearner(self.ctx.bus, app_fn=lambda: active_app(self.ctx), registry=self.registry).attach()
+        except Exception as e:  # noqa: BLE001
+            log.debug("channel learner unavailable: %s", e)
+            return None
+
+    async def _note_focus(self) -> None:
+        """Record the focused app for this turn (prompt snippets, channel learning)."""
+        try:
+            from incanta.skills.appmaps import focused_app
+
+            app = await asyncio.to_thread(focused_app)
+        except Exception:  # noqa: BLE001
+            app = None
+        if app:
+            self.ctx.state["active_app"] = app
 
     # -- public API ---------------------------------------------------------
     @property
@@ -444,6 +466,8 @@ class IncantaAgent:
             queue.put_nowait(chunk)
 
         self._say = say
+        if self._learner is not None:
+            self._learner.intent = text
         try:
             self.ctx.emit("state", state="thinking")
             if not (await self._fast_path(text, images, say)):
@@ -508,7 +532,8 @@ class IncantaAgent:
     async def _loop(self, text: str, images: list[bytes], say: Any) -> None:
         from incanta.brain.prompt import build_system_prompt
 
-        system = await asyncio.to_thread(build_system_prompt, self.ctx)
+        await self._note_focus()
+        system = await asyncio.to_thread(build_system_prompt, self.ctx, extra=self._channel_hint(text))
         self.history.append({"role": "user", "content": text})
         if images:
             await self._attach_images(images, "The user shared this image.", from_screen=False)
@@ -554,6 +579,14 @@ class IncantaAgent:
         if self.screen_mode == "never" or images:
             return False
         return self.screen_mode == "always" or use_screen(text)
+
+    def _channel_hint(self, text: str) -> str:
+        try:
+            from incanta.brain.channels import channel_hint
+
+            return channel_hint(text, self.ctx, registry=self.registry)
+        except Exception:  # noqa: BLE001
+            return ""
 
     async def _try_app_map(self, text: str, say: Any) -> Any:
         """Replay a saved path for this request: True when it finished the task,
