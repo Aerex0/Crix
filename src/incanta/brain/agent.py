@@ -491,7 +491,8 @@ class IncantaAgent:
             self.ctx.emit("state", state="thinking")
             scope = await self._app_scope(text, images)
             if not (await self._fast_path(text, images, say, scope)):
-                if self._wants_screen(text, images):
+                if self._wants_screen(text, images, scope):
+                    await self._focus_scope(scope)
                     replay = await self._try_app_map(text, say)
                     if replay is not True:
                         await self._screen_turn(text, say, replay)
@@ -627,10 +628,20 @@ class IncantaAgent:
         say(f"I stopped after {self.max_steps} steps. Tell me if you want me to keep going.")
 
     # -- screen mode --------------------------------------------------------
-    def _wants_screen(self, text: str, images: list[bytes]) -> bool:
+    def _wants_screen(self, text: str, images: list[bytes], scope: Any = None) -> bool:
         if self.screen_mode == "never" or images:
             return False
-        return self.screen_mode == "always" or use_screen(text)
+        # A named or focused app means "work in that window": look and click,
+        # instead of letting the tool-calling model reach for other tools.
+        return self.screen_mode == "always" or scope is not None or use_screen(text)
+
+    async def _focus_scope(self, scope: Any) -> None:
+        """Bring a named app's window forward, so screen mode looks at it and not at the terminal."""
+        if scope is None or getattr(scope, "why", "") != "named":
+            return
+        result = await self.registry.call("focus_window", {"query": scope.app_id}, self.ctx)
+        if not result.ok:
+            log.info("could not focus %s: %s", scope.app_id, result.output)
 
     def _channel_hint(self, text: str) -> str:
         try:

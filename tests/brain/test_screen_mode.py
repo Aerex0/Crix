@@ -358,3 +358,31 @@ def test_screen_mode_uses_the_main_model_unless_a_screen_model_is_configured(reg
     assert IncantaAgent(ctx, registry, llm=main).screen_llm is main
     sections["llm.screen"] = {"provider": "gemini"}
     assert IncantaAgent(ctx, registry, llm=main).screen_llm is screen
+
+
+def test_a_named_or_focused_app_goes_to_screen_mode(registry, ctx):
+    from incanta.brain.appscope import AppScope
+
+    agent = IncantaAgent(ctx, registry, llm=object())
+    agent.screen_mode = "auto"
+    scope = AppScope("thunar", "aerex - Thunar", "named")
+    assert agent._wants_screen("in thunar, open documents", [], scope)
+    assert not agent._wants_screen("open documents", [], None)
+    assert not agent._wants_screen("in thunar, open documents", [b"img"], scope)
+
+
+async def test_a_named_app_is_focused_before_looking(registry, ctx, monkeypatch):
+    from incanta.brain.appscope import AppScope
+    from incanta.core.tools import ToolResult
+
+    calls = []
+
+    async def call(name, args, c):
+        calls.append((name, args))
+        return ToolResult(ok=True, output="")
+
+    agent = IncantaAgent(ctx, registry, llm=object())
+    monkeypatch.setattr(agent.registry, "call", call)
+    await agent._focus_scope(AppScope("thunar", "aerex - Thunar", "named"))
+    await agent._focus_scope(AppScope("thunar", "aerex - Thunar", "focused"))
+    assert calls == [("focus_window", {"query": "thunar"})]
