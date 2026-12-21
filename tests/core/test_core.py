@@ -136,7 +136,8 @@ async def test_broker():
 
 @pytest.mark.parametrize(
     "text,expected",
-    [("yes please", True), ("yeah go ahead", True), ("no", False), ("don't do that", False), ("hmm", None), ("okay", True)],
+    [("yes please", True), ("yeah go ahead", True), ("no", False), ("don't do that", False), ("hmm", None), ("okay", True),
+     ("y", True), ("n", False), (" Y. ", True), ("y no", False), ("yo", None)],
 )
 def test_yes_no(text, expected):
     assert parse_yes_no(text) is expected

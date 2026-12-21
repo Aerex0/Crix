@@ -32,6 +32,11 @@ NO = re.compile(r"\b(no|nope|nah|don'?t|stop|cancel|abort|never ?mind|wait|negat
 
 def parse_yes_no(text: str) -> bool | None:
     """Interpret a spoken answer. Returns None if unclear. "No" wins ties."""
+    whole = text.strip().strip(".!").lower()
+    if whole == "y":
+        return True
+    if whole == "n":
+        return False
     if NO.search(text):
         return False
     if YES.search(text):
