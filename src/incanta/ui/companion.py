@@ -203,7 +203,8 @@ def layout_pill(monitor: Monitor, anchor: tuple[float, float] | None, *, width: 
     else:
         ax, ay = to_local(*anchor, monitor)
         x = ax - width / 2
-        y = ay + 36 if ay + 36 + height + margin <= monitor.height else ay - 36 - height
+        # Below the cursor label when there is room, else above the target.
+        y = ay + 58 if ay + 58 + height + margin <= monitor.height else ay - 36 - height
     x = min(max(x, margin), max(margin, monitor.width - width - margin))
     y = min(max(y, margin), max(margin, monitor.height - height - margin))
     bw, bh = 64.0, height - 14
