@@ -313,6 +313,10 @@ USE_SCREEN_SCHEMA = {
 }
 
 
+# Tool categories that mean the request is about an app's UI; use_screen is offered only then.
+UI_CATEGORIES = frozenset({"screen", "input"})
+
+
 def use_screen(task: str) -> bool:
     """True when the request is about working an app's UI rather than calling a tool.
 
@@ -489,14 +493,17 @@ class IncantaAgent:
         self.history.append({"role": "user", "content": text})
         if images:
             await self._attach_images(images, "The user shared this image.", from_screen=False)
+        from incanta.brain.toolselect import match_categories
+
         self.tool_selector.begin_turn(text, self.ctx)
+        ui_words = bool(match_categories(text, set(UI_CATEGORIES)))
         self._last_said = time.monotonic()
         nudged = False
         for step in range(self.max_steps):
             self.ctx.emit("state", state="thinking")
             tools = self.tool_selector.schemas(self.ctx)  # recomputed: load_tools can add categories
-            if self.screen_mode != "never":
-                tools = [*tools, USE_SCREEN_SCHEMA]
+            if self.screen_mode != "never" and (ui_words or self.tool_selector.active(self.ctx) & UI_CATEGORIES):
+                tools = [*tools, USE_SCREEN_SCHEMA]  # ~100 tokens: only when the request is about a UI
             messages = [{"role": "system", "content": system}, *self._trimmed()]
             content, calls, extra = await self._complete(messages, tools, say)
             muted = bool(extra.pop("_muted", False))

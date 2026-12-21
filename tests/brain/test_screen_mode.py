@@ -203,11 +203,25 @@ async def test_json_mode_can_switch_to_screen_mode(registry, ctx):
     llm = Mixed()
     agent, log, _ = make_agent(ctx, registry, llm)
     agent.screen_mode = "auto"
-    out = await collect(agent, "save my work")
+    out = await collect(agent, "save what I am typing")
     assert [raw for _, raw in log] == ["key ctrl+s"]
     assert out == ["Saved it."]
     assert any(t["function"]["name"] == "use_screen" for t in llm.tools)
     assert any(m["role"] == "tool" and m["content"] == "Saved" for m in agent.history)
+
+
+async def test_use_screen_is_only_offered_for_ui_requests(registry, ctx):
+    class Plain(StreamLLM):
+        async def stream(self, messages, tools=None, **kw):
+            self.tools = tools
+            for c in text_chunks("It is noon."):
+                yield c
+
+    llm = Plain([])
+    agent, _, _ = make_agent(ctx, registry, llm)
+    agent.screen_mode = "auto"
+    await collect(agent, "what time is it")
+    assert not any(t["function"]["name"] == "use_screen" for t in llm.tools or [])
 
 
 @pytest.mark.parametrize("task, want", [
