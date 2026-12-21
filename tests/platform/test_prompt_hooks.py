@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
+import pytest
 from appmap_fakes import search_table
 
 from incanta.brain import prompt
 from incanta.core.context import ToolContext
 from incanta.memory.app_notes import get_notes
 from incanta.skills.appmaps import ExecutedStep, record_success
-
-
-import pytest
 
 
 @pytest.fixture(autouse=True)
