@@ -152,6 +152,25 @@ async def test_voice_confirm_inside_turn(running):
     await wait_for(lambda: "Deleted." in tts.texts)
 
 
+async def test_saying_no_during_a_countdown_cancels_it(running):
+    rt, mic, player, stt, tts, wake, agent = build(["press send", "no stop"])
+    player.auto_finish = True
+    results = []
+
+    async def run_turn(text):
+        results.append(await rt.broker.countdown("Pressing Send", 3, emit=rt.ctx.emit))
+        yield "Sent." if results[-1] else "Stopped."
+
+    agent.run_turn = run_turn
+    running(rt)
+    await rt.control("toggle")
+    mic.push(speechlike(15) + silence(10))
+    await wait_for(lambda: rt.state is State.LISTENING and rt._purpose == "confirm")
+    mic.push(speechlike(10) + silence(10))
+    await wait_for(lambda: results == [False])
+    await wait_for(lambda: "Stopped." in tts.texts)
+
+
 async def test_dictation_mode(running):
     rt, mic, player, stt, tts, wake, agent = build(["start dictation", "hello world period", "stop dictation"])
     player.auto_finish = True

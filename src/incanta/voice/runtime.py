@@ -255,7 +255,9 @@ class VoiceRuntime:
         self._unsubs = [
             self.bus.subscribe(self.followups.on_event, {"tool_call", "tool_result", "ui_candidates"}),
             self.bus.subscribe(self.narrator.on_event, {"tool_call", "line_dispatched"}),
+            self.bus.subscribe(self._on_countdown, {"confirm_countdown"}),
         ]
+        self._countdown_task: asyncio.Task | None = None
 
     # ------------------------------------------------------------ context
     def _make_context(self) -> Any:
@@ -465,6 +467,27 @@ class VoiceRuntime:
             self._spawn_turn(self._turn_from_audio(hit.audio, strip_wake=True, fallback=hit.remainder, turn_id=turn_id))
         else:
             self.start_listening("command", self.s.listen_timeout_s, chime="wake")
+
+    # ------------------------------------------------------- countdowns
+    def _on_countdown(self, ev: Any) -> None:
+        """A countdown pill is up ("Pressing Send in 3…"): listen for "no" / "yes" meanwhile."""
+        if self.mic is None or self.stt is None or self._confirming:
+            return
+        if self._countdown_task is not None and not self._countdown_task.done():
+            return
+        try:
+            self._countdown_task = asyncio.ensure_future(self._listen_countdown(dict(ev.data)))
+        except RuntimeError:  # no running loop (emitted from a thread)
+            pass
+
+    async def _listen_countdown(self, data: dict[str, Any]) -> bool | None:
+        seconds = max(1.0, float(data.get("seconds") or 3.0))
+        audio = await self.listen_once(seconds)
+        if audio is None:
+            return None
+        text = await asyncio.to_thread(self.stt.transcribe, audio)
+        self.bus.emit("transcript", text=text, final=True)
+        return self.broker.answer_text(text)
 
     async def listen_once(self, timeout: float) -> np.ndarray | None:
         """Listen for one utterance (used by confirm). None on silence."""
