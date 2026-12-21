@@ -1031,6 +1031,20 @@ async def _load_models(args: argparse.Namespace) -> dict[str, Any]:
     return {"tts": tts, "stt": stt, "vad": vad, "wake": wake}
 
 
+def _start_killswitch(rt: "VoiceRuntime") -> Any:
+    """Arm the stop keys: Esc twice (or the stop key) interrupts whatever is running."""
+    try:
+        from incanta.core import killswitch
+
+        sw = killswitch.start(rt.bus, on_stop=rt.interrupt)
+        bound, how = sw.status()
+        log.info("kill switch: %s", how if bound else f"not bound ({how}); drive mode stays off")
+        return sw
+    except Exception as exc:  # noqa: BLE001 - background mode still works without it
+        log.warning("kill switch unavailable: %s", exc)
+        return None
+
+
 async def _amain(args: argparse.Namespace) -> int:
     from incanta.voice.audio import MicStream, Player
     from incanta.voice.ptt import serve
@@ -1049,6 +1063,7 @@ async def _amain(args: argparse.Namespace) -> int:
     from incanta.core.clock import install as install_clock
 
     install_clock(rt.bus, origin="voice")
+    switch = _start_killswitch(rt)
     ui = None if args.no_ui else await _start_ui(rt)
     background = await _start_background(rt)
     loop = asyncio.get_running_loop()
@@ -1080,6 +1095,8 @@ async def _amain(args: argparse.Namespace) -> int:
             await rt.run_audio()
     finally:
         rt.stop()
+        if switch is not None:
+            switch.disarm()
         if mic is not None:
             await mic.stop()
         if player is not None:
