@@ -98,7 +98,7 @@ async def test_risky_press_asks_first(helper, settled):
     ctx = ToolContext()  # default confirm declines
     await REGISTRY.call("ui_elements", {}, ctx)
     r = await REGISTRY.call("press_element", {"element": 5}, ctx)
-    assert not r.ok and "Cancelled" in r.output
+    assert not r.ok and "declined" in r.output
     assert "el_act" not in [c for c, _ in helper.calls]
     ok_ctx = _approve()
     await REGISTRY.call("ui_elements", {}, ok_ctx)
@@ -106,26 +106,21 @@ async def test_risky_press_asks_first(helper, settled):
 
 
 async def test_safety_gate_is_used_when_present(helper, settled, monkeypatch):
-    import sys
-    import types
+    from incanta.safety import gate
 
     seen = {}
-    gate = types.ModuleType("incanta.safety.gate")
 
-    def check(call, ctx, target=None):
+    def check(action, ctx, target=None, *, table=None):
         seen["target"] = target
-        return types.SimpleNamespace(decision="deny", reason="sending mail needs the user")
+        return gate.deny("sending mail needs the user")
 
-    gate.check = check
-    monkeypatch.setitem(sys.modules, "incanta.safety.gate", gate)
-    import incanta.safety as safety_pkg
-
-    monkeypatch.setattr(safety_pkg, "gate", gate, raising=False)
+    monkeypatch.setattr(gate, "check", check)
     ctx = ToolContext()
     await REGISTRY.call("ui_elements", {}, ctx)
     r = await REGISTRY.call("press_element", {"element": 1}, ctx)
     assert not r.ok and "sending mail needs the user" in r.output
     assert seen["target"].name == "Send"
+    assert not any(c[1].get("action") == "press" for c in helper.calls)
 
 
 async def test_type_into_element(helper, settled, monkeypatch):

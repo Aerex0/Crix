@@ -18,14 +18,6 @@ from incanta.perception import elements as el_mod
 from incanta.perception.elements import Element
 from incanta.perception.settle import wait_settle
 
-# Words that make a press consequential enough to ask, when no safety gate is available.
-_RISKY = re.compile(
-    r"\b(delete|remove|erase|discard|send|submit|pay|buy|purchase|order|checkout|transfer|"
-    r"uninstall|format|wipe|reset|publish|post|sign out|log out|empty trash|overwrite|confirm)\b",
-    re.IGNORECASE,
-)
-
-
 def _cfg(key: str, default: Any) -> Any:
     try:
         from incanta.config import get_config
@@ -50,27 +42,22 @@ def _label(el: Element) -> str:
     return f'#{el.id} {el.role} "{name}"' if name else f"#{el.id} {el.role}"
 
 
-async def _gate(ctx: ToolContext, tool_name: str, el: Element, args: dict[str, Any]) -> str | None:
-    """Let the safety gate judge the *element*, not just the tool. Returns a refusal or None."""
+async def _gate(ctx: ToolContext, tool_name: str, el: Element, args: dict[str, Any]) -> ToolResult | None:
+    """Mode, then the safety gate, judging the *element* rather than the tool. A result to return, or None."""
+    from incanta.core.preflight import Blocked, before
+
+    verb = {"press_element": "press", "type_into_element": "type", "focus_element": "focus"}.get(tool_name, tool_name)
+    step: dict[str, Any] = {"id": el.id}
+    if args.get("text") is not None:
+        step["text"] = args["text"]
     try:
-        from incanta.safety import gate  # type: ignore[attr-defined]
-    except Exception:  # noqa: BLE001
-        gate = None
-    if gate is not None and hasattr(gate, "check"):
-        verb = {"press_element": "press", "type_into_element": "type", "focus_element": "focus"}.get(tool_name, tool_name)
-        step = {"id": el.id} if args.get("text") is None else {"id": el.id, "text": args["text"]}
-        verdict = gate.check({"verb": verb, "args": step}, ctx, target=el)
-        if asyncio.iscoroutine(verdict):
-            verdict = await verdict
-        kind = str(getattr(verdict, "decision", "allow") or "allow").lower()
-        reason = str(getattr(verdict, "reason", "") or "")
-        if "deny" in kind:
-            return f"Refused to touch {_label(el)}: {reason or 'blocked by safety rules'}."
-        if "confirm" in kind:
-            await ctx.require(Risk.MEDIUM, reason or f"{tool_name.replace('_', ' ')} {_label(el)}", tool=tool_name)
-        return None
-    if _RISKY.search(el.name or ""):
-        await ctx.require(Risk.MEDIUM, f"{tool_name.replace('_', ' ')} {_label(el)}", tool=tool_name)
+        await before(ctx, "element", {"verb": verb, "args": step}, target=el,
+                     what=f"{tool_name.replace('_', ' ')} {_label(el)}")
+    except Blocked as e:
+        if e.simulate:
+            return ToolResult(ok=True, output=f"[dry-run] would {verb} {_label(el)}.", data={"reason": "dry_run"})
+        return ToolResult(ok=False, output=f"Refused to touch {_label(el)}: {e.reason or 'blocked by safety rules'}.",
+                          data={"reason": "denied"})
     return None
 
 
@@ -109,9 +96,9 @@ async def _run(ctx: ToolContext, tool_name: str, element: Any, action: str, text
         return _failure(el_id, el_mod.ActResult(False, "unknown_id")), None
     if action in ("type", "set") and not el.editable:
         return _failure(el_id, el_mod.ActResult(False, "not_editable", f"#{el_id} is a {el.role}, not a text field")), el
-    refusal = await _gate(ctx, tool_name, el, {"element": el_id, "text": text})
-    if refusal:
-        return ToolResult(ok=False, output=refusal, data={"reason": "denied"}), el
+    stopped = await _gate(ctx, tool_name, el, {"element": el_id, "text": text})
+    if stopped is not None:
+        return stopped, el
     since = time.monotonic()
     res = await el_mod.act(ctx, el_id, action, text)
     if not res.ok:
