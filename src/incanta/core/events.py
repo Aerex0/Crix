@@ -11,7 +11,11 @@ Event kinds (``kind`` string, payload is a dict):
   tool_call      {"name", "args", "risk"}
   tool_result    {"name", "ok", "output", "elapsed"}
   confirm        {"id", "prompt", "risk"}              waiting for a yes/no
-  confirm_result {"id", "approved": bool}
+  confirm_result {"id", "approved": bool, "how"?}       how: now | cancel | voice | timeout (countdowns)
+  confirm_countdown {"id", "prompt", "seconds", "risk", "on_timeout"}  "Pressing Send in 3… [Cancel] [Now]";
+                 answer with BROKER.answer(bool, id=...) or BROKER.answer_text(speech)
+  safety         {"decision", "reason", "rule"}         the gate refused a step
+  privacy        {"private_app"} | {"consent", "granted", "label"}
   plan           {"steps": [str]}                      optional plan narration
   notify         {"title", "body", "urgency"}          proactive notices (watchers)
   job_finished   {"id", "command", "code", "output"}   a background shell job ended
