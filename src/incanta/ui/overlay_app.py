@@ -830,7 +830,10 @@ class CompanionLayer:
             self.redraw()
 
     def answer(self, approved: bool) -> None:
-        post(self.args.url, self.args.token, "/api/confirm", {"approved": approved})
+        body: dict = {"approved": approved, "how": "now" if approved else "cancel"}
+        if self.model.countdown is not None and self.model.countdown.id:
+            body["id"] = self.model.countdown.id  # answer this countdown, not whatever is oldest
+        post(self.args.url, self.args.token, "/api/confirm", body)
         self.model.countdown = None
         self.redraw()
 
