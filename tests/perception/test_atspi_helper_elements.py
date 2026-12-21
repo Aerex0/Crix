@@ -12,6 +12,25 @@ import pytest
 from incanta.perception.atspi import HELPER_PATH
 
 
+def _set_contents(o, t):
+    o.did.append(("set", t))
+    if not getattr(o, "stubborn", False):  # a stubborn field keeps its old text
+        o.text = t
+    return True
+
+
+def _insert(o, pos, t, n):
+    o.did.append(("insert", pos, t))
+    o.text = (o.text or "")[:pos] + t + (o.text or "")[pos:]
+    return True
+
+
+def _delete(o, a, b):
+    o.did.append(("delete", a, b))
+    o.text = (o.text or "")[:a] + (o.text or "")[b:]
+    return True
+
+
 @pytest.fixture
 def h(monkeypatch):
     spec = importlib.util.spec_from_file_location("atspi_helper_under_test", HELPER_PATH)
@@ -26,9 +45,9 @@ def h(monkeypatch):
         ),
         Component=types.SimpleNamespace(grab_focus=lambda o: o.did.append("focus") or True),
         EditableText=types.SimpleNamespace(
-            set_text_contents=lambda o, t: o.did.append(("set", t)) or True,
-            insert_text=lambda o, pos, t, n: o.did.append(("insert", pos, t)) or True,
-            delete_text=lambda o, a, b: True,
+            set_text_contents=_set_contents,
+            insert_text=_insert,
+            delete_text=_delete,
         ),
         Text=types.SimpleNamespace(
             get_character_count=lambda o: len(o.text or ""),
@@ -157,6 +176,25 @@ def test_el_act_text_and_focus(h):
     assert h.el_act("42:/f", "explode", **base)["error"] == "bad_action"
     field.role = "password text"
     assert h.el_act("42:/f", "set", text="x", **dict(base, role="password text"))["error"] == "refused"
+
+
+def test_set_text_replaces_everything_when_the_first_try_leaves_old_text(h):
+    field = Acc("text", "Location", (0, 0, 200, 20), states=("showing", "editable", "enabled"),
+                text="/home/aerex/", editable=True, actions=())
+    field.stubborn = True
+    res = h.act_obj(field, "set_text", "/home/aerex/Documents")
+    assert res == {"ok": True, "method": "insert_text"}
+    assert field.text == "/home/aerex/Documents"
+    assert ("delete", 0, 12) in field.did
+
+
+def test_set_text_reports_failure_when_the_text_never_matches(h):
+    field = Acc("text", "Location", (0, 0, 200, 20), states=("showing", "editable", "enabled"),
+                text="old", editable=True, actions=())
+    field.stubborn = True
+    h.Atspi.EditableText.insert_text = lambda o, pos, t, n: True  # accepts the call, changes nothing
+    res = h.act_obj(field, "set_text", "new")
+    assert res["ok"] is False and "exactly" in res["error"]
 
 
 def test_watch_log_and_waiter(h):

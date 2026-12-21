@@ -116,6 +116,17 @@ def _text_value(obj, role: str) -> str | None:
     return None
 
 
+def _text_is(obj, want: str) -> bool:
+    """True when the field now holds exactly ``want``; fields that cannot be read back are trusted."""
+    try:
+        if obj.get_text_iface() is None:
+            return True
+        n = Atspi.Text.get_character_count(obj)
+        return (Atspi.Text.get_text(obj, 0, n) or "") == want
+    except Exception:
+        return True
+
+
 def list_apps() -> list[dict]:
     desk = Atspi.get_desktop(0)
     out = []
@@ -359,15 +370,17 @@ def act_obj(obj, action: str, text: str | None = None) -> dict:
                 return {"ok": False, "error": "element is not editable text"}
             if obj.get_component_iface() is not None:
                 _safe(lambda: Atspi.Component.grab_focus(obj))
-            if ET.set_text_contents(obj, text or ""):
+            want = text or ""
+            if ET.set_text_contents(obj, want) and _text_is(obj, want):
                 return {"ok": True, "method": "set_text_contents"}
-            # Some toolkits only implement insert.
+            # Some toolkits only implement insert, and GTK location bars can keep
+            # the old text next to the new: clear everything, insert, read back.
             n = Atspi.Text.get_character_count(obj) if obj.get_text_iface() is not None else 0
             if n:
                 ET.delete_text(obj, 0, n)
-            if ET.insert_text(obj, 0, text or "", len((text or "").encode())):
+            if ET.insert_text(obj, 0, want, len(want.encode())) and _text_is(obj, want):
                 return {"ok": True, "method": "insert_text"}
-            return {"ok": False, "error": "toolkit refused to set text"}
+            return {"ok": False, "error": "toolkit did not keep the text exactly as given"}
         if action == "select":
             parent = _safe(obj.get_parent)
             has_sel = parent is not None and parent.get_selection_iface() is not None
