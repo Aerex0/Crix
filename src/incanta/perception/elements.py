@@ -240,9 +240,19 @@ class ElementTable:
         if not self.elements:
             return head + " no actionable elements"
         shown, dupes, cut = self.pick(max(1, int(max_items)))
+        hidden = 0
+        try:  # password fields never reach the model; secret-looking values are masked
+            from incanta.safety.privacy import filter_elements
+
+            safe = filter_elements(shown)
+            hidden, shown = len(shown) - len(safe), safe
+        except Exception:  # noqa: BLE001
+            log.debug("privacy filter unavailable", exc_info=True)
         lines = [f"{head} {len(self.elements)} elements"]
         lines += [e.line(coords) for e in shown]
         more = []
+        if hidden:
+            more.append(f"{hidden} private field{'s' if hidden != 1 else ''} hidden")
         if cut:
             more.append(f"{cut} lower-priority not shown")
         if dupes:

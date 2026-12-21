@@ -188,3 +188,19 @@ async def test_act_helper_failure(helper):
 async def test_turn_context(helper):
     text = await elements.turn_context(ToolContext(), max_items=2)
     assert text.splitlines()[0].startswith('window "Compose - Mailer"') and len(text.splitlines()) == 4
+
+
+def test_render_hides_password_fields_and_masks_secrets():
+    def mk(i, role, name, value=None, states=("enabled",)):
+        return Element(i, role, name, value, frozenset(states), (0, i * 30, 100, 20), "app", (1, f"/a/{i}"))
+
+    table = ElementTable([
+        mk(1, "entry", "User", "ana"),
+        mk(2, "password text", "Password", "hunter2", ("enabled", "editable")),
+        mk(3, "entry", "API key", "sk-or-v1-0123456789abcdefghij", ("enabled", "editable")),
+    ], "Login", "app", time.monotonic())
+    text = table.render()
+    assert "#2" not in text and "hunter2" not in text
+    assert "0123456789abcdef" not in text and "#3" in text
+    assert "1 private field hidden" in text
+    assert table.get(2) is not None  # the gate still sees it
