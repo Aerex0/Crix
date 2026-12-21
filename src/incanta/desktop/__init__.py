@@ -203,8 +203,12 @@ def find_apps(query: str, entries: list[DesktopEntry] | None = None, limit: int 
         name = e.name.lower()
         bin_ = e.binary()
         short_id = e.id.lower().split(".")[-1]
-        if q in (name, bin_, e.id.lower(), short_id):
+        if q in (name, e.id.lower(), short_id):
             s = 200.0
+        elif q == bin_:
+            # Several launchers can run one binary (thunar and its Bulk Rename tool):
+            # the one named after it must win.
+            s = 190.0
         else:
             s = max(
                 fuzz.WRatio(q, name) + (25 if name.startswith(q) else 0),

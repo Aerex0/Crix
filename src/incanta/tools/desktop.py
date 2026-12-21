@@ -347,7 +347,7 @@ def _launch_and_wait(argv: list[str], label: str, entry: DesktopEntry | None, ti
     return f"Started {label}; no window appeared yet (it may still be loading)."
 
 
-_EXACT_APP_SCORE = 200.0
+_EXACT_APP_SCORE = 190.0  # an exact name, id or binary match
 
 
 def folder_named(name: str, home: Path | None = None) -> Path | None:

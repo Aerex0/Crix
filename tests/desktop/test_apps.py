@@ -77,3 +77,11 @@ def test_folder_named_finds_home_folders_by_spoken_name(tmp_path):
     assert folder_named("notes.txt", home=tmp_path) is None
     assert folder_named("go back", home=tmp_path) is None
     assert folder_named("", home=tmp_path) is None
+
+
+def test_the_launcher_named_after_the_binary_beats_its_helper_tools(tmp_path):
+    apps = tmp_path / "applications"
+    _write(apps, "thunar.desktop", "Name=Thunar File Manager\nExec=thunar %F\n")
+    _write(apps, "thunar-bulk-rename.desktop", "Name=Bulk Rename\nExec=thunar --bulk-rename %F\n")
+    pool = list_desktop_entries([apps], include_hidden=True)
+    assert find_apps("thunar", pool)[0][1].id == "thunar"
