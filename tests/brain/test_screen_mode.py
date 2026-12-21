@@ -344,3 +344,17 @@ async def test_a_done_that_keeps_failing_is_accepted_after_two_doubts(registry, 
     agent, log, _ = make_agent(ctx, registry, llm)
     out = await collect(agent, "go")
     assert out == ["Now in /a/Nowhere"] and len(llm.seen) == 3
+
+
+def test_screen_mode_uses_the_main_model_unless_a_screen_model_is_configured(registry, ctx, monkeypatch):
+    from incanta.brain import agent as agent_module
+    from incanta.brain import llm as llm_module
+
+    main = object()
+    screen = object()
+    monkeypatch.setattr(llm_module, "get_llm", lambda role="main": screen if role == "screen" else main)
+    sections: dict = {}
+    monkeypatch.setattr(agent_module, "get_config", lambda: SimpleNamespace(section=lambda name: sections.get(name, {}), get=lambda k, d=None: d))
+    assert IncantaAgent(ctx, registry, llm=main).screen_llm is main
+    sections["llm.screen"] = {"provider": "gemini"}
+    assert IncantaAgent(ctx, registry, llm=main).screen_llm is screen

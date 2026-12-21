@@ -359,6 +359,7 @@ class IncantaAgent:
 
         self.tool_selector = ToolSelector(registry)
         self._llm = llm
+        self._screen_llm: Any = None
         self.use_router = use_router and bool(cfg.get("agent.router", True))
         self.max_steps = int(cfg.get("agent.max_steps", 25))
         self.history_tokens = int(cfg.get("agent.history_tokens", 16000))
@@ -407,6 +408,22 @@ class IncantaAgent:
 
             self._llm = get_llm("main")
         return self._llm
+
+    @property
+    def screen_llm(self) -> Any:
+        """The model for screen mode: ``[llm.screen]`` when configured, else the main model.
+
+        Screen mode needs a fast model that can see; the main model is often a
+        free text-only one, so the two can differ.
+        """
+        if self._screen_llm is None:
+            if get_config().section("llm.screen"):
+                from incanta.brain.llm import get_llm
+
+                self._screen_llm = get_llm("screen")
+            else:
+                self._screen_llm = self.llm
+        return self._screen_llm
 
     @property
     def busy(self) -> bool:
@@ -737,7 +754,7 @@ class IncantaAgent:
                             tools={t.name for t in self.registry.all(llm_only=True)})
         dispatcher = Dispatcher(self.ctx, factory(obs.frame, obs.table), turn_id=turn_id, say=say)
         stats = StreamStats()
-        stream = _text_stream(self.llm, messages, stats)
+        stream = _text_stream(self.screen_llm, messages, stats)
         first = True
         try:
             async for delta in stream:
@@ -764,8 +781,9 @@ class IncantaAgent:
         from incanta.brain.prompt import build_screen_prompt
 
         frame = getattr(obs, "frame", None)
-        see = frame is not None and await self._can_see(getattr(self.llm, "provider", ""), getattr(self.llm, "model", ""))
-        see = see and await self._share_ok(self.llm)
+        llm = self.screen_llm
+        see = frame is not None and await self._can_see(getattr(llm, "provider", ""), getattr(llm, "model", ""))
+        see = see and await self._share_ok(llm)
         msgs: list[dict[str, Any]] = [{"role": "system", "content": build_screen_prompt(self.ctx, image=see, table=obs.table is not None)}]
         for lines, result in steps[-self.screen_history:]:
             msgs.append({"role": "assistant", "content": lines or "(no lines)"})
