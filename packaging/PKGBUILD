@@ -3,10 +3,10 @@ pkgname=incanta-git
 _pkgname=incanta
 pkgver=0.2.0.r0.g0000000
 pkgrel=1
-pkgdesc="Voice-controlled AI operator for the Linux desktop (Wayland/X11, offline-capable)"
+pkgdesc="Talk to your Linux computer and it does the work (Wayland and X11)"
 arch=('any')
 url="https://github.com/Aerex0/Incanta"
-license=('MIT')
+license=('Apache-2.0')
 depends=(
   'python' 'python-openai' 'python-httpx' 'python-dotenv' 'python-yaml' 'python-rich'
   'python-psutil' 'python-rapidfuzz' 'python-numpy' 'python-pillow' 'python-aiohttp'
@@ -30,7 +30,6 @@ optdepends=(
   'ffmpeg: voice from the phone remote'
   'qrencode: QR code for the phone remote'
   'tesseract: OCR fallback'
-  'ollama: fully offline LLM'
 )
 provides=("$_pkgname")
 conflicts=("$_pkgname")
@@ -53,10 +52,10 @@ package() {
   cd "$_pkgname"
   python -m installer --destdir="$pkgdir" dist/*.whl
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm755 install.sh "$pkgdir/usr/share/$_pkgname/install.sh"
   # systemd --user unit runs the system-wide binary
   sed 's|%h/.local/bin/incanta|/usr/bin/incanta|' packaging/incanta.service | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/incanta.service"
   install -Dm644 packaging/incanta.desktop "$pkgdir/usr/share/applications/incanta.desktop"
-  install -Dm644 packaging/incanta-overlay.desktop "$pkgdir/usr/share/$_pkgname/incanta-overlay.desktop"
 }

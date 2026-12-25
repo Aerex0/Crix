@@ -180,7 +180,7 @@ def test_install_sh_syntax_and_help():
 
 
 def test_packaging_files_exist():
-    for f in ("PKGBUILD", "incanta.service", "incanta-overlay.desktop"):
+    for f in ("PKGBUILD", "incanta.service", "incanta.desktop"):
         assert (ROOT / "packaging" / f).is_file()
     unit = (ROOT / "packaging" / "incanta.service").read_text()
     assert "incanta run" in unit and "Restart=on-failure" in unit and "graphical-session.target" in unit
