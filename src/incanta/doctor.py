@@ -150,14 +150,14 @@ def check_input() -> list[Check]:
             out.append(Check("/dev/uinput", OK, "writable", group="input"))
         else:
             out.append(Check("/dev/uinput", WARN, "not writable by you (ydotoold must run as root or you need the input group)",
-                             "sudo usermod -aG input $USER and add a udev rule: KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\"; then re-login",
+                             "sudo usermod -aG input $USER and add a udev rule: KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\"; then log out and back in (Linux only applies group memberships at login)",
                              group="input"))
     try:
         in_group = "input" in {grp.getgrgid(g).gr_name for g in os.getgroups()}
     except (KeyError, OSError):
         in_group = False
     out.append(Check("input group", OK if in_group else WARN, "member" if in_group else "not a member",
-                     "" if in_group else "sudo usermod -aG input $USER  (then log out and back in)", group="input"))
+                     "" if in_group else "sudo usermod -aG input $USER, then log out and back in — Linux grants group memberships only at login, so already-running programs keep the old groups until then", group="input"))
     if st == "wayland" and not which("wtype"):
         out.append(Check("wtype", WARN, "not installed (fast Unicode typing on wlroots)", "Install wtype", ["wtype"], group="input"))
     if st == "x11" and not which("xdotool"):
@@ -294,7 +294,7 @@ def check_models() -> list[Check]:
         return [Check("Voice models", WARN, f"config unavailable: {e}", group="voice")]
     whisper = _hf_cached("faster-whisper") + _hf_cached("distil-whisper")
     out.append(Check("STT model", OK if whisper else WARN, ", ".join(whisper) or "faster-whisper not downloaded yet",
-                     "" if whisper else "It downloads on first use (~150-500 MB); run `incanta voice` once while online.", group="voice"))
+                     "" if whisper else "Run `incanta setup models` to download it now (~150-500 MB).", group="voice"))
     files = {p.name for p in mdir.glob("*")} if mdir.exists() else set()
     kokoro = sorted(f for f in files if f.startswith("kokoro") and f.endswith(".onnx"))
     if tts_engine in ("auto", "kokoro"):
@@ -302,14 +302,14 @@ def check_models() -> list[Check]:
             out.append(Check("TTS model", OK, f"Kokoro: {', '.join(kokoro)}", group="voice"))
         elif which("espeak-ng"):
             out.append(Check("TTS model", WARN, "Kokoro not downloaded; espeak-ng fallback available",
-                             "It downloads on first use (~90 MB).", group="voice"))
+                             "Run `incanta setup models` to download it now (~335 MB with voices).", group="voice"))
         else:
             out.append(Check("TTS model", WARN, "Kokoro not downloaded and espeak-ng missing",
                              "Install espeak-ng for an instant offline voice", ["espeak-ng"], group="voice"))
     else:
         out.append(Check("TTS model", OK, f"engine={tts_engine}", group="voice"))
     out.append(Check("VAD model", OK if "silero_vad.onnx" in files else WARN,
-                     "silero_vad.onnx" if "silero_vad.onnx" in files else "not downloaded yet (2 MB, on first use)", group="voice"))
+                     "silero_vad.onnx" if "silero_vad.onnx" in files else "not downloaded yet (run `incanta setup models`; 2 MB)", group="voice"))
     try:
         from incanta.voice.wakeword import find_wake_model
 
