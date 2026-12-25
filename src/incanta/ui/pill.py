@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 LABELS = {
@@ -42,9 +42,13 @@ class Placement:
 
     center_x: float
     top: float
+    monitor: str = ""
 
     def moved(self, dx: float, dy: float) -> Placement:
-        return Placement(self.center_x + dx, self.top + dy)
+        return replace(self, center_x=self.center_x + dx, top=self.top + dy)
+
+    def on_monitor(self, monitor: str) -> Placement:
+        return replace(self, monitor=monitor)
 
     def margins(self, width: int, height: int, screen_w: int, screen_h: int) -> tuple[int, int]:
         left = round(self.center_x - width / 2)
@@ -66,7 +70,7 @@ def load_placement(screen_w: int, path: Path | None = None) -> Placement:
     path = path or state_file()
     try:
         data = json.loads(path.read_text())
-        return Placement(float(data["center_x"]), float(data["top"]))
+        return Placement(float(data["center_x"]), float(data["top"]), str(data.get("monitor", "")))
     except (OSError, ValueError, KeyError, TypeError):
         return default_placement(screen_w)
 
@@ -74,4 +78,9 @@ def load_placement(screen_w: int, path: Path | None = None) -> Placement:
 def save_placement(placement: Placement, path: Path | None = None) -> None:
     path = path or state_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"center_x": placement.center_x, "top": placement.top}))
+    path.write_text(json.dumps({"center_x": placement.center_x, "top": placement.top, "monitor": placement.monitor}))
+
+
+def pick_monitor(saved: str, available: list[str]) -> int:
+    """Index of the saved monitor if it is connected, else the first one."""
+    return available.index(saved) if saved in available else 0
