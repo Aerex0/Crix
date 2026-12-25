@@ -51,7 +51,7 @@ uv run incanta doctor                    # tells you exactly what's missing and 
 uv run incanta                           # say "Hey Incanta"
 ```
 
-Run it in the background, started at every login, with the orb showing that it is running:
+Run it in the background, started at every login. A small orb at the top of the screen shows that it is running: hover it to type a command, drag it anywhere, and longer answers appear as cards under it.
 
 ```bash
 uv run incanta service install           # add --no-mic to type into the orb instead of talking
@@ -168,7 +168,7 @@ claude mcp add incanta -- uv --directory /path/to/Incanta run incanta mcp
 | `incanta chat`, `incanta do "…"` | text chat, one-shot command |
 | `incanta serve [--lan]` | web dashboard; `--lan` adds a QR code for the phone remote |
 | `incanta service install\|status\|stop\|logs` | run in the background as a systemd user service (`--no-mic` for typing only) |
-| `incanta overlay` | floating status orb with confirm buttons |
+| `incanta overlay` | the floating orb: status, a text box (hover it, or bind `incanta overlay --open-input` to a hotkey), reply cards and confirm buttons. Drag it anywhere |
 | `incanta ptt toggle` | push-to-talk, for binding to a hotkey |
 | `incanta doctor [--fix]` | checks your setup and prints install commands for what's missing |
 | `incanta models list\|pick` | free and local models available to you |
