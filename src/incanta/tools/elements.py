@@ -28,7 +28,7 @@ def _cfg(key: str, default: Any) -> Any:
 
 
 def _parse_id(element: Any) -> int | None:
-    """Accept 12, "12" and "#12": free models are not consistent about it."""
+    """Accept 12, "12" and "#12": models are not consistent about it."""
     if isinstance(element, bool):
         return None
     if isinstance(element, int):

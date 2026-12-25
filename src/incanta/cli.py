@@ -3,7 +3,6 @@
     incanta                  same as `incanta run` (voice assistant)
     incanta chat             text REPL with streaming replies and tool calls
     incanta do "text"        one command, then exit
-    incanta models           list / pick LLM models (free ones first)
     incanta tools            list registered tools
     incanta config           show the resolved configuration
     incanta serve | overlay | mcp | doctor | bench | undo | skills | privacy

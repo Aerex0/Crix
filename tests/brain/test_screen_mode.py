@@ -331,11 +331,11 @@ async def test_done_is_sent_back_when_the_screen_did_not_change(registry, ctx, m
 
 
 async def test_done_claiming_a_path_not_on_screen_is_sent_back(registry, ctx):
-    llm = StreamLLM(['press #3\ndone "Now in ~/Documents/projects/Crix"', 'done "Inbox is open"'])
+    llm = StreamLLM(['press #3\ndone "Now in ~/Documents/projects/Notes"', 'done "Inbox is open"'])
     agent, log, _ = make_agent(ctx, registry, llm)
-    out = await collect(agent, "open crix")
+    out = await collect(agent, "open notes")
     assert out == ["Inbox is open"]
-    assert '"Crix" is not on screen' in _last_user_text(llm, 1)
+    assert '"Notes" is not on screen' in _last_user_text(llm, 1)
 
 
 async def test_a_done_that_keeps_failing_is_accepted_after_two_doubts(registry, ctx):
