@@ -21,6 +21,7 @@ import logging
 import os
 import signal
 import sys
+import uuid
 from typing import Any
 
 # command → (module, help). Module "" means handled here.
@@ -256,6 +257,7 @@ def _make_agent(console: Any, lines: StdinLines | None, assume: bool | None) -> 
 
 
 async def _print_turn(console: Any, agent: Any, text: str) -> None:
+    agent.ctx.state["turn_id"] = "c" + uuid.uuid4().hex[:12]
     first = True
     async for chunk in agent.run_turn(text):
         prefix = "[bold green]incanta[/] " if first else ""
