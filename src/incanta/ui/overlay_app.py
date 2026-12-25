@@ -68,6 +68,7 @@ RISK_COL = ["#34d399", "#60a5fa", "#f59e0b", "#f43f5e"]
 
 CSS = b"""
 window, .root { background: transparent; }
+window * { font-family: "Rubik", "Inter", sans-serif; }
 .status {
   background-color: rgba(252, 248, 252, 0.94);
   border-radius: 999px;
@@ -928,7 +929,7 @@ class CompanionWindow(Gtk.Window):
             self.draw_label(cr, x + 20, y + 26, m.label, col)
 
     def draw_label(self, cr, x: float, y: float, text: str, col) -> None:
-        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.select_font_face("Rubik", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         cr.set_font_size(12.5)
         ext = cr.text_extents(text)
         w, h = ext.x_advance + 18, 24
@@ -1013,7 +1014,7 @@ class CompanionWindow(Gtk.Window):
         inner = pill.w - pill.h
         cr.rectangle(pill.x + pill.h / 2, pill.y + pill.h - 3, inner * cd.fraction_left(t), 2)
         cr.fill()
-        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.select_font_face("Rubik", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         cr.set_font_size(13)
         text = f"{_ellipsize(cd.prompt, 26)} in {math.ceil(left)}…" if left > 0 else f"{_ellipsize(cd.prompt, 26)}…"
         cr.set_source_rgb(0.96, 0.96, 0.99)
