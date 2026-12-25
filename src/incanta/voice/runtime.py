@@ -1142,7 +1142,9 @@ def main(argv: list[str] | None = None) -> int:
         print(sd.query_devices())
         return 0
     try:
-        return asyncio.run(_amain(args))
+        from incanta.core.shutdown import run_bounded
+
+        return run_bounded(_amain(args))
     except KeyboardInterrupt:
         return 0
     except ImportError as exc:

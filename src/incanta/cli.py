@@ -24,6 +24,8 @@ import sys
 import uuid
 from typing import Any
 
+from incanta.core.shutdown import exit_now_if_stuck, run_bounded
+
 # command → (module, help). Module "" means handled here.
 COMMANDS: dict[str, tuple[str, str]] = {
     "run": ("incanta.voice.runtime", "start the voice assistant (default)"),
@@ -110,12 +112,15 @@ def main(argv: list[str] | None = None) -> int:
     local = {"chat": cmd_chat, "do": cmd_do, "tools": cmd_tools, "config": cmd_config}
     try:
         if not module:
-            return local[cmd](rest)
-        if module == "incanta.skills.cli":
-            rest = [cmd, *rest]  # skills.cli takes the group name first
-        return _run_module(cmd, module, rest)
+            code = local[cmd](rest)
+        else:
+            if module == "incanta.skills.cli":
+                rest = [cmd, *rest]  # skills.cli takes the group name first
+            code = _run_module(cmd, module, rest)
     except KeyboardInterrupt:
-        return 130
+        code = 130
+    exit_now_if_stuck(code)
+    return code
 
 
 def _run_module(cmd: str, module: str, argv: list[str]) -> int:
@@ -134,7 +139,7 @@ def _run_module(cmd: str, module: str, argv: list[str]) -> int:
         return 1
     result = entry(argv)
     if asyncio.iscoroutine(result):
-        result = asyncio.run(result)
+        result = run_bounded(result)
     return int(result or 0)
 
 
@@ -274,7 +279,7 @@ def cmd_chat(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="incanta chat", description="Text chat with Incanta. Ctrl+C interrupts a reply; Ctrl+D quits.")
     p.add_argument("--yes", action="store_true", help="approve every confirmation (careful!)")
     args = p.parse_args(argv)
-    return asyncio.run(_chat(args.yes))
+    return run_bounded(_chat(args.yes))
 
 
 def _start_session(agent: Any) -> Any:
@@ -354,7 +359,7 @@ def cmd_do(argv: list[str]) -> int:
     p.add_argument("--yes", action="store_true", help="approve confirmations without asking")
     p.add_argument("--quiet", "-q", action="store_true", help="only print the reply")
     args = p.parse_args(argv)
-    return asyncio.run(_do(" ".join(args.text), args.yes, args.quiet))
+    return run_bounded(_do(" ".join(args.text), args.yes, args.quiet))
 
 
 async def _do(text: str, assume_yes: bool, quiet: bool) -> int:
