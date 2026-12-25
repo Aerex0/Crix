@@ -1,27 +1,19 @@
-"""LLM access through any OpenAI-compatible endpoint, free models first.
-
-One client covers: OpenCode Zen / Go, OpenRouter, Ollama, llama.cpp server,
-LM Studio, vLLM (local) and OpenAI, Gemini, Anthropic, Groq, DeepSeek, Mistral, Sarvam.
+"""Model access through Sarvam's OpenAI-compatible API.
 
 Config:
     [llm]
-    provider = "auto"        # auto | opencode | opencode-go | openrouter | gemini | ollama | openai | anthropic | groq | sarvam | custom
-    model = "auto"           # "auto" = best free tool-calling model (see incanta.brain.models); "" = preset default
-    base_url = ""            # only for custom / overriding
-    api_key_env = ""         # env var holding the key (default per provider)
+    model = ""               # "" = sarvam-105b
     temperature = 0.3
-    fallbacks = []           # tried in order on 429/errors: "model-id" (same provider) or "provider:model-id"
-    auto_fallbacks = true    # after a pinned model, try the provider's ranked list
-    cross_provider_fallback = true  # then the best model of every other provider you have a key for
-    offline_fallback = true  # finally try local Ollama
+    reasoning_effort = "low" # "" = the model's default
+    fallbacks = ["deepseekv4.1-flash-1214"]   # tried in order on 429s and errors
     max_retry_wait = 4.0     # seconds we will sleep for a 429 Retry-After before moving on
     timeout = 25.0           # per request; a stuck model falls back sooner
 
     [llm.vision]             # model used for screenshots; inherits [llm] keys
-    model = ""
+    model = ""               # "" = glm5.3-flash
 
-    [llm.fast]               # cheap model for routing/summaries; inherits [llm] keys
-    model = ""
+    [llm.fast]               # quick model for routing and summaries; inherits [llm] keys
+    model = ""               # "" = sarvam-105b-conversations
 
 Usage:
     llm = get_llm()                       # role "main"
@@ -36,7 +28,6 @@ import asyncio
 import logging
 import os
 import time
-import uuid
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Any, AsyncIterator
@@ -45,58 +36,11 @@ from incanta.config import get_config
 
 log = logging.getLogger("incanta.llm")
 
-AUTO = "auto"
-SESSION_ID = uuid.uuid4().hex
-
-
-@dataclass(frozen=True)
-class Provider:
-    name: str
-    base_url: str
-    key_env: str | None
-    default_model: str
-    default_vision_model: str
-    default_fast_model: str
-
-
-PROVIDERS: dict[str, Provider] = {
-    # Free tiers first. "auto" models are discovered from the provider's /models
-    # list (incanta.brain.models): free + tool calling + chat-completions API.
-    "opencode": Provider("opencode", "https://opencode.ai/inference/openai/v1", "OPENCODE_API_KEY", AUTO, AUTO, AUTO),
-    "opencode-go": Provider("opencode-go", "https://opencode.ai/inference/go/openai/v1", "OPENCODE_API_KEY", AUTO, AUTO, AUTO),
-    "openrouter": Provider("openrouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", AUTO, AUTO, AUTO),
-    "gemini": Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "GOOGLE_API_KEY", "gemini-flash-lite-latest", "gemini-flash-lite-latest", "gemini-flash-lite-latest"),
-    "groq": Provider("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b", "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.1-8b-instant"),
-    "ollama": Provider("ollama", "http://localhost:11434/v1", None, "qwen3:8b", "qwen2.5vl:7b", "qwen3:4b"),
-    "openai": Provider("openai", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-4.1-mini", "gpt-4.1-mini", "gpt-4.1-nano"),
-    "anthropic": Provider("anthropic", "https://api.anthropic.com/v1/", "ANTHROPIC_API_KEY", "claude-haiku-4-5", "claude-haiku-4-5", "claude-haiku-4-5"),
-    "deepseek": Provider("deepseek", "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", "deepseek-chat", "deepseek-chat", "deepseek-chat"),
-    "mistral": Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY", "mistral-medium-latest", "pixtral-large-latest", "mistral-small-latest"),
-    "sarvam": Provider("sarvam", "https://api.sarvam.ai/v2", "SARVAM_API_KEY", "sarvam-105b", "gemma4", "sarvam-105b-conversations"),
-}
-
-# Order used by provider = "auto": first one whose key is present wins, else ollama.
-AUTO_ORDER = ["openrouter", "groq", "gemini", "opencode-go", "opencode", "anthropic", "openai", "deepseek", "mistral", "sarvam"]
-
-
-def detect_provider() -> str:
-    for name in AUTO_ORDER:
-        env = PROVIDERS[name].key_env
-        if env and os.environ.get(env):
-            return name
-    return "ollama"
-
-
-def client_headers(provider: str) -> dict[str, str]:
-    """Extra HTTP headers some providers want (attribution, session ids)."""
-    from incanta import __version__
-
-    if provider.startswith("opencode"):
-        # OpenCode Go requires a client User-Agent and a stable session header.
-        return {"User-Agent": f"incanta/{__version__}", "x-opencode-session": SESSION_ID}
-    if provider == "openrouter":
-        return {"HTTP-Referer": "https://github.com/Aerex0/Incanta", "X-Title": "Incanta"}
-    return {}
+PROVIDER = "sarvam"
+BASE_URL = "https://api.sarvam.ai/v2"
+KEY_ENV = "SARVAM_API_KEY"
+DEFAULT_MODELS = {"main": "sarvam-105b", "vision": "glm5.3-flash", "fast": "sarvam-105b-conversations"}
+DEFAULT_FALLBACKS = ["deepseekv4.1-flash-1214"]
 
 
 @dataclass
@@ -108,48 +52,31 @@ class LLMSettings:
     temperature: float
     role: str
     fallbacks: list[str] = field(default_factory=list)
-    offline_fallback: bool = True
-    auto_fallbacks: bool = True
-    cross_provider_fallback: bool = True
     reasoning_effort: str = ""  # "" = the model's default; "low" keeps thinking models quick
     max_retry_wait: float = 4.0
     timeout: float = 25.0
 
 
-def resolve_settings(role: str = "main", provider: str | None = None) -> LLMSettings:
+def resolve_settings(role: str = "main") -> LLMSettings:
     cfg = get_config()
     base = cfg.section("llm")
     over = cfg.section(f"llm.{role}") if role != "main" else {}
     merged = {**{k: v for k, v in base.items() if not isinstance(v, dict)}, **over}
-    if provider:
-        merged = {k: v for k, v in merged.items() if k not in {"model", "base_url", "api_key_env"}}
-        merged["provider"] = provider
-
-    provider = merged.get("provider", "auto") or "auto"
-    if provider == "auto":
-        provider = detect_provider()
-    preset = PROVIDERS.get(provider)
 
     model = str(merged.get("model") or "")
-    if not model and preset:
-        model = {"vision": preset.default_vision_model, "fast": preset.default_fast_model}.get(role, preset.default_model)
-    base_url = merged.get("base_url") or (preset.base_url if preset else "")
-    key_env = merged.get("api_key_env") or (preset.key_env if preset else None)
-    api_key = (os.environ.get(key_env, "") if key_env else "") or "not-needed"
-    fallbacks = merged.get("fallbacks") or []
+    if model in {"", "auto"}:
+        model = DEFAULT_MODELS.get(role, DEFAULT_MODELS["main"])
+    fallbacks = merged.get("fallbacks", DEFAULT_FALLBACKS)
     if isinstance(fallbacks, str):
         fallbacks = [f.strip() for f in fallbacks.split(",") if f.strip()]
     return LLMSettings(
-        provider=provider,
+        provider=PROVIDER,
         model=model,
-        base_url=base_url,
-        api_key=api_key,
+        base_url=str(merged.get("base_url") or BASE_URL),
+        api_key=os.environ.get(KEY_ENV, "") or "missing",
         temperature=float(merged.get("temperature", 0.3)),
         role=role,
-        fallbacks=list(fallbacks),
-        offline_fallback=bool(merged.get("offline_fallback", True)),
-        auto_fallbacks=bool(merged.get("auto_fallbacks", True)),
-        cross_provider_fallback=bool(merged.get("cross_provider_fallback", True)),
+        fallbacks=[str(f) for f in fallbacks],
         reasoning_effort=str(merged.get("reasoning_effort", "") or ""),
         max_retry_wait=float(merged.get("max_retry_wait", 4.0)),
         timeout=float(merged.get("timeout", 25.0)),
@@ -173,57 +100,14 @@ class Target:
         return f"{self.provider}:{self.model}"
 
 
-def split_fallback(entry: str, default_provider: str) -> tuple[str, str]:
-    """``"ollama:qwen3:8b"`` → (ollama, qwen3:8b); ``"z-ai/glm-5.3:free"`` → (default, same)."""
-    head, sep, rest = entry.partition(":")
-    if sep and head in PROVIDERS and rest:
-        return head, rest
-    return default_provider, entry
-
-
-def _expand(provider: str, model: str, s: LLMSettings, models_fn: Any) -> list[Target]:
-    if provider == s.provider:
-        base_url, api_key = s.base_url, s.api_key
-    else:
-        other = resolve_settings(s.role, provider=provider)
-        base_url, api_key = other.base_url, other.api_key
-    if model in {AUTO, ""}:
-        ids = models_fn(provider, s.role) or []
-    else:
-        ids = [model]
-    return [Target(provider, m, base_url, api_key) for m in ids]
-
-
-def build_targets(s: LLMSettings, models_fn: Any) -> list[Target]:
-    """Primary model (or the ranked auto list), then fallbacks, then Ollama."""
+def build_targets(s: LLMSettings) -> list[Target]:
+    """The configured model, then its fallbacks, without duplicates."""
     out: list[Target] = []
-    out += _expand(s.provider, s.model or AUTO, s, models_fn)
-    for entry in s.fallbacks:
-        prov, model = split_fallback(str(entry), s.provider)
-        out += _expand(prov, model, s, models_fn)
-    if s.auto_fallbacks and s.model not in {AUTO, ""}:
-        out += _expand(s.provider, AUTO, s, models_fn)   # same provider's ranked list
-    if s.cross_provider_fallback:
-        # Other providers the user has a key for: their best model each, in AUTO_ORDER.
-        for prov in AUTO_ORDER:
-            env = PROVIDERS[prov].key_env
-            if prov != s.provider and env and os.environ.get(env):
-                out += _expand(prov, AUTO, s, models_fn)[:2]
-    if s.offline_fallback and s.provider != "ollama":
-        out += _expand("ollama", AUTO, s, models_fn)[:1]
-    seen: set[str] = set()
-    unique = []
-    for t in out:
-        if t.key not in seen:
-            seen.add(t.key)
-            unique.append(t)
-    return unique
-
-
-def _default_models_fn(provider: str, role: str) -> list[str]:
-    from incanta.brain.models import candidates
-
-    return candidates(provider, role)
+    for model in [s.model, *s.fallbacks]:
+        target = Target(s.provider, model, s.base_url, s.api_key)
+        if model and target not in out:
+            out.append(target)
+    return out
 
 
 def _blocks_path() -> Any:
@@ -295,9 +179,8 @@ class LLMClient:
     COOLDOWN_429 = 60.0
     COOLDOWN_ERR = 300.0
 
-    def __init__(self, settings: LLMSettings, models_fn: Any = None) -> None:
+    def __init__(self, settings: LLMSettings) -> None:
         self.settings = settings
-        self._models_fn = models_fn or _default_models_fn
         self._targets: list[Target] | None = None
         self._clients: dict[tuple[str, str], Any] = {}
         self._cooldown: dict[str, float] = _load_blocks()
@@ -316,7 +199,6 @@ class LLMClient:
                 api_key=t.api_key,
                 timeout=self.settings.timeout,
                 max_retries=0,  # we handle retries and fallbacks ourselves
-                default_headers=client_headers(t.provider) or None,
             )
         return self._clients[key]
 
@@ -333,11 +215,8 @@ class LLMClient:
         return self.current.provider if self.current else self.settings.provider
 
     async def targets(self) -> list[Target]:
-        """Resolve ``auto`` models (may hit the network once a day)."""
         if self._targets is None:
-            targets = await asyncio.to_thread(build_targets, self.settings, self._models_fn)
-            if not targets:
-                targets = [Target(self.settings.provider, self.settings.model, self.settings.base_url, self.settings.api_key)]
+            targets = build_targets(self.settings)
             self._targets = targets
             log.info("LLM %s targets: %s", self.settings.role, ", ".join(t.key for t in targets))
         return self._targets
@@ -387,12 +266,6 @@ class LLMClient:
                         log.info("%s rate-limited; retrying in %.1fs", t.key, delay)
                         await asyncio.sleep(delay)
                         continue
-                    if "FreeUsageLimit" in str(e) or "subscribe" in str(e).lower():
-                        # Quota/plan refusal, not a short burst: skip this model for hours.
-                        self._cooldown[t.key] = time.monotonic() + 6 * 3600
-                        _save_block(t.key, 6 * 3600)
-                        log.info("%s refused (free quota or plan); falling back", t.key)
-                        break
                     cool = max(wait or 0, self.COOLDOWN_429)
                     self._cooldown[t.key] = time.monotonic() + cool
                     _save_block(t.key, cool)  # so one-shot `incanta do` runs skip it too
@@ -476,9 +349,8 @@ class LLMClient:
         return (resp.choices[0].message.content or "").strip()
 
     def with_model(self, model: str) -> "LLMClient":
-        """A sibling client pinned to another model on the same provider."""
-        return LLMClient(replace(self.settings, model=model, fallbacks=[], auto_fallbacks=False,
-                                 offline_fallback=False, cross_provider_fallback=False), self._models_fn)
+        """A sibling client pinned to another model."""
+        return LLMClient(replace(self.settings, model=model, fallbacks=[]))
 
 
 @dataclass

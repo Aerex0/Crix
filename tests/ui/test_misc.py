@@ -123,7 +123,7 @@ def test_doctor_runs_offline(tmp_state, capsys):
 
     checks = doctor.run_checks(offline=True)
     names = {c.name for c in checks}
-    assert {"Python", "Config file", "Screenshot", "API keys", "LLM provider", "LLM reachable"} <= names
+    assert {"Python", "Config file", "Screenshot", "API key", "LLM model", "LLM reachable"} <= names
     assert all(c.status in (doctor.OK, doctor.WARN, doctor.FAIL, doctor.SKIP) for c in checks)
     llm = next(c for c in checks if c.name == "LLM reachable")
     assert llm.status == doctor.SKIP
@@ -135,9 +135,9 @@ def test_doctor_runs_offline(tmp_state, capsys):
 def test_doctor_never_prints_key_values(tmp_state, monkeypatch):
     from incanta import doctor
 
-    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-SECRET-VALUE")
+    monkeypatch.setenv("SARVAM_API_KEY", "sk-SECRET-VALUE")
     [c] = doctor.check_keys()
-    assert "OPENROUTER_API_KEY" in c.detail and "SECRET" not in c.detail
+    assert "SARVAM_API_KEY" in c.detail and "SECRET" not in c.detail
 
 
 def test_doctor_install_commands():
@@ -180,7 +180,7 @@ def test_install_sh_syntax_and_help():
 
 
 def test_packaging_files_exist():
-    for f in ("PKGBUILD", "incanta.service", "incanta-overlay.desktop"):
+    for f in ("PKGBUILD", "incanta.service", "incanta.desktop"):
         assert (ROOT / "packaging" / f).is_file()
     unit = (ROOT / "packaging" / "incanta.service").read_text()
     assert "incanta run" in unit and "Restart=on-failure" in unit and "graphical-session.target" in unit

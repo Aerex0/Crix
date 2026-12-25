@@ -6,32 +6,24 @@ via ``asyncio.to_thread``).
 Engines:
   * ``faster-whisper`` (default, local). CUDA float16 when a GPU works, else
     CPU int8. Greedy decoding, no timestamps: tuned for short commands.
-  * ``openai-compatible``: any ``/audio/transcriptions`` endpoint. ``provider =
-    "groq"`` (free tier, whisper-large-v3-turbo) or ``"openai"`` fill in the URL.
 
 Config:
-    voice.stt.engine       = "faster-whisper"   # faster-whisper | openai-compatible
     voice.stt.model        = "auto"     # auto = small.en on GPU, base.en on CPU; any faster-whisper name or path
     voice.stt.device       = "auto"     # auto | cuda | cpu
     voice.stt.compute_type = "auto"     # auto | float16 | int8_float16 | int8 | float32
     voice.stt.language     = "auto"     # auto | en | de | ...  (".en" models force en)
     voice.stt.beam_size    = 1
     voice.stt.prompt       = "Talking to Incanta, my Linux assistant."  # biases spelling of names
-    voice.stt.provider     = "groq"     # openai-compatible: groq | openai | custom
-    voice.stt.base_url     = ""
-    voice.stt.api_key_env  = ""
-    voice.stt.api_model    = ""
 """
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 import re
 import time
 from functools import lru_cache
-from typing import Any, Protocol
+from typing import Protocol
 
 import numpy as np
 
@@ -44,12 +36,6 @@ _HALLUCINATIONS = {
     "", "you", "thank you", "thanks for watching", "thank you for watching", "bye",
     "subtitles by the amara.org community", "please subscribe", ".", "uh", "um", "hmm",
 }
-
-STT_PROVIDERS = {
-    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "whisper-large-v3-turbo"),
-    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-4o-mini-transcribe"),
-}
-
 
 class STT(Protocol):
     name: str
@@ -167,60 +153,12 @@ class FasterWhisperSTT:
         return clean_transcript(" ".join(parts))
 
 
-def to_wav_bytes(audio: np.ndarray, rate: int = SAMPLE_RATE) -> bytes:
-    import wave
-
-    pcm = (np.clip(np.asarray(audio, dtype=np.float32), -1, 1) * 32767).astype("<i2")
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(pcm.tobytes())
-    return buf.getvalue()
-
-
-class OpenAICompatSTT:
-    name = "openai-compatible"
-
-    def __init__(self, base_url: str, api_key: str, model: str, language: str = "auto", prompt: str | None = None,
-                 timeout: float = 20.0) -> None:
-        import httpx
-
-        self.url = base_url.rstrip("/") + "/audio/transcriptions"
-        self.model = model
-        self.language = None if language in ("", "auto") else language
-        self.prompt = prompt
-        self._client = httpx.Client(timeout=timeout, headers={"Authorization": f"Bearer {api_key}"} if api_key else {})
-
-    def transcribe(self, audio: np.ndarray) -> str:
-        data: dict[str, Any] = {"model": self.model, "response_format": "json", "temperature": "0"}
-        if self.language:
-            data["language"] = self.language
-        if self.prompt:
-            data["prompt"] = self.prompt
-        files = {"file": ("audio.wav", to_wav_bytes(audio), "audio/wav")}
-        resp = self._client.post(self.url, data=data, files=files)
-        resp.raise_for_status()
-        return clean_transcript(resp.json().get("text", ""))
-
-
 def build_stt(engine: str | None = None) -> STT:
     from incanta.config import get_config
 
     cfg = get_config()
-    engine = (engine or cfg.get("voice.stt.engine", "faster-whisper")).lower()
     language = str(cfg.get("voice.stt.language", "auto"))
     prompt = cfg.get("voice.stt.prompt", "Talking to Incanta, my Linux assistant.")
-    if engine in ("openai-compatible", "openai", "groq", "api"):
-        provider = str(cfg.get("voice.stt.provider", "groq" if engine != "openai" else "openai"))
-        base, key_env, model = STT_PROVIDERS.get(provider, ("", "", ""))
-        base = cfg.get("voice.stt.base_url", "") or base
-        key_env = cfg.get("voice.stt.api_key_env", "") or key_env
-        model = cfg.get("voice.stt.api_model", "") or model
-        if not base or not model:
-            raise RuntimeError("voice.stt.base_url and voice.stt.api_model are required for a custom STT provider")
-        return OpenAICompatSTT(base, os.environ.get(key_env, "") if key_env else "", model, language, prompt)
     return FasterWhisperSTT(
         model=str(cfg.get("voice.stt.model", "auto")),
         device=str(cfg.get("voice.stt.device", "auto")),

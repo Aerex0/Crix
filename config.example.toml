@@ -1,11 +1,9 @@
 # Incanta configuration
 #
 # Copy to ~/.config/incanta/config.toml and uncomment what you want to change.
-# Every value shown is the default. API keys go in ~/.config/incanta/.env, never here:
-#   OPENCODE_API_KEY=...      (OpenCode Zen / Go, free models)
-#   OPENROUTER_API_KEY=...    (OpenRouter ":free" models)
-#   GOOGLE_API_KEY=...        (Gemini free tier)
-# Any key can also be set from the environment: INCANTA__LLM__PROVIDER=ollama
+# Every value shown is the default. Your Sarvam key goes in ~/.config/incanta/.env, never here:
+#   SARVAM_API_KEY=...        (https://dashboard.sarvam.ai)
+# Any key can also be set from the environment: INCANTA__LLM__MODEL=sarvam-105b
 
 [safety]
 # mode = "normal"          # careful: ask before any action | normal: ask before changes | trusted: ask only before destructive ones
@@ -19,7 +17,7 @@
 # on_timeout_trusted = "proceed" # MEDIUM steps in trusted mode go ahead unless cancelled
 
 [privacy]
-# ask_consent = true          # ask once before the first screenshot goes to a hosted model (local ones never ask)
+# ask_consent = true          # ask once before the first screenshot is sent to Sarvam
 # private_app = ""            # e.g. "firefox": model frames may show only this app, fail closed otherwise
 # hide_apps = ["keepassxc", "bitwarden", "1password"]   # always blacked out in model frames
 
@@ -28,45 +26,27 @@
 # ==== brain ====
 # ============================================================
 
-# Incanta brain: LLM, model picking, agent loop.  Put these in ~/.config/incanta/config.toml.
-# Env override: INCANTA__LLM__PROVIDER=openrouter, INCANTA__AGENT__MAX_STEPS=40, ...
+# Incanta brain: models and the agent loop. Every model runs on Sarvam (SARVAM_API_KEY).
+# Env override: INCANTA__LLM__MODEL=sarvam-105b, INCANTA__AGENT__MAX_STEPS=40, ...
 
 [llm]
-# auto = first provider whose key is set, in this order:
-#   opencode (OPENCODE_API_KEY), openrouter (OPENROUTER_API_KEY), gemini (GOOGLE_API_KEY),
-#   groq, anthropic, openai, deepseek, mistral, sarvam; else ollama (local, offline).
-# Presets: opencode (Zen, https://opencode.ai/inference/openai/v1)
-#          opencode-go (Go subscription, https://opencode.ai/inference/go/openai/v1)
-#          openrouter, gemini, groq, ollama, openai, anthropic, deepseek, mistral, sarvam, custom
-provider = "auto"
-# "auto" = best free, tool-calling, chat-completions model from the provider's /models list
-# (opencode, opencode-go, openrouter, ollama). "" = the preset's default. Or a model id.
-# `incanta models` shows the list and what auto picks.
-model = ""
-base_url = ""            # custom endpoints / overrides
-api_key_env = ""         # env var holding the key (default per provider)
+model = ""               # "" = sarvam-105b
 temperature = 0.3
 timeout = 25.0           # seconds per request; a stuck model falls back sooner
+reasoning_effort = "low" # "" = model default, or low | medium | high
 # Tried in order when a model 429s, times out or errors (before any text has streamed):
-#   "model-id" = same provider, "provider:model-id" = another provider (e.g. "ollama:qwen3:8b").
-fallbacks = []
-auto_fallbacks = true    # after a pinned model, also try the provider's ranked auto list
-offline_fallback = true  # finally try local Ollama
+fallbacks = ["deepseekv4.1-flash-1214"]
 max_retry_wait = 4.0     # max seconds to sleep on a 429 Retry-After before moving on
-auto_cache_hours = 24    # how long the auto-picked ranking is cached in ~/.cache/incanta/
 vision_input = "auto"    # true/false to force whether the main model gets screenshots as images
-reasoning_effort = ""    # "" = model default, or low | medium | high for models that think
 
 [llm.vision]             # screenshots; inherits every [llm] key
-model = ""
+model = ""               # "" = glm5.3-flash
 
-# [llm.screen]           # screen mode (look and click); inherits every [llm] key.
-# provider = "gemini"    # needs a fast model that can see; leave the section out to use [llm]
-# model = "gemini-flash-lite-latest"
-# reasoning_effort = "low"  # keep thinking models quick: every screen step waits for it
+# [llm.screen]           # screen mode (look and click); inherits every [llm] key
+# model = "glm5.3-flash" # needs a fast model that can see; leave the section out to use [llm]
 
-[llm.fast]               # cheap/fast model; inherits every [llm] key
-model = ""
+[llm.fast]               # quick model for routing and summaries; inherits every [llm] key
+model = ""               # "" = sarvam-105b-conversations
 
 [agent]
 max_steps = 25           # tool-loop iterations per request
@@ -124,32 +104,21 @@ phrases = ["incanta"]         # transcript engine: names that wake Incanta
 transcript_model = "tiny.en"  # transcript engine: faster-whisper model used for wake checks
 
 [voice.stt]
-engine = "faster-whisper"  # faster-whisper | openai-compatible
 model = "auto"             # auto = small.en on GPU, base.en on CPU. Multilingual: "small", "large-v3-turbo"
 device = "auto"            # auto | cuda | cpu
 compute_type = "auto"      # auto (float16 on cuda, int8 on cpu) | int8_float16 | int8 | float32
 language = "auto"          # auto | en | de | hi | ...  (".en" models are English only)
 beam_size = 1              # 1 = greedy, fastest
 prompt = "Talking to Incanta, my Linux assistant."  # biases spelling of names / jargon
-# openai-compatible (/audio/transcriptions):
-provider = "groq"          # groq (free tier, whisper-large-v3-turbo) | openai | custom
-base_url = ""              # overrides the provider URL
-api_key_env = ""           # env var holding the key (default GROQ_API_KEY / OPENAI_API_KEY)
-api_model = ""             # overrides the provider model
 
 [voice.tts]
-engine = "auto"            # auto (kokoro → piper → espeak) | kokoro | piper | espeak | openai-compatible
+engine = "auto"            # auto (kokoro → piper → espeak) | kokoro | piper | espeak
 voice = "af_heart"         # kokoro voice: af_heart, af_bella, am_michael, bf_emma, bm_george, ...
 speed = 1.1
 lang = "en-us"
 kokoro_model = "fp32"      # fp32 (310 MB, fastest on CPU) | fp16 (169 MB) | int8 (88 MB; ~6x slower on CPU)
 piper_model = ""           # path to a piper .onnx voice (needs the `piper` binary)
 espeak_voice = "en-us"
-# openai-compatible (/audio/speech):
-base_url = ""
-api_key_env = "OPENAI_API_KEY"
-api_model = "gpt-4o-mini-tts"
-api_voice = "alloy"
 
 [voice.barge_in]
 mode = "vad"               # vad (talk over Incanta to interrupt) | wake (only the wake word interrupts) | off
@@ -179,12 +148,10 @@ min_gap_s = 3.0            # at most one line this often
 max_per_turn = 4
 
 [decider]
-backend = "heuristic"      # heuristic (offline, default) | ollama | llm
+backend = "heuristic"      # heuristic (offline, default) | llm
                            #   quick yes/no calls such as "was that meant for me?" in follow-up windows
 timeout_ms = 400           # model budget; the heuristic answer stands after that
 trust_heuristics_above = 0.9  # skip the model when the rules are already this sure
-ollama_url = "http://127.0.0.1:11434"
-ollama_model = "qwen2.5:0.5b"
 llm_role = "fast"          # llm backend: which [llm.*] role to ask (JSON output)
 
 # Read by `incanta run` (owned by the UI):
@@ -472,15 +439,14 @@ token = ""                     # --http bearer token (or $INCANTA_MCP_TOKEN)
 # Web
 # ---------------------------------------------------------------------------
 [web]
-search_provider = "auto"       # auto (Tavily if TAVILY_API_KEY is set, else ddgs) | tavily | ddgs
 max_results = 5
 fetch_max_chars = 6000
 ddgs_backends = ["bing", "google", "duckduckgo", "yahoo", "auto"]   # tried in order (keyless search)
 
 [web.browser]                  # browse_web: browser-use agent
-llm_role = "main"              # which [llm] role drives it (main | fast | vision); any OpenAI-compatible provider
+llm_role = "main"              # which [llm] role drives it (main | fast | vision)
 model = ""                     # override the model just for the browser agent
-schema_in_prompt = true        # put the JSON schema in the prompt (works with free models lacking structured output)
+schema_in_prompt = true        # put the JSON schema in the prompt (for models without structured output)
 use_vision = true              # send screenshots to the model (turn off for text-only models)
 headless = false
 chrome_profile = ""            # e.g. "Default" to reuse your Chrome logins (Chrome must be closed)
@@ -493,11 +459,6 @@ max_steps = 25
 enabled = true
 context_chars = 1200           # cap for the facts block in the system prompt
 migrate_legacy = true          # import ./MEMORY.md and ./memory/*.md from a 0.1 checkout, once
-
-[memory.embeddings]            # optional hybrid recall; BM25 alone when model is empty
-model = ""                     # e.g. "nomic-embed-text" (Ollama) or "text-embedding-3-small"
-base_url = ""                  # OpenAI-compatible; default http://localhost:11434/v1
-api_key_env = ""               # env var holding the key, if needed
 
 # ---------------------------------------------------------------------------
 # Skills, macros, routines

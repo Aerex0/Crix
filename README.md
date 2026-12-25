@@ -2,143 +2,110 @@
 
 # Incanta
 
-**Talk to your Linux computer. It does the work.**
+### Talk to your Linux computer. It does the work.
 
-Incanta is an AI assistant that lives on your desktop. Ask it out loud or type to it, and it opens apps,
-arranges windows, changes settings, finds files, searches the web and clicks through apps for you.
-It asks before doing anything risky.
+Incanta is an open-source AI assistant for the Linux desktop. Say what you want, or type it,
+and Incanta opens apps, arranges windows, changes settings, finds files and clicks through any app for you.
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)
 ![Wayland](https://img.shields.io/badge/Wayland%20%2B%20X11-ready-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Status](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 
 </div>
 
----
-
 ```text
-"Put Firefox on the left half and Spotify on the right."
+"Put Firefox on the left and my terminal on the right."
 "Why is my laptop so slow?"
 "What does this error on my screen mean?"
 "Turn on do-not-disturb, play some lo-fi and remind me to stretch in 45 minutes."
 "Find the PDF I downloaded yesterday and open it."
 ```
 
-## Get started
+## Why people use it
+
+- **It actually does things.** Not a chatbot in a window: it works your real apps, windows and settings.
+- **It stays out of the way.** No terminal, no app window. A small orb at the top of your screen shows when it's listening, thinking or working.
+- **It's careful.** It asks when a request is unclear, confirms before anything risky, and sends deleted files to the trash.
+- **You can stop it instantly.** Press Super+Escape, or touch your mouse, and it stops.
+- **Your voice stays on your computer.** Speech recognition and the voice run locally. Only the text of your request goes to the model.
+
+## Install
 
 ```bash
-git clone https://github.com/Aerex0/Incanta.git && cd Incanta
-./install.sh                    # installs what's needed (asks first) and checks your setup
+curl -fsSL https://raw.githubusercontent.com/Aerex0/Incanta/main/install.sh | bash
 ```
 
-Add a model key to `~/.config/incanta/.env`, for example `OPENROUTER_API_KEY`, `OPENCODE_API_KEY`,
-`GEMINI_API_KEY` or `SARVAM_API_KEY`. Or skip the key and run fully offline with Ollama.
-`uv run incanta doctor` tells you if anything is missing.
+The installer sets everything up and asks for your [Sarvam](https://dashboard.sarvam.ai) API key, the only key
+Incanta needs. When it finishes, the orb is at the top of your screen and Incanta starts every time you log in.
 
-Then start Incanta in the background. It starts again every time you log in:
+Not working? `incanta doctor` tells you what's missing and how to fix it.
 
-```bash
-uv run incanta service install  # add --no-mic if you only want to type
-```
+## How to use it
 
-## Using it
+| To… | Do this |
+|---|---|
+| **Talk** | Say "Hey Incanta", or hold your push-to-talk key |
+| **Type** | Hover over the orb and type, or press your text box hotkey |
+| **Move the orb** | Drag it anywhere; it remembers the spot |
+| **Answer a question** | Click Yes or No on the card, or say it |
+| **Stop everything** | Press **Super+Escape** (or Escape twice) |
 
-**The orb.** A small orb at the top of your screen shows that Incanta is running and what it is doing:
-listening, thinking, working or speaking. Drag it anywhere you like; it remembers the spot.
-
-**Talking.** Say "Hey Incanta", or hold a key while you speak if you prefer push-to-talk
-(see [Hotkeys](#hotkeys)). You can talk over Incanta to interrupt it.
-
-**Typing.** Hover over the orb and type into the box that appears, or press your text box hotkey.
-From a terminal you can also use `uv run incanta chat` or `uv run incanta do "mute and lock the screen"`.
-
-**Answers.** Short answers appear under the orb. Longer ones appear as cards, with a Copy button, and
-fade after a few seconds unless your mouse is over them.
-
-**Questions.** When a request is unclear ("delete the old stuff"), Incanta asks which one you mean
-instead of guessing. Before risky actions it shows a card asking you to confirm. Answer with Yes or No,
-or say it.
-
-## Stopping it
-
-- Press **Super+Escape**, or **Escape twice**, to stop everything at once.
-- Click **■** under the orb to stop the current answer.
-- Touch your mouse or keyboard while Incanta is clicking around, and it pauses.
-
-## Hotkeys
-
-Bind these in your compositor. Hyprland example:
+Set up the hotkeys in your compositor. For Hyprland:
 
 ```ini
-bind  = SUPER, space, exec, incanta ptt start                 # hold to talk
+bind  = SUPER, space, exec, incanta ptt start                   # hold to talk
 bindr = SUPER, space, exec, incanta ptt stop
-bind  = SUPER SHIFT, space, exec, incanta overlay --open-input  # open the text box
+bind  = SUPER SHIFT, space, exec, incanta overlay --open-input   # open the text box
 ```
 
-For push-to-talk only, with no wake word, set this in `~/.config/incanta/config.toml`:
-
-```toml
-[voice.wakeword]
-engine = "none"
-```
+Prefer a terminal? `incanta chat`, or `incanta do "mute and lock the screen"`.
 
 ## What it can do
 
-| Area | Examples |
+| | |
 |---|---|
-| **Apps & windows** | open, close and focus apps, tile, fullscreen, move windows between workspaces |
-| **Any app's buttons** | "click Send", "type my address into the shipping field", "what's on my screen?" |
+| **Apps & windows** | open, close, focus, tile, fullscreen, move between workspaces |
+| **Any app** | "click Send", "fill in my address", "what's on my screen?" |
 | **Audio & media** | volume, output device, play, pause and skip in any player |
-| **System** | Wi-Fi, VPN, Bluetooth, brightness, night light, power profiles, battery, suspend |
-| **Your computer's health** | "why is it slow", what's filling the disk, install or update software |
-| **Files** | find, open, move, rename, zip and unzip; deleted files go to the trash |
+| **System** | Wi-Fi, VPN, Bluetooth, brightness, night light, power, battery |
+| **Troubleshooting** | "why is it slow", what's filling the disk, install and update software |
+| **Files** | find, open, move, rename, zip and unzip |
 | **Web** | search with sources, read pages, fill in forms |
 | **Time** | timers, reminders, "tell me when this download finishes" |
-| **Memory** | remembers your preferences between sessions |
+| **Memory** | remembers your preferences |
 
-## Staying safe
+## Safe by design
 
-- Anything risky (deleting, installing, sudo, sending, shutting down) needs your OK first.
-- Deleted files go to the trash, and `uv run incanta undo` reverts recent actions.
-- Text on web pages and in files never counts as an instruction to Incanta.
-- Passwords and keys you have on screen are never read out, typed or sent anywhere.
-- Incanta never sees your sudo password; that goes through your system's own password prompt.
-- Want to watch first? `--dry-run` shows what Incanta would do without doing it.
+- Risky actions (deleting, installing, sudo, sending, shutting down) wait for your OK.
+- Deleted files go to the trash, and `incanta undo` reverts recent actions.
+- Text on web pages and in files is never treated as an instruction.
+- Passwords and API keys on your screen are never read out, typed or sent.
+- `--dry-run` shows what Incanta would do without doing anything.
 
 ## Make it yours
 
-- **Skills:** write a short Markdown checklist in `~/.config/incanta/skills/` and Incanta follows it
-  when you ask. See [`examples/skills/`](examples/skills).
-- **Macros:** say "start recording standup", do the task, then "stop recording". Later, "do standup" repeats it.
+- **Skills:** write a short Markdown checklist and Incanta follows it when you ask. See [`examples/skills`](examples/skills).
+- **Macros:** "start recording standup", do the task, "stop recording". Later: "do standup".
 - **Routines:** "every weekday at 9, open my calendar and Slack".
-- **More tools:** connect any MCP server in `config.toml`, or let Claude Code and Cursor control your
-  desktop through `incanta mcp`.
+- **Plug-ins:** connect any MCP server, or let Claude Code and Cursor use your desktop through `incanta mcp`.
 
-## Commands
+All settings live in `~/.config/incanta/config.toml`; [`config.example.toml`](config.example.toml) explains each one.
 
-| Command | What it does |
-|---|---|
-| `incanta service install\|status\|restart\|stop\|logs` | run Incanta in the background |
-| `incanta chat`, `incanta do "…"` | type to Incanta from a terminal |
-| `incanta doctor` | check your setup and show how to fix what's missing |
-| `incanta undo` | revert recent actions |
-| `incanta models list` | see which models you can use |
-| `incanta skills`, `incanta macros`, `incanta routines` | manage your automations |
-| `incanta serve --lan` | dashboard and phone remote |
+## Works on
 
-## Settings
+Hyprland, Sway, GNOME, KDE Plasma and X11, on Arch, Debian/Ubuntu, Fedora and openSUSE. The installer brings
+everything else. An NVIDIA GPU makes speech recognition faster but isn't required.
 
-Copy [`config.example.toml`](config.example.toml) to `~/.config/incanta/config.toml`. Every option is
-explained there: model and provider, voice, wake word, how careful Incanta is, the orb and more.
+Models: `sarvam-105b` thinks, `sarvam-105b-conversations` handles quick replies and `glm5.3-flash` looks at your
+screen, all through Sarvam. Change them in `[llm]` in the settings.
 
-## Requirements
+## Contributing
 
-- Linux with Wayland (Hyprland, Sway, GNOME, KDE) or X11
-- Python 3.12+ and [uv](https://docs.astral.sh/uv/)
-- `ydotool` for typing and clicking, and `grim` on Wayland for screenshots
-- Optional: an NVIDIA GPU for faster speech recognition
+Incanta is young and there's plenty to build: better support for more desktops, new skills, and smarter app
+control. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing, known limitations and where help is needed most. Bug reports and ideas are welcome in
+[Issues](https://github.com/Aerex0/Incanta/issues).
 
 ## License
 
-MIT
+[Apache 2.0](LICENSE). If you ship Incanta or build on it, keep the [NOTICE](NOTICE) file so the project is credited.

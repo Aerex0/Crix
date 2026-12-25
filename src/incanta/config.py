@@ -9,7 +9,7 @@ Sources, later ones win:
 Subsystems own their keys. Read them with a dotted path and a default:
 
     from incanta.config import get_config
-    engine = get_config().get("voice.stt.engine", "faster-whisper")
+    voice = get_config().get("voice.tts.voice", "af_heart")
 
 Every key a module reads must be documented in ``config.example.toml``.
 """

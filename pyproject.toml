@@ -3,7 +3,7 @@ name = "incanta"
 version = "0.2.0"
 description = "Voice-controlled AI operator for the Linux desktop. Talk to your computer; it does the work."
 readme = "README.md"
-license = "MIT"
+license = "Apache-2.0"
 requires-python = ">=3.12"
 keywords = ["voice-assistant", "linux", "wayland", "hyprland", "gnome", "kde", "ai-agent", "accessibility", "mcp"]
 dependencies = [
@@ -46,11 +46,8 @@ browser = [
 ocr = [
     "pytesseract>=0.3.13",
 ]
-search = [
-    "tavily-python>=0.7",
-]
 all = [
-    "incanta[voice,wakeword,browser,ocr,search]",
+    "incanta[voice,wakeword,browser,ocr]",
 ]
 
 [project.scripts]

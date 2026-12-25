@@ -16,11 +16,7 @@ def test_extract_text():
     assert "cookies" not in text and "Copyright" not in text and "var x" not in text and "News" not in text
 
 
-async def test_search_falls_back_to_ddgs(monkeypatch):
-    def broken(q, n):
-        raise RuntimeError("tavily down")
-
-    monkeypatch.setattr(web, "_tavily", broken)
+async def test_search_uses_ddgs(monkeypatch):
     monkeypatch.setattr(web, "_ddgs", lambda q, n: web.SearchResult(q, "answer", [web.Source("T", "https://x", "snip")], "ddgs"))
     res = await web.search("linux")
     assert res.provider.startswith("ddgs")
@@ -43,9 +39,8 @@ async def test_web_search_tool(monkeypatch, ctx):
 def test_browser_llm_uses_our_settings(monkeypatch):
     from incanta.config import get_config
 
-    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("SARVAM_API_KEY", "k")
     cfg = get_config()
-    cfg.set("llm.provider", "openrouter")
-    cfg.set("llm.model", "qwen/qwen3-coder:free")
+    cfg.set("llm.model", "sarvam-105b")
     llm = web.browser_llm()
-    assert llm.model == "qwen/qwen3-coder:free" and "openrouter.ai" in str(llm.base_url)
+    assert llm.model == "sarvam-105b" and "api.sarvam.ai" in str(llm.base_url)

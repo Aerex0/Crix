@@ -53,9 +53,9 @@ The model, speech to text and the speech engine answer at once, so these runs sh
 - The same click by element instead of by pixels: done p50 394 → 173 ms, 3 → 2 model calls, 6405 → 2709 tokens in.
 - Two intents in one sentence with no model call: both done p50 82 ms after the end of speech.
 
-### With a free hosted model's timing
+### With a slower hosted model's timing
 
-The stand-in model waits 1200 ms before its first token and then writes 80 tokens a second, chosen to resemble a free model on OpenRouter; speech to text and the first audio use times typical of faster-whisper on a small GPU and Kokoro. Instant and compound commands never wait for the model.
+The stand-in model waits 1200 ms before its first token and then writes 80 tokens a second, chosen to resemble a slower hosted model; speech to text and the first audio use times typical of faster-whisper on a small GPU and Kokoro. Instant and compound commands never wait for the model.
 
 `incanta bench speed --runs 20`: 20 runs per scenario, seed 1; speech to text 300 ms, model 1200 ms to first token at 80 tokens/s, +900 ms when a screenshot is attached, speech engine 150 ms to first audio, jitter ±15%; the simulated app acknowledges input in 20 ms and changes its screen 150 ms later, a system call takes 40 ms and a screenshot 220 ms. 11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13, 2026-12-21, commit 1006044. Raw: [`speed-free-model.json`](benchmarks/speed-free-model.json).
 
@@ -74,7 +74,7 @@ The stand-in model waits 1200 ms before its first token and then writes 80 token
 
 ### With a fast hosted model's timing
 
-The same requests with a stand-in model that starts in 350 ms and writes 300 tokens a second, chosen to resemble a fast inference provider such as Groq.
+The same requests with a stand-in model that starts in 350 ms and writes 300 tokens a second, chosen to resemble a fast hosted model.
 
 `incanta bench speed --runs 20 --ttft-ms 350 --tps 300`: 20 runs per scenario, seed 1; speech to text 300 ms, model 350 ms to first token at 300 tokens/s, +900 ms when a screenshot is attached, speech engine 150 ms to first audio, jitter ±15%; the simulated app acknowledges input in 20 ms and changes its screen 150 ms later, a system call takes 40 ms and a screenshot 220 ms. 11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13, 2026-12-21, commit 1006044. Raw: [`speed-fast-model.json`](benchmarks/speed-fast-model.json).
 

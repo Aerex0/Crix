@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -13,7 +12,6 @@ from incanta.brain.decider import (
     Decider,
     Heuristics,
     LLMBackend,
-    OllamaBackend,
     Question,
     Verdict,
     build_decider,
@@ -147,25 +145,6 @@ def test_prompt_is_small():
     assert len(build_prompt(q)) < 1500
 
 
-class FakeHTTP:
-    def __init__(self, content: str):
-        self.content, self.bodies = content, []
-
-    async def post(self, url, json=None):
-        self.bodies.append((url, json))
-        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"message": {"content": self.content}})
-
-
-async def test_ollama_backend_sends_a_schema():
-    http = FakeHTTP(json.dumps({"answer": True, "confidence": 0.93}))
-    backend = OllamaBackend("http://localhost:11434/", "tiny", client=http)
-    v = await backend.judge(Question("addressed", "for me?", "turn it up"))
-    assert v.yes and v.backend == "ollama"
-    url, body = http.bodies[0]
-    assert url.endswith("/api/chat") and body["model"] == "tiny" and body["format"]["required"] == ["answer", "confidence"]
-    assert body["stream"] is False
-
-
 async def test_llm_backend_asks_for_json():
     calls = []
 
@@ -185,7 +164,6 @@ def test_build_from_config():
             return super().get(key, default)
 
     assert build_decider(Cfg()).backend is None
-    d = build_decider(Cfg({"decider.backend": "ollama", "decider.timeout_ms": 250, "decider.ollama_model": "m"}))
-    assert isinstance(d.backend, OllamaBackend) and d.backend.model == "m" and d.timeout_s == 0.25
-    assert isinstance(build_decider(Cfg({"decider.backend": "llm"})).backend, LLMBackend)
+    d = build_decider(Cfg({"decider.backend": "llm", "decider.timeout_ms": 250}))
+    assert isinstance(d.backend, LLMBackend) and d.timeout_s == 0.25
     assert build_decider(Cfg({"decider.backend": "nonsense"})).backend is None

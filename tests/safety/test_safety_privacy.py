@@ -122,14 +122,11 @@ def test_prepare_frame_blacks_out_passwords(make_ctx):
 
 
 def test_labels_and_locality():
-    assert privacy.provider_label("openrouter", "google/gemini-2.5-flash:free") == "OpenRouter → Google"
-    assert privacy.provider_label("groq", "openai/gpt-oss-120b") == "Groq"
-    assert privacy.provider_label("gemini", "gemini-flash-latest") == "Google"
-    assert privacy.is_local("ollama")
-    assert privacy.is_local("custom", "http://192.168.1.5:8080/v1")
-    assert privacy.is_local("custom", "http://localhost:1234/v1")
-    assert not privacy.is_local("ollama", "https://ollama.example.com/v1")
-    assert not privacy.is_local("openrouter", "https://openrouter.ai/api/v1")
+    assert privacy.provider_label("sarvam", "glm5.3-flash") == "Sarvam"
+    assert privacy.is_local("sarvam", "http://192.168.1.5:8080/v1")
+    assert privacy.is_local("sarvam", "http://localhost:1234/v1")
+    assert not privacy.is_local("sarvam", "https://api.sarvam.ai/v2")
+    assert not privacy.is_local("sarvam")
 
 
 async def test_consent_asked_once_and_stored(make_ctx, monkeypatch, tmp_path):
@@ -143,12 +140,12 @@ async def test_consent_asked_once_and_stored(make_ctx, monkeypatch, tmp_path):
     ctx = make_ctx()
     ctx.origin = "voice"
     ctx.confirm_fn = confirm_fn
-    assert await privacy.ensure_consent(ctx, "openrouter", "google/gemini-2.5-flash")
-    assert await privacy.ensure_consent(ctx, "openrouter", "google/gemini-2.5-pro")
-    assert prompts == ["Your screen goes to OpenRouter → Google. Send screenshots there from now on?"]
-    assert await privacy.ensure_consent(ctx, "ollama", "qwen2.5vl:7b")
+    assert await privacy.ensure_consent(ctx, "sarvam", "glm5.3-flash")
+    assert await privacy.ensure_consent(ctx, "sarvam", "gemma4")
+    assert prompts == ["Your screen goes to Sarvam. Send screenshots there from now on?"]
+    assert await privacy.ensure_consent(ctx, "sarvam", "glm5.3-flash", "http://localhost:8000/v1")
     assert len(prompts) == 1
-    assert privacy.consents()["openrouter:google"]["granted"] is True
+    assert privacy.consents()["sarvam"]["granted"] is True
 
 
 async def test_consent_refusal_is_remembered_and_resettable(make_ctx, monkeypatch, tmp_path, capsys):
@@ -163,12 +160,12 @@ async def test_consent_refusal_is_remembered_and_resettable(make_ctx, monkeypatc
     ctx.origin = "voice"
     ctx.confirm_fn = confirm_fn
     with pytest.raises(privacy.PrivacyBlocked):
-        await privacy.require_consent(ctx, "groq", "meta-llama/llama-4-scout")
-    assert not await privacy.ensure_consent(ctx, "groq", "x")
+        await privacy.require_consent(ctx, "sarvam", "glm5.3-flash")
+    assert not await privacy.ensure_consent(ctx, "sarvam", "x")
     assert len(calls) == 1
     assert privacy.main([]) == 0
     assert "refused" in capsys.readouterr().out
-    assert privacy.main(["reset", "groq"]) == 0
+    assert privacy.main(["reset", "sarvam"]) == 0
     assert privacy.consents() == {}
 
 

@@ -86,8 +86,7 @@ def check_mode(value: Any) -> str:
 
 def stt_is_local(stt: Any) -> bool:
     """True when a discarded early run costs only local compute (no API call)."""
-    name = str(getattr(stt, "name", "") or "")
-    return name not in ("openai-compatible",) and not hasattr(stt, "url")
+    return not hasattr(stt, "url")
 
 
 def early_enabled(stt: Any, mode: Any = "auto") -> bool:

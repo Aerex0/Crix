@@ -1,7 +1,7 @@
 {
  "label": "fast-model",
  "title": "With a fast hosted model's timing",
- "note": "The same requests with a stand-in model that starts in 350 ms and writes 300 tokens a second, chosen to resemble a fast inference provider such as Groq.",
+ "note": "The same requests with a stand-in model that starts in 350 ms and writes 300 tokens a second, chosen to resemble a fast hosted model.",
  "command": "incanta bench speed --runs 20 --ttft-ms 350 --tps 300",
  "date": "2026-12-21",
  "machine": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13",

@@ -174,7 +174,6 @@ def test_modes():
         check_mode("sometimes")
 
     class Api:
-        name = "openai-compatible"
         url = "https://example.invalid"
 
     assert early_enabled(SlowSTT(), "auto")

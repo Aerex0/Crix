@@ -8,31 +8,24 @@ Engines (``voice.tts.engine``; "auto" tries them in this order):
     download into ``cache_dir/models`` on first use.
   * ``piper``: the ``piper`` / ``piper-tts`` binary with a ``.onnx`` voice.
   * ``espeak``: espeak-ng. Robotic but always there; the last resort.
-  * ``openai-compatible``: any ``/audio/speech`` endpoint.
 
 ``FallbackTTS`` wraps the chain: if an engine fails to load or to synthesize,
 the next one takes over, so Incanta never goes mute.
 
 Config:
-    voice.tts.engine        = "auto"      # auto | kokoro | piper | espeak | openai-compatible
+    voice.tts.engine        = "auto"      # auto | kokoro | piper | espeak
     voice.tts.voice         = "af_heart"  # kokoro voice
     voice.tts.speed         = 1.1
     voice.tts.lang          = "en-us"
     voice.tts.kokoro_model  = "fp32"      # fp32 (310 MB, fastest on CPU) | fp16 (169 MB) | int8 (88 MB, small but ~6x slower on CPU)
     voice.tts.piper_model   = ""          # path to a piper .onnx voice
     voice.tts.espeak_voice  = "en-us"
-    voice.tts.base_url      = ""          # openai-compatible
-    voice.tts.api_key_env   = "OPENAI_API_KEY"
-    voice.tts.api_model     = "gpt-4o-mini-tts"
-    voice.tts.api_voice     = "alloy"
 """
 
 from __future__ import annotations
 
-import io
 import json
 import logging
-import os
 import shutil
 import struct
 import subprocess
@@ -166,34 +159,6 @@ class EspeakTTS:
         return parse_wav(proc.stdout)
 
 
-# ------------------------------------------------------- openai-compatible
-class OpenAICompatTTS:
-    name = "openai-compatible"
-
-    def __init__(self, base_url: str, api_key: str, model: str, voice: str, speed: float = 1.0) -> None:
-        import httpx
-
-        if not base_url:
-            raise RuntimeError("voice.tts.base_url is not set")
-        self.url = base_url.rstrip("/") + "/audio/speech"
-        self.model, self.voice, self.speed = model, voice, speed
-        self._client = httpx.Client(timeout=30, headers={"Authorization": f"Bearer {api_key}"} if api_key else {})
-
-    def synthesize(self, text: str) -> Audio:
-        resp = self._client.post(self.url, json={
-            "model": self.model, "input": text, "voice": self.voice,
-            "response_format": "wav", "speed": self.speed,
-        })
-        resp.raise_for_status()
-        data = resp.content
-        if data[:4] == b"RIFF":
-            return parse_wav(data)
-        import soundfile as sf
-
-        audio, rate = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
-        return audio.mean(axis=1), int(rate)
-
-
 # ---------------------------------------------------------------- fallback
 class FallbackTTS:
     """Tries engines in order; an engine that fails is skipped from then on."""
@@ -257,13 +222,6 @@ def _factories(engine: str) -> list[tuple[str, Callable[[], TTS]]]:
         ),
         "piper": lambda: PiperTTS(str(cfg.get("voice.tts.piper_model", ""))),
         "espeak": lambda: EspeakTTS(str(cfg.get("voice.tts.espeak_voice", "en-us")), speed),
-        "openai-compatible": lambda: OpenAICompatTTS(
-            str(cfg.get("voice.tts.base_url", "")),
-            os.environ.get(str(cfg.get("voice.tts.api_key_env", "OPENAI_API_KEY")), ""),
-            str(cfg.get("voice.tts.api_model", "gpt-4o-mini-tts")),
-            str(cfg.get("voice.tts.api_voice", "alloy")),
-            speed,
-        ),
     }
     order = ["kokoro", "piper", "espeak"]
     if engine in ("auto", ""):

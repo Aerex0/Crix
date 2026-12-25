@@ -55,12 +55,6 @@ INSTALL_CMD = {
     "zypper": "sudo zypper install {pkgs}",
 }
 
-API_KEY_NAMES = [
-    "OPENCODE_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "TAVILY_API_KEY",
-]
-
-
 @dataclass
 class Check:
     name: str
@@ -295,16 +289,12 @@ def check_models() -> list[Check]:
 
         cfg = get_config()
         mdir = cfg.cache_dir / "models"
-        engine = str(cfg.get("voice.stt.engine", "faster-whisper"))
         tts_engine = str(cfg.get("voice.tts.engine", "auto"))
     except Exception as e:  # noqa: BLE001
         return [Check("Voice models", WARN, f"config unavailable: {e}", group="voice")]
-    if engine in ("faster-whisper", "auto"):
-        whisper = _hf_cached("faster-whisper") + _hf_cached("distil-whisper")
-        out.append(Check("STT model", OK if whisper else WARN, ", ".join(whisper) or "faster-whisper not downloaded yet",
-                         "" if whisper else "It downloads on first use (~150-500 MB); run `incanta voice` once while online.", group="voice"))
-    else:
-        out.append(Check("STT model", OK, f"engine={engine} (cloud)", group="voice"))
+    whisper = _hf_cached("faster-whisper") + _hf_cached("distil-whisper")
+    out.append(Check("STT model", OK if whisper else WARN, ", ".join(whisper) or "faster-whisper not downloaded yet",
+                     "" if whisper else "It downloads on first use (~150-500 MB); run `incanta voice` once while online.", group="voice"))
     files = {p.name for p in mdir.glob("*")} if mdir.exists() else set()
     kokoro = sorted(f for f in files if f.startswith("kokoro") and f.endswith(".onnx"))
     if tts_engine in ("auto", "kokoro"):
@@ -343,11 +333,11 @@ def check_keys() -> list[Check]:
         get_config()  # loads .env files
     except Exception:  # noqa: BLE001
         pass
-    present = [k for k in API_KEY_NAMES if os.environ.get(k)]
-    if present:
-        return [Check("API keys", OK, "set: " + ", ".join(present), group="llm")]
-    return [Check("API keys", WARN, "none set; Incanta will use a local Ollama model",
-                  "Free cloud models: add OPENROUTER_API_KEY or OPENCODE_API_KEY to ~/.config/incanta/.env", group="llm")]
+    if os.environ.get("SARVAM_API_KEY"):
+        return [Check("API key", OK, "SARVAM_API_KEY set", group="llm")]
+    return [Check("API key", FAIL, "SARVAM_API_KEY is not set",
+                  "Get a key at https://dashboard.sarvam.ai and add SARVAM_API_KEY=... to ~/.config/incanta/.env",
+                  group="llm")]
 
 
 def check_llm(offline: bool = False) -> list[Check]:
@@ -356,9 +346,8 @@ def check_llm(offline: bool = False) -> list[Check]:
 
         s = resolve_settings("main")
     except Exception as e:  # noqa: BLE001
-        return [Check("LLM", FAIL, f"cannot resolve provider: {e}", "Check the [llm] section of config.toml", group="llm")]
-    label = f"{s.provider} · {s.model or '(auto-pick)'}"
-    out = [Check("LLM provider", OK, label, group="llm")]
+        return [Check("LLM", FAIL, f"cannot read the model settings: {e}", "Check the [llm] section of config.toml", group="llm")]
+    out = [Check("LLM model", OK, s.model, group="llm")]
     if offline:
         out.append(Check("LLM reachable", SKIP, "--offline", group="llm"))
         return out
@@ -367,7 +356,7 @@ def check_llm(offline: bool = False) -> list[Check]:
 
     url = s.base_url.rstrip("/") + "/models"
     headers = {"User-Agent": "incanta-doctor"}
-    if s.api_key and s.api_key != "not-needed":
+    if s.api_key != "missing":
         headers["Authorization"] = f"Bearer {s.api_key}"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=6) as resp:
@@ -378,19 +367,16 @@ def check_llm(offline: bool = False) -> list[Check]:
         detail = f"{n} models at {url.split('/models')[0]}"
         status = OK
         fix = ""
-        if s.model and s.model != "auto" and ids and s.model not in ids:
-            status, fix = WARN, f"model '{s.model}' is not listed; run `incanta models` to pick one"
+        if ids and s.model not in ids:
+            status, fix = WARN, f"model '{s.model}' is not listed; pick one of: {', '.join(sorted(ids))}"
             detail += f"; '{s.model}' not listed"
         out.append(Check("LLM reachable", status, detail, fix, group="llm"))
     except urllib.error.HTTPError as e:
         fix = "API key rejected: check the key in ~/.config/incanta/.env" if e.code in (401, 403) else ""
         out.append(Check("LLM reachable", FAIL if e.code in (401, 403) else WARN, f"HTTP {e.code} from {url}", fix, group="llm"))
     except Exception as e:  # noqa: BLE001
-        if s.provider == "ollama":
-            fix = "Start Ollama (`systemctl enable --now ollama`) and `ollama pull " + (s.model or "qwen3:8b") + "`, or add a free OPENROUTER_API_KEY"
-        else:
-            fix = "Check your network connection"
-        out.append(Check("LLM reachable", FAIL, f"{type(e).__name__}: {str(e)[:80]}", fix, group="llm"))
+        out.append(Check("LLM reachable", FAIL, f"{type(e).__name__}: {str(e)[:80]}", "Check your network connection",
+                         group="llm"))
     return out
 
 

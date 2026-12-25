@@ -1,11 +1,10 @@
 """Web access: search, page reading, and a browser agent.
 
-* ``search(query)``   Tavily when ``TAVILY_API_KEY`` is set, else DuckDuckGo (ddgs, keyless).
+* ``search(query)``   keyless search through ddgs (Bing, Google, DuckDuckGo, ...).
 * ``fetch_page(url)`` httpx + a readability-lite extractor (main text, no boilerplate).
-* ``browse(task)``    browser-use agent driven by *our* LLM settings, so free
-                      OpenRouter / OpenCode models work too.
+* ``browse(task)``    browser-use agent driven by Incanta's own model settings.
 
-Config (``[web]``): search_provider = "auto"|"tavily"|"ddgs", max_results = 5,
+Config (``[web]``): max_results = 5,
 fetch_max_chars = 6000, browser.llm_role = "main", browser.model = "",
 browser.headless = false, browser.chrome_profile = "", browser.max_steps = 25.
 """
@@ -14,7 +13,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from html import unescape
@@ -61,19 +59,6 @@ class SearchResult:
 # ---------------------------------------------------------------------------
 
 
-def _tavily(query: str, n: int) -> SearchResult:
-    from tavily import TavilyClient
-
-    client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
-    resp = client.search(query, max_results=n, include_answer=True, search_depth="basic")
-    return SearchResult(
-        query=query,
-        answer=resp.get("answer") or "",
-        sources=[Source(r.get("title", ""), r.get("url", ""), r.get("content", "")) for r in resp.get("results", [])],
-        provider="tavily",
-    )
-
-
 def _ddgs(query: str, n: int) -> SearchResult:
     """Keyless search. Tries engines one at a time (multi-engine calls fail as a whole)."""
     from ddgs import DDGS
@@ -101,19 +86,10 @@ def _ddgs(query: str, n: int) -> SearchResult:
 async def search(query: str, max_results: int | None = None) -> SearchResult:
     cfg = get_config()
     n = int(max_results or cfg.get("web.max_results", 5))
-    provider = cfg.get("web.search_provider", "auto")
-    order = ["tavily", "ddgs"] if provider in ("auto", "tavily") else ["ddgs"]
-    if provider == "auto" and not os.environ.get("TAVILY_API_KEY"):
-        order = ["ddgs"]
-    last: Exception | None = None
-    for name in order:
-        try:
-            fn = _tavily if name == "tavily" else _ddgs
-            return await asyncio.to_thread(fn, query, n)
-        except Exception as e:  # noqa: BLE001
-            log.info("search via %s failed: %s", name, e)
-            last = e
-    raise RuntimeError(f"Web search failed: {last}")
+    try:
+        return await asyncio.to_thread(_ddgs, query, n)
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"Web search failed: {e}") from e
 
 
 # ---------------------------------------------------------------------------

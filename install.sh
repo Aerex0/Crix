@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Incanta installer: voice-controlled AI operator for the Linux desktop.
+# Incanta installer.
 #
 #   curl -fsSL https://raw.githubusercontent.com/Aerex0/Incanta/main/install.sh | bash
-#   ./install.sh [--yes] [--dry-run] [--no-system] [--no-voice] [--service] [--repo PATH]
+#   ./install.sh [--yes] [--dry-run] [--no-system] [--no-voice] [--repo PATH]
 #
 # Safe to run again: every step checks before it changes anything.
 set -euo pipefail
@@ -10,17 +10,17 @@ set -euo pipefail
 REPO_URL="${INCANTA_REPO_URL:-https://github.com/Aerex0/Incanta.git}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/incanta"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/incanta"
+FONT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+FONT_URL="https://github.com/google/fonts/raw/main/ofl/rubik/Rubik%5Bwght%5D.ttf"
 SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+INCANTA="$HOME/.local/bin/incanta"
 
 YES=0
 DRY=0
 SYSTEM=1
 VOICE=1
-SERVICE=0
 REPO=""
 
-# ---------------------------------------------------------------- output
 if [[ -t 1 ]]; then
   B=$'\033[1m'; D=$'\033[2m'; R=$'\033[31m'; G=$'\033[32m'; Y=$'\033[33m'; M=$'\033[35m'; C=$'\033[36m'; N=$'\033[0m'
 else
@@ -30,18 +30,16 @@ step() { printf '\n%s==>%s %s%s%s\n' "$M" "$N" "$B" "$*" "$N"; }
 ok()   { printf '  %s✔%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
 die()  { printf '%s✘ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
-info() { printf '  %s%s%s\n' "$D" "$*" "$N"; }
 
 usage() {
   cat <<EOF
 Incanta installer
 
 Options:
-  -y, --yes        accept the default answer to every question (non-interactive)
+  -y, --yes        accept the default answer to every question
   -n, --dry-run    print what would be done, change nothing
-      --no-system  skip distro packages (ydotool, grim, ...)
-      --no-voice   install without the voice extras (text/dashboard only)
-      --service    start Incanta and the overlay on login (systemd --user + autostart)
+      --no-system  skip distro packages
+      --no-voice   install without speech (type to the orb instead)
       --repo PATH  install from this checkout instead of cloning
   -h, --help       show this help
 EOF
@@ -53,7 +51,6 @@ while [[ $# -gt 0 ]]; do
     -n|--dry-run) DRY=1 ;;
     --no-system) SYSTEM=0 ;;
     --no-voice) VOICE=0 ;;
-    --service) SERVICE=1 ;;
     --repo) shift; REPO="${1:-}" ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see --help)" ;;
@@ -61,7 +58,6 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-# Run (or just print) a command.
 run() {
   if [[ $DRY -eq 1 ]]; then
     printf '  %s[dry-run]%s %s\n' "$C" "$N" "$*"
@@ -71,18 +67,16 @@ run() {
   fi
 }
 
-# Ask a yes/no question; reads from the terminal even when piped from curl.
+# Reads from the terminal, so it works when piped from curl.
 ask() {
   local prompt="$1" default="${2:-y}" reply=""
   if [[ $YES -eq 1 || ! -r /dev/tty ]]; then [[ $default == y ]]; return; fi
   local hint="[Y/n]"; [[ $default == n ]] && hint="[y/N]"
   printf '  %s?%s %s %s ' "$C" "$N" "$prompt" "$hint" > /dev/tty
   read -r reply < /dev/tty || reply=""
-  reply="${reply:-$default}"
-  [[ $reply =~ ^[Yy] ]]
+  [[ ${reply:-$default} =~ ^[Yy] ]]
 }
 
-# Read a secret without echo. Prints the value on stdout.
 ask_secret() {
   local prompt="$1" reply=""
   if [[ $YES -eq 1 || ! -r /dev/tty ]]; then return 0; fi
@@ -99,11 +93,11 @@ if [[ $EUID -ne 0 ]]; then
   if have sudo; then SUDO="sudo"; elif have doas; then SUDO="doas"; fi
 fi
 as_root() {
-  if [[ -z $SUDO && $EUID -ne 0 ]]; then warn "need root for: $*  (no sudo/doas found)"; return 1; fi
-  if [[ -n $SUDO ]]; then run "$SUDO" "$@"; else run "$@"; fi
+  if [[ -z $SUDO && $EUID -ne 0 ]]; then warn "need root for: $* (no sudo or doas found)"; return 1; fi
+  run ${SUDO:+"$SUDO"} "$@"
 }
 
-# ---------------------------------------------------------------- distro
+# ---------------------------------------------------------------- packages
 detect_pm() {
   if have pacman; then echo pacman
   elif have apt-get; then echo apt
@@ -114,12 +108,13 @@ detect_pm() {
 }
 
 packages_for() {
+  local input
+  if [[ ${XDG_SESSION_TYPE:-} == x11 ]]; then input="xdotool"; else input="ydotool wtype wl-clipboard grim slurp"; fi
   case "$1" in
-    pacman) echo "ydotool wtype wl-clipboard grim slurp playerctl brightnessctl libnotify espeak-ng portaudio at-spi2-core gtk3 gtk-layer-shell python-gobject ffmpeg qrencode git" ;;
-    apt)    echo "ydotool wtype wl-clipboard grim slurp playerctl brightnessctl libnotify-bin espeak-ng libportaudio2 at-spi2-core python3-gi gir1.2-gtk-3.0 gir1.2-atspi-2.0 gir1.2-gtklayershell-0.1 ffmpeg qrencode git curl" ;;
-    dnf)    echo "ydotool wtype wl-clipboard grim slurp playerctl brightnessctl libnotify espeak-ng portaudio at-spi2-core python3-gobject gtk3 gtk-layer-shell ffmpeg-free qrencode git" ;;
-    zypper) echo "ydotool wtype wl-clipboard grim slurp playerctl brightnessctl libnotify-tools espeak-ng portaudio at-spi2-core python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-GtkLayerShell-0_1 ffmpeg qrencode git" ;;
-    *) echo "" ;;
+    pacman) echo "git $input playerctl brightnessctl libnotify espeak-ng portaudio at-spi2-core gtk3 gtk-layer-shell python-gobject" ;;
+    apt)    echo "git curl $input playerctl brightnessctl libnotify-bin espeak-ng libportaudio2 at-spi2-core python3-gi gir1.2-gtk-3.0 gir1.2-atspi-2.0 gir1.2-gtklayershell-0.1" ;;
+    dnf)    echo "git $input playerctl brightnessctl libnotify espeak-ng portaudio at-spi2-core python3-gobject gtk3 gtk-layer-shell" ;;
+    zypper) echo "git $input playerctl brightnessctl libnotify-tools espeak-ng portaudio at-spi2-core python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-GtkLayerShell-0_1" ;;
   esac
 }
 
@@ -127,35 +122,34 @@ is_installed() {
   case "$1" in
     pacman) pacman -Qq "$2" >/dev/null 2>&1 ;;
     apt)    dpkg -s "$2" >/dev/null 2>&1 ;;
-    dnf|zypper) rpm -q "$2" >/dev/null 2>&1 ;;
-    *) return 1 ;;
+    *)      rpm -q "$2" >/dev/null 2>&1 ;;
   esac
 }
 
-install_system() {
-  local pm="$1" missing=() p
-  step "System packages ($pm)"
+install_packages() {
+  local pm missing=() p
+  pm="$(detect_pm)"
+  step "System packages"
   if [[ $pm == unknown ]]; then
-    warn "unknown package manager; install these yourself: ydotool wl-clipboard grim slurp playerctl brightnessctl libnotify espeak-ng portaudio at-spi2-core gtk-layer-shell python-gobject ffmpeg"
+    warn "unknown package manager; install these yourself: $(packages_for pacman)"
     return
   fi
   for p in $(packages_for "$pm"); do
     is_installed "$pm" "$p" || missing+=("$p")
   done
   if [[ ${#missing[@]} -eq 0 ]]; then ok "all present"; return; fi
-  info "missing: ${missing[*]}"
-  if ! ask "Install ${#missing[@]} package(s) with $pm?" y; then warn "skipped; \`incanta doctor --fix\` shows them again"; return; fi
+  printf '  %smissing: %s%s\n' "$D" "${missing[*]}" "$N"
+  ask "Install them with $pm?" y || { warn "skipped; \`incanta doctor\` lists them again"; return; }
   case "$pm" in
-    pacman) as_root pacman -S --needed --noconfirm "${missing[@]}" || warn "some packages failed (ydotool/wtype may be in the AUR on older setups)" ;;
+    pacman) as_root pacman -S --needed --noconfirm "${missing[@]}" || warn "some packages failed" ;;
     apt)    as_root apt-get update -qq || true
-            # Install one by one so a package missing on an older release doesn't block the rest.
             for p in "${missing[@]}"; do as_root apt-get install -y -qq "$p" || warn "could not install $p"; done ;;
-    dnf)    as_root dnf install -y --skip-unavailable "${missing[@]}" || as_root dnf install -y "${missing[@]}" || warn "some packages failed" ;;
+    dnf)    as_root dnf install -y --skip-unavailable "${missing[@]}" || warn "some packages failed" ;;
     zypper) as_root zypper --non-interactive install "${missing[@]}" || warn "some packages failed" ;;
   esac
 }
 
-# ---------------------------------------------------------------- source
+# ---------------------------------------------------------------- incanta
 find_repo() {
   if [[ -n $REPO ]]; then
     [[ -f $REPO/pyproject.toml ]] || die "--repo $REPO has no pyproject.toml"
@@ -169,232 +163,168 @@ find_repo() {
 
 fetch_source() {
   local dir="$1"
-  step "Incanta source"
+  step "Incanta"
   if [[ -f $dir/pyproject.toml ]]; then
-    ok "$dir"
-    if [[ -d $dir/.git && $dir == "$DATA_DIR/src" ]]; then run git -C "$dir" pull --ff-only || warn "could not update; using the current checkout"; fi
+    if [[ -d $dir/.git && $dir == "$DATA_DIR/src" ]]; then run git -C "$dir" pull --ff-only -q || warn "could not update; using the current copy"; fi
+    ok "source in $dir"
     return
   fi
   have git || die "git is required to download Incanta"
   run mkdir -p "$(dirname "$dir")"
-  run git clone --depth 1 "$REPO_URL" "$dir"
+  run git clone -q --depth 1 "$REPO_URL" "$dir"
 }
 
-# ---------------------------------------------------------------- uv + incanta
 install_uv() {
-  step "uv (Python package manager)"
-  if have uv; then ok "$(uv --version)"; return; fi
-  if [[ -x $HOME/.local/bin/uv ]]; then export PATH="$HOME/.local/bin:$PATH"; ok "found in ~/.local/bin"; return; fi
-  ask "Install uv from astral.sh?" y || die "uv is required (https://docs.astral.sh/uv/)"
+  if have uv; then return; fi
+  if [[ -x $HOME/.local/bin/uv ]]; then export PATH="$HOME/.local/bin:$PATH"; return; fi
+  ask "Incanta installs with uv (https://docs.astral.sh/uv). Install it?" y || die "uv is required"
   if [[ $DRY -eq 1 ]]; then run sh -c "curl -LsSf https://astral.sh/uv/install.sh | sh"; return; fi
-  curl -LsSf https://astral.sh/uv/install.sh | sh
+  curl -LsSf https://astral.sh/uv/install.sh | sh -s -- -q
   export PATH="$HOME/.local/bin:$PATH"
-  have uv || die "uv installed but not on PATH; open a new shell and re-run"
+  have uv || die "uv installed but not on PATH; open a new shell and run this again"
 }
 
 install_incanta() {
-  local dir="$1" spec="$1"
-  step "Incanta (uv tool install)"
-  [[ $VOICE -eq 1 ]] && spec="${dir}[voice]"
-  run uv tool install --force --python 3.12 "$spec"
+  local dir="$1" spec="$1" extras=()
+  [[ $VOICE -eq 1 ]] && extras+=(voice)
+  if [[ $VOICE -eq 1 ]] && have nvidia-smi && ask "Use your NVIDIA GPU for faster speech recognition (about 2 GB)?" y; then
+    extras+=(gpu)
+  fi
+  if [[ ${#extras[@]} -gt 0 ]]; then spec="${dir}[$(IFS=,; echo "${extras[*]}")]"; fi
+  run uv tool install -q --force --python 3.12 "$spec"
+  ok "installed $INCANTA"
   case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
-    *) warn "$HOME/.local/bin is not on PATH; run: uv tool update-shell" ;;
+    *) run uv tool update-shell -q || warn "add $HOME/.local/bin to your PATH" ;;
   esac
 }
 
-# ---------------------------------------------------------------- input
+install_font() {
+  if grep -qi rubik < <(fc-list 2>/dev/null); then return; fi
+  run mkdir -p "$FONT_DIR"
+  run curl -fsSL -o "$FONT_DIR/Rubik.ttf" "$FONT_URL" || { warn "could not download the Rubik font; the orb uses your default font"; return; }
+  run fc-cache -f "$FONT_DIR" || true
+  ok "Rubik font for the orb"
+}
+
+# ---------------------------------------------------------------- desktop access
 setup_input() {
-  step "Keyboard & mouse control (ydotool)"
-  if [[ ${XDG_SESSION_TYPE:-} == x11 ]]; then ok "X11 session: xdotool is used, nothing to set up"; return; fi
-  if ! have ydotool; then warn "ydotool not installed; Incanta cannot type or click on Wayland"; return; fi
+  step "Keyboard and mouse control"
+  if [[ ${XDG_SESSION_TYPE:-} == x11 ]]; then ok "X11: uses xdotool, nothing to set up"; return; fi
+  if ! have ydotool; then warn "ydotool is not installed; Incanta can't type or click until it is"; return; fi
 
-  if [[ " $(id -nG "$USER") " != *" input "* ]]; then
-    if ask "Add $USER to the 'input' group (needed for /dev/uinput)?" y; then
-      as_root usermod -aG input "$USER" && warn "log out and back in for the group to apply"
-    fi
-  else
-    ok "$USER is in the input group"
-  fi
-
-  local rule=/etc/udev/rules.d/80-incanta-uinput.rules
-  if [[ ! -f $rule ]] && ! grep -rqs 'KERNEL=="uinput"' /etc/udev/rules.d /usr/lib/udev/rules.d 2>/dev/null; then
-    if ask "Install a udev rule so the input group can use /dev/uinput?" y; then
-      if [[ $DRY -eq 1 ]]; then
-        run "$SUDO" tee "$rule" "<<< KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", OPTIONS+=\"static_node=uinput\""
-      else
-        printf 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"\n' | $SUDO tee "$rule" >/dev/null
+  local rule=/etc/udev/rules.d/80-incanta-uinput.rules in_group=1 has_rule=1
+  [[ " $(id -nG "$USER") " == *" input "* ]] || in_group=0
+  if [[ ! -f $rule ]] && ! grep -rqs 'KERNEL=="uinput"' /etc/udev/rules.d /usr/lib/udev/rules.d; then has_rule=0; fi
+  if [[ $in_group -eq 0 || $has_rule -eq 0 ]]; then
+    if ask "Let Incanta type and click (adds you to the 'input' group)?" y; then
+      [[ $in_group -eq 1 ]] || as_root usermod -aG input "$USER" || true
+      if [[ $has_rule -eq 0 ]]; then
+        if [[ $DRY -eq 1 ]]; then
+          run "write $rule"
+        else
+          printf 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"\n' | ${SUDO:+"$SUDO"} tee "$rule" >/dev/null
+        fi
+        as_root udevadm control --reload-rules || true
+        as_root udevadm trigger --name-match=uinput || true
       fi
-      as_root udevadm control --reload-rules || true
-      as_root udevadm trigger --name-match=uinput || true
+      [[ $in_group -eq 1 ]] || warn "log out and back in once so typing works"
     fi
   else
-    ok "uinput udev rule present"
+    ok "access to /dev/uinput"
   fi
 
-  if systemctl --user cat ydotool.service >/dev/null 2>&1; then
-    ok "ydotool.service available"
-  else
+  if ! systemctl --user cat ydotool.service >/dev/null 2>&1; then
     local ydotoold
     ydotoold="$(command -v ydotoold || true)"
-    if [[ -z $ydotoold ]]; then warn "ydotoold not found (old ydotool?); typing may not work"; return; fi
+    [[ -n $ydotoold ]] || { warn "ydotoold not found; typing may not work"; return; }
     run mkdir -p "$SYSTEMD_USER_DIR"
     if [[ $DRY -eq 1 ]]; then
-      run "write $SYSTEMD_USER_DIR/ydotool.service (ExecStart=$ydotoold)"
+      run "write $SYSTEMD_USER_DIR/ydotool.service"
     else
-      cat > "$SYSTEMD_USER_DIR/ydotool.service" <<EOF
-[Unit]
-Description=ydotoold (virtual input for Incanta)
-
-[Service]
-ExecStart=$ydotoold
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-EOF
+      printf '[Unit]\nDescription=ydotoold\n\n[Service]\nExecStart=%s\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n' \
+        "$ydotoold" > "$SYSTEMD_USER_DIR/ydotool.service"
     fi
     run systemctl --user daemon-reload
   fi
   if systemctl --user is-active --quiet ydotool.service 2>/dev/null; then
-    ok "ydotool.service running"
+    ok "ydotool running"
   else
-    run systemctl --user enable --now ydotool.service || warn "ydotool.service failed to start (re-login after joining the input group)"
+    run systemctl --user enable --now -q ydotool.service || warn "ydotool will start after you log in again"
   fi
 }
 
-# ---------------------------------------------------------------- a11y
-setup_a11y() {
-  step "Accessibility (AT-SPI): lets Incanta press buttons by name"
-  if have gsettings; then
-    if [[ $(gsettings get org.gnome.desktop.interface toolkit-accessibility 2>/dev/null || echo "") == "true" ]]; then
-      ok "toolkit-accessibility already on"
-    else
-      run gsettings set org.gnome.desktop.interface toolkit-accessibility true || warn "could not set toolkit-accessibility"
-    fi
-  else
-    warn "gsettings not found; GTK apps may not expose their UI tree"
+# Lets Incanta find buttons by name in GTK and Qt apps.
+setup_accessibility() {
+  if have gsettings && [[ $(gsettings get org.gnome.desktop.interface toolkit-accessibility 2>/dev/null) != "true" ]]; then
+    run gsettings set org.gnome.desktop.interface toolkit-accessibility true || true
   fi
   local envd="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"
-  if grep -qs QT_LINUX_ACCESSIBILITY_ALWAYS_ON "$envd"/*.conf 2>/dev/null; then
-    ok "Qt accessibility enabled"
-  elif ask "Enable accessibility for Qt apps (environment.d, applies after re-login)?" y; then
+  if ! grep -qs QT_LINUX_ACCESSIBILITY_ALWAYS_ON "$envd"/*.conf; then
     run mkdir -p "$envd"
-    if [[ $DRY -eq 1 ]]; then
-      run "append QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 to $envd/incanta.conf"
-    else
-      printf 'QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\n' >> "$envd/incanta.conf"
-    fi
+    if [[ $DRY -eq 1 ]]; then run "write $envd/incanta.conf"; else printf 'QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\n' > "$envd/incanta.conf"; fi
   fi
+  ok "app accessibility on"
 }
 
-# ---------------------------------------------------------------- config
-write_config() {
-  local dir="$1" cfg="$CONFIG_DIR/config.toml"
-  step "Configuration"
+# ---------------------------------------------------------------- settings
+setup_config() {
+  local dir="$1" cfg="$CONFIG_DIR/config.toml" envf="$CONFIG_DIR/.env" key
+  step "Settings"
   run mkdir -p "$CONFIG_DIR"
-  if [[ -f $cfg ]]; then ok "keeping $cfg"; else
-    if [[ -f $dir/config.example.toml ]]; then
-      run cp "$dir/config.example.toml" "$cfg"
-    elif [[ $DRY -eq 1 ]]; then
-      run "write default $cfg"
-    else
-      cat > "$cfg" <<'EOF'
-# Incanta configuration. Every key is optional; see config.example.toml in the repo.
-[llm]
-provider = "auto"      # auto: OpenCode Zen if OPENCODE_API_KEY, else OpenRouter (free models), else Ollama
-
-[safety]
-mode = "normal"        # careful | normal | trusted
-
-[ui]
-port = 7777
-
-[ui.overlay]
-corner = "top-right"
-EOF
-    fi
-    [[ $DRY -eq 1 ]] || ok "created $cfg"
-  fi
-
-  local envf="$CONFIG_DIR/.env"
+  if [[ -f $cfg ]]; then ok "keeping $cfg"; else run cp "$dir/config.example.toml" "$cfg"; fi
   if [[ $DRY -eq 0 ]]; then touch "$envf"; chmod 600 "$envf"; fi
-  if grep -qsE '^(OPENROUTER_API_KEY|OPENCODE_API_KEY)=.' "$envf"; then
-    ok "API key already in $envf"
+  if grep -qsE '^SARVAM_API_KEY=.' "$envf"; then ok "Sarvam key found"; return; fi
+  printf '  %sIncanta thinks with Sarvam models. Get a key at https://dashboard.sarvam.ai%s\n' "$D" "$N"
+  key="$(ask_secret "Paste your SARVAM_API_KEY (hidden, Enter to skip):")"
+  if [[ -z $key ]]; then warn "no key yet: add SARVAM_API_KEY=... to $envf"; return; fi
+  if [[ $DRY -eq 1 ]]; then run "save SARVAM_API_KEY to $envf"; else printf 'SARVAM_API_KEY=%s\n' "$key" >> "$envf"; fi
+  ok "key saved to $envf (only you can read it)"
+}
+
+setup_service() {
+  step "Start at login"
+  if ! ask "Run Incanta in the background and start it every time you log in?" y; then
+    warn "skipped; run \`incanta service install\` any time"
     return
   fi
-  info "Incanta runs on free models: OpenRouter (:free) or OpenCode Zen. Keys stay in $envf (mode 600)."
-  info "Leave blank to skip and use a local Ollama model."
-  local key
-  key="$(ask_secret "OPENROUTER_API_KEY (https://openrouter.ai/keys):")"
-  if [[ -n $key ]]; then
-    if [[ $DRY -eq 1 ]]; then run "append OPENROUTER_API_KEY=*** to $envf"; else printf 'OPENROUTER_API_KEY=%s\n' "$key" >> "$envf"; fi
-    ok "saved OPENROUTER_API_KEY"
-  fi
-  key="$(ask_secret "OPENCODE_API_KEY (https://opencode.ai/zen):")"
-  if [[ -n $key ]]; then
-    if [[ $DRY -eq 1 ]]; then run "append OPENCODE_API_KEY=*** to $envf"; else printf 'OPENCODE_API_KEY=%s\n' "$key" >> "$envf"; fi
-    ok "saved OPENCODE_API_KEY"
-  fi
+  if [[ $VOICE -eq 1 ]]; then run "$INCANTA" service install; else run "$INCANTA" service install --no-mic; fi
 }
 
-# ---------------------------------------------------------------- service
-setup_service() {
-  local dir="$1"
-  if [[ $SERVICE -eq 0 ]]; then
-    ask "Start Incanta automatically when you log in?" n || return 0
+hotkey_tips() {
+  if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    printf '  Set a push-to-talk key: see "Hotkeys" in the README.\n'
+    return
   fi
-  step "Autostart"
-  run mkdir -p "$SYSTEMD_USER_DIR" "$AUTOSTART_DIR"
-  if [[ -f $dir/packaging/incanta.service ]]; then
-    run cp "$dir/packaging/incanta.service" "$SYSTEMD_USER_DIR/incanta.service"
-    run systemctl --user daemon-reload
-    run systemctl --user enable incanta.service
-    ok "incanta.service enabled (starts with your graphical session)"
-  fi
-  if [[ -f $dir/packaging/incanta-overlay.desktop ]]; then
-    run cp "$dir/packaging/incanta-overlay.desktop" "$AUTOSTART_DIR/incanta-overlay.desktop"
-    ok "overlay autostart installed"
-  fi
+  printf '  Add these to your Hyprland config:\n'
+  printf '    %sbind  = SUPER, space, exec, incanta ptt start%s\n' "$C" "$N"
+  printf '    %sbindr = SUPER, space, exec, incanta ptt stop%s\n' "$C" "$N"
+  printf '    %sbind  = SUPER SHIFT, space, exec, incanta overlay --open-input%s\n' "$C" "$N"
 }
 
-# ---------------------------------------------------------------- main
 main() {
-  printf '%s\n' "${M}${B}   ●  Incanta${N}${D}  — talk to your Linux desktop${N}"
+  printf '%s\n' "${M}${B}   ●  Incanta${N}${D}  · talk to your Linux computer${N}"
   [[ $DRY -eq 1 ]] && warn "dry run: nothing will be changed"
   [[ $(uname -s) == Linux ]] || die "Incanta runs on Linux only"
 
-  local pm dir
-  pm="$(detect_pm)"
-  # shellcheck disable=SC1091
-  info "distro: $(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}") · package manager: $pm · session: ${XDG_SESSION_TYPE:-unknown} · desktop: ${XDG_CURRENT_DESKTOP:-unknown}"
-
-  [[ $SYSTEM -eq 1 ]] && install_system "$pm"
+  local dir
+  [[ $SYSTEM -eq 1 ]] && install_packages
   dir="$(find_repo)"
   fetch_source "$dir"
   install_uv
   install_incanta "$dir"
+  install_font
   [[ $SYSTEM -eq 1 ]] && setup_input
-  setup_a11y
-  write_config "$dir"
-  setup_service "$dir"
+  setup_accessibility
+  setup_config "$dir"
+  setup_service
 
-  step "Health check"
-  if [[ $DRY -eq 1 ]]; then
-    run incanta doctor
-  elif have incanta; then
-    incanta doctor || true
-  elif [[ -x $HOME/.local/bin/incanta ]]; then
-    "$HOME/.local/bin/incanta" doctor || true
-  else
-    warn "incanta is not on PATH yet; open a new shell and run: incanta doctor"
-  fi
+  step "Check"
+  if [[ $DRY -eq 1 ]]; then run "$INCANTA" doctor --offline; else "$INCANTA" doctor --offline || true; fi
 
-  printf '\n%s\n' "${G}${B}Done.${N} Try:"
-  printf '  %sincanta run%s          voice assistant (say "Hey Incanta")\n' "$C" "$N"
-  printf '  %sincanta serve%s        dashboard at http://127.0.0.1:7777 (add --lan for your phone)\n' "$C" "$N"
-  printf '  %sincanta overlay%s      floating orb\n' "$C" "$N"
-  printf '  %sincanta do "..."%s     one-off command\n' "$C" "$N"
+  printf '\n%s%sDone.%s The orb is at the top of your screen: hover to type, or hold your push-to-talk key.\n' "$G" "$B" "$N"
+  hotkey_tips
+  printf '  Stop anything Incanta is doing with %sSuper+Escape%s.\n' "$C" "$N"
 }
 
 main

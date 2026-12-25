@@ -3,10 +3,7 @@
 import os
 import tempfile
 
-PROVIDER_KEYS = (
-    "OPENCODE_API_KEY", "OPENROUTER_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY",
-    "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "TAVILY_API_KEY",
-)
+PROVIDER_KEYS = ("SARVAM_API_KEY",)
 
 
 def pytest_configure(config):
