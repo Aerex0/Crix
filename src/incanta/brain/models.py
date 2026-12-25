@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 _VISION_HINT = re.compile(
-    r"gemini|gpt-4|gpt-5|gpt-6|claude|gemma-?[34]|-vl|vl[:\-]|vision|llava|pixtral|llama-4|kimi-k3|minimax-m3|deepseek-v4\.1|omni|qwen2\.5vl|qwen3-vl",
+    r"gemini|gpt-4|gpt-5|gpt-6|claude|gemma-?[34]|-vl|vl[:\-]|vision|llava|pixtral|llama-4|kimi-k3|minimax-m3|deepseek-?v4\.1|glm-?5\.3-flash|omni|qwen2\.5vl|qwen3-vl",
     re.I,
 )
 _VISION_CACHE: dict[tuple[str, str], bool] = {}
