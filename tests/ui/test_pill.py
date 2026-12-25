@@ -38,3 +38,22 @@ def test_placement_round_trips_and_falls_back(tmp_path):
     assert pill.load_placement(1920, path) == pill.Placement(300, 700)
     path.write_text("not json")
     assert pill.load_placement(1920, path) == pill.default_placement(1920)
+
+
+def test_placement_remembers_its_monitor(tmp_path):
+    path = tmp_path / "pill.json"
+    placement = pill.Placement(300, 40).on_monitor("DELL U2720Q").moved(10, 0)
+    pill.save_placement(placement, path)
+    assert pill.load_placement(1920, path) == pill.Placement(310, 40, "DELL U2720Q")
+
+
+def test_old_placement_files_without_a_monitor_still_load(tmp_path):
+    path = tmp_path / "pill.json"
+    path.write_text('{"center_x": 300, "top": 40}')
+    assert pill.load_placement(1920, path).monitor == ""
+
+
+def test_pick_monitor_falls_back_when_the_saved_one_is_unplugged():
+    assert pill.pick_monitor("DELL U2720Q", ["eDP", "DELL U2720Q"]) == 1
+    assert pill.pick_monitor("DELL U2720Q", ["eDP"]) == 0
+    assert pill.pick_monitor("", ["eDP"]) == 0
