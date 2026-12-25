@@ -1,25 +1,21 @@
 #!/usr/bin/env python3
-"""Incanta overlay orb: a tiny floating indicator for the desktop.
+"""Incanta's floating pill: shows that Incanta is running and takes typed commands.
 
 Runs under the *system* Python (needs PyGObject + GTK 3, optionally
 gtk-layer-shell), not inside Incanta's venv. Uses only the stdlib and gi.
 
 It follows the Incanta server's ``/events`` Server-Sent-Events stream and shows:
-  * a cairo-drawn orb whose colour and motion follow the state
-    (idle / listening / thinking / acting / speaking / error),
-  * a waveform while listening, the live transcript, the current tool step
-    and the reply,
-  * a confirm card with Yes / No when Incanta asks for permission,
+  * the pill: an orb whose colour and motion follow the state, a status line,
+    a text box (on hover, a click, or the open-input hotkey) and a stop button.
+    Drag it anywhere; it starts at the top centre and remembers where it was left,
+  * cards under the pill for long replies, notices, errors and Yes / No questions,
   * the companion cursor: a second pointer on a full-screen, click-through
-    layer per monitor that flies (eased, with a short trail) to where Incanta
-    is about to act, guide-mode ink (point, circle, arrow, highlight) and the
-    countdown pill (Cancel / Now) for confirmations. Only the pill takes clicks.
+    layer per monitor that flies to where Incanta is about to act, guide-mode
+    ink and the countdown pill (Cancel / Now) for confirmations.
 
-The window is click-through while idle. On wlroots/Hyprland/KDE it is a
-layer-shell overlay pinned to a corner; elsewhere it falls back to an
-undecorated keep-above window.
+Only the pill and its cards take input; the rest of the screen stays click-through.
 
-    /usr/bin/python3 overlay_app.py --url http://127.0.0.1:7777 --corner top-right
+    /usr/bin/python3 overlay_app.py --url http://127.0.0.1:7777
 """
 
 from __future__ import annotations
@@ -28,6 +24,8 @@ import argparse
 import http.client
 import json
 import math
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -38,7 +36,8 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+gi.require_version("Pango", "1.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 try:
     gi.require_version("GtkLayerShell", "0.1")
@@ -52,6 +51,7 @@ from pathlib import Path  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from companion import CompanionModel, Ink, Monitor, to_local  # noqa: E402  (stdlib-only sibling)
+from pill import Placement, fits_in_pill, is_busy, label_for, load_placement, save_placement  # noqa: E402
 
 STATES = {
     # state: (colours inner->outer, speed, label colour)
@@ -68,32 +68,45 @@ RISK_COL = ["#34d399", "#60a5fa", "#f59e0b", "#f43f5e"]
 
 CSS = b"""
 window, .root { background: transparent; }
-.bubble {
-  background-color: rgb(14, 14, 24);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 18px;
-  padding: 10px 14px 11px 14px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+.pill { border-radius: 999px; padding: 2px; }
+.pill.expanded {
+  background-color: rgba(16, 16, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  padding: 2px 8px 2px 2px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.40);
 }
-.bubble.confirm { border-color: rgba(245, 158, 11, 0.7); }
-.bubble.confirm.high { border-color: rgba(244, 63, 94, 0.85); background-color: rgb(30, 10, 18); }
-.state { font-size: 10px; font-weight: 800; letter-spacing: 2px; }
-.said { color: #ecebf5; font-size: 13px; }
-.said.partial { color: #a9a8bd; }
-.step { color: #fbbf24; font-family: monospace; font-size: 11px; }
-.reply { color: #d9d8e6; font-size: 12.5px; }
-.prompt { color: #ffffff; font-family: monospace; font-size: 12px;
-  background-color: #07070d; border-radius: 8px; padding: 6px 8px; }
-button.yes, button.no {
-  border-radius: 10px; padding: 4px 16px; font-weight: 700; border: none; box-shadow: none;
-  background-image: none; text-shadow: none; min-height: 26px;
+.pill-label { color: #ecebf5; font-size: 13px; font-weight: 600; }
+entry.pill-entry {
+  background-color: rgba(255, 255, 255, 0.07); color: #ffffff; caret-color: #a78bfa;
+  border: none; border-radius: 999px; padding: 4px 12px; box-shadow: none; font-size: 13px;
 }
+button.stop {
+  min-width: 24px; min-height: 24px; padding: 0; border-radius: 999px; border: none;
+  background-image: none; box-shadow: none; text-shadow: none;
+  background-color: rgba(255, 255, 255, 0.12); color: #ffffff; font-size: 10px;
+}
+button.stop:hover { background-color: #e11d48; }
+.card {
+  background-color: rgba(246, 245, 250, 0.97);
+  border-radius: 16px;
+  padding: 14px 16px 10px 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.card-text { color: #14131c; font-size: 15px; }
+.card.error { background-color: rgba(255, 236, 239, 0.97); border-left: 4px solid #e11d48; }
+.card.confirm { border-left: 4px solid #f59e0b; }
+.card.confirm.high { border-left: 4px solid #e11d48; }
+button.card-btn, button.yes, button.no {
+  border-radius: 10px; padding: 2px 12px; border: none; box-shadow: none;
+  background-image: none; text-shadow: none; min-height: 24px; font-weight: 600;
+}
+button.card-btn { background-color: rgba(20, 19, 28, 0.06); color: #3b3a48; }
+button.card-btn:hover { background-color: rgba(20, 19, 28, 0.14); }
 button.yes { background-color: #10b981; color: white; }
 button.yes:hover { background-color: #34d399; }
 .high button.yes { background-color: #e11d48; }
-.high button.yes:hover { background-color: #f43f5e; }
-button.no { background-color: rgba(255, 255, 255, 0.10); color: #ecebf5; }
-button.no:hover { background-color: rgba(255, 255, 255, 0.18); }
+button.no { background-color: rgba(20, 19, 28, 0.08); color: #14131c; }
+button.no:hover { background-color: rgba(20, 19, 28, 0.16); }
 """
 
 
@@ -180,9 +193,90 @@ def post(base_url: str, token: str | None, path: str, body: dict) -> None:
 # ---------------------------------------------------------------------------
 
 
-class Overlay(Gtk.Window):
+class Card(Gtk.EventBox):
+    """A readable card under the pill: a reply, a notice, an error or a question."""
+
+    def __init__(self, owner: "Pill", kind: str, text: str, ttl_s: float) -> None:
+        super().__init__()
+        self.owner = owner
+        self.kind = kind
+        self.ttl_s = ttl_s
+        self.fade_timer = 0
+        self.set_visible_window(False)
+        self.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.get_style_context().add_class("card")
+        box.get_style_context().add_class(kind)
+        box.set_size_request(owner.args.width, -1)
+        self.text_lbl = Gtk.Label(label=text, xalign=0)
+        self.text_lbl.get_style_context().add_class("card-text")
+        self.text_lbl.set_line_wrap(True)
+        self.text_lbl.set_max_width_chars(60)
+        box.pack_start(self.text_lbl, False, False, 0)
+        self.actions = Gtk.Box(spacing=6, halign=Gtk.Align.END)
+        box.pack_start(self.actions, False, False, 0)
+        if kind != "confirm":
+            self.add_button("Copy", "card-btn", self.copy)
+            self.add_button("✕", "card-btn", lambda: owner.remove_card(self))
+        self.add(box)
+        self.connect("enter-notify-event", lambda *_: self.pause_fade())
+        self.connect("leave-notify-event", self.on_leave)
+        self.show_all()
+        self.start_fade()
+
+    def add_button(self, label: str, css: str, action) -> None:
+        button = Gtk.Button(label=label)
+        button.get_style_context().add_class(css)
+        button.connect("clicked", lambda *_: action())
+        self.actions.pack_start(button, False, False, 0)
+        button.show()
+
+    def set_text(self, text: str) -> None:
+        self.text_lbl.set_text(text)
+
+    def copy(self) -> None:
+        copy_text(self.text_lbl.get_text())
+
+    def start_fade(self) -> None:
+        self.pause_fade()
+        if self.ttl_s > 0:
+            self.fade_timer = GLib.timeout_add(int(self.ttl_s * 1000), self.expire)
+
+    def pause_fade(self) -> None:
+        if self.fade_timer:
+            GLib.source_remove(self.fade_timer)
+            self.fade_timer = 0
+
+    def on_leave(self, _w, ev) -> bool:
+        if ev.detail != Gdk.NotifyType.INFERIOR:
+            self.start_fade()
+        return False
+
+    def expire(self) -> bool:
+        self.fade_timer = 0
+        self.owner.remove_card(self)
+        return False
+
+
+def copy_text(text: str) -> None:
+    if shutil.which("wl-copy"):
+        threading.Thread(target=lambda: subprocess.run(["wl-copy"], input=text.encode(), check=False), daemon=True).start()
+        return
+    clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    clipboard.set_text(text, -1)
+    clipboard.store()
+
+
+class Pill(Gtk.Window):
+    """The floating pill: orb, status, text box and stop button, with cards below it."""
+
+    MAX_CARDS = 3
+    PILL_HOLD_MS = 6000
+    COLLAPSE_MS = 700
+    DRAG_THRESHOLD = 4
+
     def __init__(self, args: argparse.Namespace) -> None:
-        super().__init__(title="Incanta overlay")
+        super().__init__(title="Incanta")
         self.args = args
         self.size = args.size
         self.state = "offline"
@@ -191,17 +285,25 @@ class Overlay(Gtk.Window):
         self.level = 0.0
         self.target_level = 0.0
         self.t0 = time.monotonic()
-        self.confirm_id: str | None = None
+        self.pill_text = ""
+        self.pill_timer = 0
+        self.collapse_timer = 0
         self.reply_text = ""
-        self.hide_timer = 0
-        self.layer = False
+        self.reply_card: Card | None = None
+        self.confirm_card: Card | None = None
+        self.confirm_id: str | None = None
+        self.history: list[str] = []
+        self.history_pos = 0
+        self.drag: list[float] | None = None
+        self.placement: Placement | None = None
+        self._margins: tuple[int, int] | None = None
+        self.layer = GtkLayerShell is not None and not args.no_layer_shell and GtkLayerShell.is_supported()
 
         self.set_decorated(False)
         self.set_app_paintable(True)
         self.set_resizable(False)
         self.set_skip_taskbar_hint(True)
         self.set_skip_pager_hint(True)
-        self.set_accept_focus(False)
         screen = self.get_screen()
         visual = screen.get_rgba_visual()
         if visual is not None:
@@ -209,170 +311,246 @@ class Overlay(Gtk.Window):
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-
-        corner = args.corner
-        right = "right" in corner
-        bottom = corner.startswith("bottom")
-
-        if GtkLayerShell is not None and not args.no_layer_shell and GtkLayerShell.is_supported():
-            self.layer = True
+        if self.layer:
             GtkLayerShell.init_for_window(self)
-            GtkLayerShell.set_namespace(self, "incanta-overlay")
+            GtkLayerShell.set_namespace(self, "incanta-pill")
             GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
-            GtkLayerShell.set_exclusive_zone(self, -1)
-            edges = {"top": not bottom, "bottom": bottom, "left": "left" in corner, "right": right}
-            for name, on in edges.items():
-                edge = getattr(GtkLayerShell.Edge, name.upper())
-                GtkLayerShell.set_anchor(self, edge, on)
-                if on:
-                    GtkLayerShell.set_margin(self, edge, args.margin)
-            if hasattr(GtkLayerShell, "set_keyboard_mode"):
-                GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
-            else:
-                GtkLayerShell.set_keyboard_interactivity(self, False)
+            GtkLayerShell.set_exclusive_zone(self, 0)  # stay clear of bars that reserve space
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+            self.set_keyboard("NONE")
         else:
             self.set_keep_above(True)
-            self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
+            self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
             self.stick()
 
-        # Layout: [bubble][orb] for right corners, [orb][bubble] otherwise.
-        outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        outer.get_style_context().add_class("root")
-        outer.set_valign(Gtk.Align.START if not bottom else Gtk.Align.END)
-        self.add(outer)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        root.get_style_context().add_class("root")
+        self.add(root)
 
+        self.pill_box = Gtk.EventBox()
+        self.pill_box.set_visible_window(False)
+        self.pill_box.set_halign(Gtk.Align.CENTER)
+        self.pill_box.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK
+                                 | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                                 | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.row = Gtk.Box(spacing=8)
+        self.row.get_style_context().add_class("pill")
         self.orb = Gtk.DrawingArea()
-        pad = int(self.size * 0.45)
+        pad = int(self.size * 0.5)
         self.orb.set_size_request(self.size + pad, self.size + pad)
-        self.orb.set_valign(Gtk.Align.START if not bottom else Gtk.Align.END)
         self.orb.connect("draw", self.on_draw_orb)
-        orb_box = Gtk.EventBox()
-        orb_box.set_visible_window(False)
-        orb_box.add(self.orb)
-        orb_box.connect("button-press-event", self.on_orb_click)
+        self.label = Gtk.Label(label="", xalign=0)
+        self.label.get_style_context().add_class("pill-label")
+        self.label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.label.set_max_width_chars(46)
+        self.entry = Gtk.Entry()
+        self.entry.get_style_context().add_class("pill-entry")
+        self.entry.set_placeholder_text("Ask Incanta…")
+        self.entry.set_width_chars(34)
+        self.entry.connect("activate", self.on_submit)
+        self.entry.connect("key-press-event", self.on_entry_key)
+        self.entry.connect("focus-out-event", lambda *_: self.schedule_collapse() or False)
+        self.stop_btn = Gtk.Button(label="■")
+        self.stop_btn.get_style_context().add_class("stop")
+        self.stop_btn.set_tooltip_text("Stop")
+        self.stop_btn.connect("clicked", lambda *_: self.interrupt())
+        for widget in (self.orb, self.label, self.entry, self.stop_btn):
+            self.row.pack_start(widget, False, False, 0)
+        self.pill_box.add(self.row)
+        self.pill_box.connect("enter-notify-event", self.on_enter)
+        self.pill_box.connect("leave-notify-event", self.on_leave)
+        self.pill_box.connect("button-press-event", self.on_press)
+        self.pill_box.connect("motion-notify-event", self.on_motion)
+        self.pill_box.connect("button-release-event", self.on_release)
+        root.pack_start(self.pill_box, False, False, 0)
 
-        self.bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        self.bubble.get_style_context().add_class("bubble")
-        self.bubble.set_size_request(args.width, -1)
-        self.bubble.set_valign(Gtk.Align.CENTER)
-        self.state_lbl = self._label("state", "")
-        self.said_lbl = self._label("said", "", wrap=True)
-        self.step_lbl = self._label("step", "", wrap=True)
-        self.reply_lbl = self._label("reply", "", wrap=True)
-        self.prompt_lbl = self._label("prompt", "", wrap=True)
-        self.btns = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-        no = Gtk.Button(label="No")
-        no.get_style_context().add_class("no")
-        no.connect("clicked", lambda *_: self.answer(False))
-        yes = Gtk.Button(label="Yes")
-        yes.get_style_context().add_class("yes")
-        yes.connect("clicked", lambda *_: self.answer(True))
-        self.btns.pack_start(no, False, False, 0)
-        self.btns.pack_start(yes, False, False, 0)
-        for w in (self.state_lbl, self.said_lbl, self.step_lbl, self.reply_lbl, self.prompt_lbl, self.btns):
-            self.bubble.pack_start(w, False, False, 0)
-        self.bubble_rev = Gtk.Revealer()
-        self.bubble_rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_LEFT if right else Gtk.RevealerTransitionType.SLIDE_RIGHT)
-        self.bubble_rev.set_transition_duration(180)
-        self.bubble_rev.add(self.bubble)
-
-        if right:
-            outer.pack_end(orb_box, False, False, 0)
-            outer.pack_end(self.bubble_rev, False, False, 0)
-        else:
-            outer.pack_start(orb_box, False, False, 0)
-            outer.pack_start(self.bubble_rev, False, False, 0)
+        self.cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.cards.set_halign(Gtk.Align.CENTER)
+        root.pack_start(self.cards, False, False, 0)
 
         self.connect("draw", self.on_draw_bg)
-        self.connect("size-allocate", lambda *_: self.update_input_region())
-        self.connect("map", lambda *_: self.update_input_region(force=True))
+        self.connect("size-allocate", lambda *_: self.reposition())
+        self.connect("map", lambda *_: self.update_input_region())
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
-        for w in (self.said_lbl, self.step_lbl, self.reply_lbl, self.prompt_lbl, self.btns):
-            w.hide()
+        self.entry.hide()
         self.set_state("offline")
-        if not self.layer:
-            GLib.idle_add(self.place_fallback)
+        GLib.idle_add(self.reposition)
         self.tick_id = GLib.timeout_add(33, self.tick)
 
-    # -- helpers -------------------------------------------------------
-    def _label(self, cls: str, text: str, wrap: bool = False) -> Gtk.Label:
-        lbl = Gtk.Label(label=text, xalign=0)
-        lbl.get_style_context().add_class(cls)
-        if wrap:
-            lbl.set_line_wrap(True)
-            lbl.set_max_width_chars(42)
-        return lbl
-
-    def place_fallback(self) -> bool:
+    # -- placement -----------------------------------------------------
+    def screen_size(self) -> tuple[int, int]:
         display = Gdk.Display.get_default()
-        mon = display.get_primary_monitor() or display.get_monitor(0)
-        geo = mon.get_workarea() if mon else Gdk.Rectangle()
-        w, h = self.get_size()
-        m = self.args.margin
-        x = geo.x + (geo.width - w - m if "right" in self.args.corner else m)
-        y = geo.y + (geo.height - h - m if self.args.corner.startswith("bottom") else m)
-        self.move(x, y)
+        gdkwin = self.get_window()
+        monitor = (display.get_monitor_at_window(gdkwin) if gdkwin else None) or display.get_primary_monitor() \
+            or display.get_monitor(0)
+        geo = monitor.get_geometry()
+        return geo.width, geo.height
+
+    def reposition(self) -> bool:
+        screen_w, screen_h = self.screen_size()
+        if self.placement is None:
+            self.placement = load_placement(screen_w)
+        width, height = self.get_size()
+        margins = self.placement.margins(width, height, screen_w, screen_h)
+        if margins != self._margins:
+            self._margins = margins
+            if self.layer:
+                GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, margins[0])
+                GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, margins[1])
+            else:
+                self.move(*margins)
+        self.update_input_region()
         return False
 
-    def update_input_region(self, force: bool = False) -> None:
+    def update_input_region(self) -> None:
         gdkwin = self.get_window()
         if gdkwin is None:
             return
-        interactive = self.confirm_id is not None or self.state not in ("idle", "offline")
-        alloc = self.get_allocation()
-        key = (interactive, alloc.width, alloc.height)
-        if key == getattr(self, "_region_key", None) and not force:
-            return
-        self._region_key = key
-        if interactive:
-            region = cairo.Region(cairo.RectangleInt(0, 0, max(1, alloc.width), max(1, alloc.height)))
-        else:
-            region = cairo.Region()  # empty input region = click-through
+        rects = [self.pill_box.get_allocation()] + [card.get_allocation() for card in self.cards.get_children()]
+        region = cairo.Region([cairo.RectangleInt(r.x, r.y, max(1, r.width), max(1, r.height)) for r in rects])
         gdkwin.input_shape_combine_region(region, 0, 0)
         self.queue_draw()  # Wayland sends the new input region with the next frame
 
-    # -- state ---------------------------------------------------------
-    def set_state(self, state: str) -> None:
-        state = state if state in STATES else "idle"
-        self.state = state
-        colour = STATES[state][2]
-        label = "OFFLINE" if state == "offline" else state.upper()
-        self.state_lbl.set_markup(f'<span foreground="{colour}">● {label}</span>')
-        if state in ("idle", "offline") and self.confirm_id is None:
-            self.schedule_hide(4000 if self.bubble_rev.get_reveal_child() else 0)
+    def set_keyboard(self, mode: str) -> None:
+        if not self.layer:
+            return
+        if hasattr(GtkLayerShell, "set_keyboard_mode"):
+            GtkLayerShell.set_keyboard_mode(self, getattr(GtkLayerShell.KeyboardMode, mode))
         else:
-            self.show_bubble()
-        if state == "listening":
-            self.reply_text = ""
-            self.reply_lbl.hide()
-            self.step_lbl.hide()
-        self.update_input_region()
+            GtkLayerShell.set_keyboard_interactivity(self, mode != "NONE")
+
+    # -- dragging and hover ----------------------------------------------
+    def on_press(self, _w, ev) -> bool:
+        if ev.button == 1:
+            self.drag = [ev.x, ev.y, 0.0]
+        return False
+
+    def on_motion(self, _w, ev) -> bool:
+        if self.drag is None or self.placement is None:
+            return False
+        dx, dy = ev.x - self.drag[0], ev.y - self.drag[1]
+        if not self.drag[2] and abs(dx) < self.DRAG_THRESHOLD and abs(dy) < self.DRAG_THRESHOLD:
+            return False
+        self.drag[2] = 1.0
+        self.placement = self.placement.moved(dx, dy)
+        self.reposition()
+        return True
+
+    def on_release(self, _w, ev) -> bool:
+        drag, self.drag = self.drag, None
+        if drag is None or ev.button != 1:
+            return False
+        if drag[2] and self.placement is not None:
+            save_placement(self.placement)
+            return True
+        if not self.entry.get_visible():
+            self.open_input(grab=True)
+        return False
+
+    def on_enter(self, _w, _ev) -> bool:
+        self.cancel_collapse()
+        if not self.entry.get_visible():
+            self.open_input(grab=False)
+        return False
+
+    def on_leave(self, _w, ev) -> bool:
+        if ev.detail != Gdk.NotifyType.INFERIOR:
+            self.schedule_collapse()
+        return False
+
+    def schedule_collapse(self) -> None:
+        self.cancel_collapse()
+        self.collapse_timer = GLib.timeout_add(self.COLLAPSE_MS, self.collapse_if_unused)
+
+    def cancel_collapse(self) -> None:
+        if self.collapse_timer:
+            GLib.source_remove(self.collapse_timer)
+            self.collapse_timer = 0
+
+    def collapse_if_unused(self) -> bool:
+        self.collapse_timer = 0
+        if not self.entry.get_text() and not self.entry.has_focus():
+            self.close_input()
+        return False
+
+    # -- text box --------------------------------------------------------
+    def open_input(self, grab: bool) -> None:
+        self.entry.show()
+        self.set_keyboard("EXCLUSIVE" if grab else "ON_DEMAND")
+        if grab:
+            self.present()
+            self.entry.grab_focus()
+        self.refresh()
+
+    def close_input(self) -> None:
+        self.entry.set_text("")
+        self.entry.hide()
+        self.history_pos = len(self.history)
+        self.set_keyboard("NONE")
+        self.refresh()
+
+    def on_submit(self, _entry) -> None:
+        text = self.entry.get_text().strip()
+        if not text:
+            return
+        self.history.append(text)
+        post(self.args.url, self.args.token, "/api/say", {"text": text})
+        self.close_input()
+        self.show_in_pill(f"“{_ellipsize(text, 60)}”")
+
+    def on_entry_key(self, _entry, ev) -> bool:
+        key = Gdk.keyval_name(ev.keyval)
+        if key == "Escape":
+            self.close_input()
+            return True
+        if key in ("Up", "Down") and self.history:
+            step = -1 if key == "Up" else 1
+            self.history_pos = max(0, min(len(self.history), self.history_pos + step))
+            text = self.history[self.history_pos] if self.history_pos < len(self.history) else ""
+            self.entry.set_text(text)
+            self.entry.set_position(-1)
+            return True
+        return False
+
+    def interrupt(self) -> None:
+        post(self.args.url, self.args.token, "/api/interrupt", {})
+
+    # -- pill text and state ---------------------------------------------
+    def show_in_pill(self, text: str, hold: bool = False) -> None:
+        if self.pill_timer:
+            GLib.source_remove(self.pill_timer)
+            self.pill_timer = 0
+        self.pill_text = text
+        if hold:
+            self.pill_timer = GLib.timeout_add(self.PILL_HOLD_MS, self.clear_pill_text)
+        self.refresh()
+
+    def clear_pill_text(self) -> bool:
+        self.pill_timer = 0
+        self.pill_text = ""
+        self.refresh()
+        return False
+
+    def refresh(self) -> None:
+        typing = self.entry.get_visible()
+        text = self.pill_text or label_for(self.state)
+        self.label.set_text(text)
+        self.label.set_visible(bool(text) and not (typing and not is_busy(self.state)))
+        self.stop_btn.set_visible(is_busy(self.state))
+        expanded = typing or self.label.get_visible() or self.stop_btn.get_visible()
+        (self.row.get_style_context().add_class if expanded else self.row.get_style_context().remove_class)("expanded")
+        self.resize(1, 1)
         self.orb.queue_draw()
 
-    def show_bubble(self) -> None:
-        if self.hide_timer:
-            GLib.source_remove(self.hide_timer)
-            self.hide_timer = 0
-        self.bubble_rev.set_reveal_child(True)
-
-    def schedule_hide(self, ms: int) -> None:
-        if self.hide_timer:
-            GLib.source_remove(self.hide_timer)
-            self.hide_timer = 0
-
-        def hide() -> bool:
-            self.hide_timer = 0
-            if self.confirm_id is None and self.state in ("idle", "offline"):
-                self.bubble_rev.set_reveal_child(False)
-                for w in (self.said_lbl, self.step_lbl, self.reply_lbl):
-                    w.hide()
-            return False
-
-        if ms <= 0:
-            hide()
-        else:
-            self.hide_timer = GLib.timeout_add(ms, hide)
+    def set_state(self, state: str) -> None:
+        self.state = state if state in STATES else "idle"
+        if self.state == "listening":
+            self.reply_text = ""
+            self.reply_card = None
+            self.show_in_pill("")
+        self.refresh()
 
     def on_status(self, ok: bool) -> bool:
         if ok != self.connected:
@@ -380,6 +558,67 @@ class Overlay(Gtk.Window):
             self.set_state("idle" if ok else "offline")
         return False
 
+    # -- cards -------------------------------------------------------------
+    def add_card(self, kind: str, text: str, ttl_s: float | None = None) -> Card:
+        card = Card(self, kind, text, self.args.card_seconds if ttl_s is None else ttl_s)
+        self.cards.pack_start(card, False, False, 0)
+        removable = [c for c in self.cards.get_children() if c is not self.confirm_card]
+        while len(self.cards.get_children()) > self.MAX_CARDS and removable:
+            self.remove_card(removable.pop(0))
+        self.update_input_region()
+        return card
+
+    def remove_card(self, card: Card) -> None:
+        card.pause_fade()
+        if card is self.reply_card:
+            self.reply_card = None
+        if card is self.confirm_card:
+            self.confirm_card = None
+        if card.get_parent() is self.cards:
+            self.cards.remove(card)
+        card.destroy()
+        self.resize(1, 1)
+        self.update_input_region()
+
+    def show_reply(self, final: bool) -> None:
+        text = self.reply_text.strip()
+        if not text:
+            return
+        if self.reply_card is None and fits_in_pill(text):
+            self.show_in_pill(text, hold=final)
+            return
+        if self.reply_card is None:
+            self.reply_card = self.add_card("reply", text, ttl_s=0)
+            self.show_in_pill("")
+        else:
+            self.reply_card.set_text(text)
+        if final:
+            self.reply_card.ttl_s = self.args.card_seconds
+            self.reply_card.start_fade()
+
+    def show_confirm(self, ev: dict) -> None:
+        if self.confirm_card is not None:
+            self.remove_card(self.confirm_card)
+        self.confirm_id = str(ev.get("id", "?"))
+        risk = max(0, min(3, int(ev.get("risk", 2) or 0)))
+        prompt = _ellipsize(ev.get("prompt", ""), 400)
+        card = self.add_card("confirm", f"Allow? ({RISK[risk]} risk)\n{prompt}", ttl_s=0)
+        if risk >= 3:
+            card.get_child().get_style_context().add_class("high")
+        card.add_button("No", "no", lambda: self.answer(False))
+        card.add_button("Yes", "yes", lambda: self.answer(True))
+        self.confirm_card = card
+
+    def hide_confirm(self) -> None:
+        self.confirm_id = None
+        if self.confirm_card is not None:
+            self.remove_card(self.confirm_card)
+
+    def answer(self, approved: bool) -> None:
+        post(self.args.url, self.args.token, "/api/confirm", {"approved": approved, "id": self.confirm_id})
+        self.hide_confirm()
+
+    # -- events ------------------------------------------------------------
     def on_event(self, ev: dict) -> bool:
         kind = ev.get("kind")
         if kind == "hello":
@@ -397,22 +636,11 @@ class Overlay(Gtk.Window):
             except (TypeError, ValueError):
                 pass
         elif kind == "transcript":
-            text = _ellipsize(ev.get("text", ""), 160)
-            ctx = self.said_lbl.get_style_context()
-            (ctx.remove_class if ev.get("final") else ctx.add_class)("partial")
-            self.said_lbl.set_text(f"“{text}”" if ev.get("final") else text)
-            self.said_lbl.set_visible(bool(text))
-            self.show_bubble()
+            text = _ellipsize(ev.get("text", ""), 60)
+            if text:
+                self.show_in_pill(f"“{text}”" if ev.get("final") else text)
         elif kind == "tool_call":
-            args = ev.get("args") or {}
-            shown = ", ".join(f"{k}={v}" for k, v in args.items()) if isinstance(args, dict) else ""
-            self.step_lbl.set_text(_ellipsize(f"▸ {ev.get('name', '')}({shown})", 70))
-            self.step_lbl.show()
-            self.show_bubble()
-        elif kind == "tool_result":
-            mark = "✓" if ev.get("ok") else "✕"
-            cur = self.step_lbl.get_text().lstrip("▸ ")
-            self.step_lbl.set_text(f"{mark} {cur}")
+            self.show_in_pill(f"Working · {ev.get('name', '')}")
         elif kind == "reply":
             text = str(ev.get("text", ""))
             if ev.get("progress"):
@@ -421,56 +649,18 @@ class Overlay(Gtk.Window):
                 self.reply_text = text or self.reply_text
             else:
                 self.reply_text += text
-            if self.reply_text.strip():
-                self.reply_lbl.set_text(_ellipsize(self.reply_text, 220))
-                self.reply_lbl.show()
-                self.show_bubble()
+            self.show_reply(final=bool(ev.get("final")))
         elif kind == "confirm":
             self.show_confirm(ev)
         elif kind == "confirm_result":
             self.hide_confirm()
         elif kind == "notify":
-            self.reply_lbl.set_text(_ellipsize(f"{ev.get('title', '')}: {ev.get('body', '')}", 220))
-            self.reply_lbl.show()
-            self.show_bubble()
-            if self.state == "idle":
-                self.schedule_hide(6000)
+            self.add_card("notify", f"{ev.get('title', '')}: {ev.get('body', '')}".strip(": "))
         elif kind == "error":
-            self.reply_lbl.set_text(_ellipsize(ev.get("message", "error"), 200))
-            self.reply_lbl.show()
-            self.show_bubble()
+            self.add_card("error", str(ev.get("message", "Something went wrong")))
+        elif kind == "ui" and ev.get("action") == "open_input":
+            self.open_input(grab=True)
         return False
-
-    def show_confirm(self, ev: dict) -> None:
-        self.confirm_id = str(ev.get("id", "?"))
-        risk = max(0, min(3, int(ev.get("risk", 2) or 0)))
-        ctx = self.bubble.get_style_context()
-        ctx.add_class("confirm")
-        (ctx.add_class if risk >= 3 else ctx.remove_class)("high")
-        self.state_lbl.set_markup(f'<span foreground="{RISK_COL[risk]}">● CONFIRM · {RISK[risk].upper()} RISK</span>')
-        self.prompt_lbl.set_text(_ellipsize(ev.get("prompt", ""), 300))
-        self.prompt_lbl.show()
-        self.btns.show_all()
-        self.show_bubble()
-        self.update_input_region()
-
-    def hide_confirm(self) -> None:
-        self.confirm_id = None
-        ctx = self.bubble.get_style_context()
-        ctx.remove_class("confirm")
-        ctx.remove_class("high")
-        self.prompt_lbl.hide()
-        self.btns.hide()
-        self.set_state(self.state)
-
-    def answer(self, approved: bool) -> None:
-        post(self.args.url, self.args.token, "/api/confirm", {"approved": approved})
-        self.hide_confirm()
-
-    def on_orb_click(self, _w, _ev) -> bool:
-        if self.state not in ("idle", "offline"):
-            post(self.args.url, self.args.token, "/api/interrupt", {})
-        return True
 
     # -- drawing -------------------------------------------------------
     def tick(self) -> bool:
@@ -868,21 +1058,20 @@ def _rounded(cr, x: float, y: float, w: float, h: float, r: float) -> None:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Incanta overlay orb")
+    p = argparse.ArgumentParser(description="Incanta floating pill")
     p.add_argument("--url", default="http://127.0.0.1:7777")
     p.add_argument("--token", default=None)
-    p.add_argument("--corner", default="top-right", choices=["top-right", "top-left", "bottom-right", "bottom-left"])
-    p.add_argument("--margin", type=int, default=18)
-    p.add_argument("--size", type=int, default=56, help="orb diameter in px")
-    p.add_argument("--width", type=int, default=300, help="bubble width in px")
+    p.add_argument("--size", type=int, default=26, help="orb diameter in px")
+    p.add_argument("--width", type=int, default=460, help="card width in px")
     p.add_argument("--idle-opacity", type=float, default=0.55)
+    p.add_argument("--card-seconds", type=float, default=12.0, help="how long a card stays; 0 = until closed")
     p.add_argument("--no-layer-shell", action="store_true")
     p.add_argument("--demo", action="store_true", help="cycle through states without a server")
     p.add_argument("--no-companion", action="store_true", help="no companion cursor, ink or countdown pill")
     return p.parse_args(argv)
 
 
-def run_demo(win: Overlay) -> None:
+def run_demo(win: Pill) -> None:
     script = [
         (0.3, {"kind": "state", "state": "listening"}),
         (0.4, {"kind": "transcript", "text": "turn the volume down to thirty", "final": False}),
@@ -892,6 +1081,9 @@ def run_demo(win: Overlay) -> None:
         (1.8, {"kind": "tool_result", "name": "set_volume", "ok": True}),
         (1.9, {"kind": "state", "state": "speaking"}),
         (2.0, {"kind": "reply", "text": "Volume is 30%.", "final": True}),
+        (2.2, {"kind": "reply", "text": "Leah suggests a manageable Oregon Coast Trail section. Most June weekends work; "
+                                        "she asks if you're in.", "final": True}),
+        (2.3, {"kind": "error", "message": "Could not reach the model: the request timed out."}),
         (2.6, {"kind": "companion_move", "x": 640, "y": 420, "label": "Downloads"}),
         (3.4, {"kind": "ink", "op": "circle", "x": 900, "y": 420, "r": 40, "label": "this one"}),
         (4.0, {"kind": "ink", "op": "arrow", "x": 640, "y": 600, "x2": 880, "y2": 450}),
@@ -906,7 +1098,7 @@ def run_demo(win: Overlay) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    win = Overlay(args)
+    win = Pill(args)
     companion = None
     if not args.no_companion and not args.no_layer_shell and GtkLayerShell is not None and GtkLayerShell.is_supported():
         companion = CompanionLayer(args)
