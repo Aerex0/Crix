@@ -100,7 +100,7 @@ entry.ask {
   padding: 14px 16px 10px 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
-.card-text { color: #14131c; font-size: 15px; }
+.card-text { color: #2b2140; font-size: 15px; font-weight: 500; }
 .card.error { background-color: rgba(255, 236, 239, 0.97); border-left: 4px solid #e11d48; }
 .card.confirm { border-left: 4px solid #f59e0b; }
 .card.confirm.high { border-left: 4px solid #e11d48; }
