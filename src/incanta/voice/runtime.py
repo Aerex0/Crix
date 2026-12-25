@@ -937,6 +937,7 @@ def _console_echo(role: str, text: str) -> None:
 def _parse(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="incanta run", description="Talk to your computer.")
     p.add_argument("--text", action="store_true", help="type instead of talking (replies are still spoken)")
+    p.add_argument("--no-mic", action="store_true", help="no microphone or terminal input; take typed commands from the orb")
     p.add_argument("--no-tts", action="store_true", help="print replies instead of speaking them")
     p.add_argument("--wake", default=None, help="wake word engine: auto | livekit | transcript | none")
     p.add_argument("--no-ui", action="store_true", help="don't start the web dashboard")
@@ -979,6 +980,16 @@ async def _start_ui(rt: VoiceRuntime) -> Any:
         return runner
     except Exception as exc:  # noqa: BLE001
         log.warning("web dashboard not started: %s", exc)
+        return None
+
+
+def _start_orb() -> Any:
+    try:
+        from incanta.ui.overlay import spawn
+
+        return spawn()
+    except Exception as exc:  # noqa: BLE001 - the assistant works without the orb
+        log.warning("orb not started: %s", exc)
         return None
 
 
@@ -1077,7 +1088,7 @@ async def _amain(args: argparse.Namespace) -> int:
     settings = RuntimeSettings.from_config()
     settings.tts = not args.no_tts
     player = None if args.no_tts else Player.from_config()
-    mic = None if args.text else MicStream.from_config()
+    mic = None if args.text or args.no_mic else MicStream.from_config()
     rt = VoiceRuntime(
         mic=mic, player=player, vad=m["vad"], stt=m["stt"], tts=m["tts"], wake=m["wake"],
         agent_factory=_make_agent, settings=settings, endpoint=EndpointConfig.from_config(),
@@ -1088,6 +1099,7 @@ async def _amain(args: argparse.Namespace) -> int:
     install_clock(rt.bus, origin="voice")
     switch = _start_killswitch(rt)
     ui = None if args.no_ui else await _start_ui(rt)
+    orb = None if ui is None else _start_orb()
     background = await _start_background(rt)
     loop = asyncio.get_running_loop()
     server = None
@@ -1101,7 +1113,10 @@ async def _amain(args: argparse.Namespace) -> int:
         except (NotImplementedError, RuntimeError):
             pass
     try:
-        if mic is None:
+        if args.no_mic:
+            print("Ready: type to Incanta from the orb.", flush=True)
+            await asyncio.Event().wait()
+        elif mic is None:
             print("Type to Incanta (Ctrl-D to quit).", flush=True)
             while True:
                 try:
@@ -1127,6 +1142,8 @@ async def _amain(args: argparse.Namespace) -> int:
         if server is not None:
             server.close()
         await _stop_background(background)
+        if orb is not None:
+            orb.terminate()
         if ui is not None:
             await ui.cleanup()
     return 0
