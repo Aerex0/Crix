@@ -51,7 +51,7 @@ uv run incanta doctor                    # tells you exactly what's missing and 
 uv run incanta                           # say "Hey Incanta"
 ```
 
-Run it in the background, started at every login. A small orb at the top of the screen shows that it is running: hover it to type a command, hold a hotkey bound to `incanta ptt start` / `incanta ptt stop` to talk, drag it anywhere, and longer answers appear as cards under it.
+Run it in the background, started at every login. A small orb at the top of the screen shows that it is running: hover it to type a command, hold a hotkey bound to `incanta ptt start` / `incanta ptt stop` to talk, drag it anywhere (it remembers the spot and the monitor, and moves to another screen if that one is unplugged), and longer answers appear as cards under it.
 
 ```bash
 uv run incanta service install           # add --no-mic to type into the orb instead of talking
