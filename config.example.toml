@@ -569,7 +569,8 @@ size = 56              # orb diameter, px
 width = 460            # card width, px
 idle_opacity = 0.55    # orb opacity while idle
 card_seconds = 12      # how long reply cards stay (they stay while hovered); 0 = until closed
-# Hotkey for the text box: bind `incanta overlay --open-input` in your compositor, e.g. Super+Space.
+# Hotkey for the text box: bind `incanta overlay --open-input` in your compositor, e.g. Super+Shift+Space.
+# Push-to-talk: set [voice.wakeword] engine = "none" and bind `incanta ptt start` on press, `incanta ptt stop` on release.
 companion = true       # companion cursor, guide ink and countdown pill (full-screen, click-through)
 
 [telemetry]
