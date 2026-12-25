@@ -51,7 +51,7 @@ from pathlib import Path  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from companion import CompanionModel, Ink, Monitor, to_local  # noqa: E402  (stdlib-only sibling)
-from pill import Placement, fits_in_pill, is_busy, label_for, load_placement, save_placement  # noqa: E402
+from pill import Placement, fits_in_pill, is_busy, label_for, load_placement, pick_monitor, save_placement  # noqa: E402
 
 STATES = {
     # state: (colours inner->outer, speed, label colour)
@@ -304,6 +304,7 @@ class Pill(Gtk.Window):
         self.history_pos = 0
         self.drag: list[float] | None = None
         self.placement: Placement | None = None
+        self.monitor = None
         self._margins: tuple[int, int] | None = None
         self.layer = GtkLayerShell is not None and not args.no_layer_shell and GtkLayerShell.is_supported()
 
@@ -406,22 +407,40 @@ class Pill(Gtk.Window):
         self.entry.hide()
         self.ask_ring.hide()
         self.set_state("offline")
-        GLib.idle_add(self.reposition)
+        self.pin_monitor()
+        display = Gdk.Display.get_default()
+        display.connect("monitor-added", lambda *_: GLib.idle_add(self.pin_monitor))
+        display.connect("monitor-removed", lambda *_: GLib.idle_add(self.pin_monitor))
         self.tick_id = GLib.timeout_add(33, self.tick)
 
     # -- placement -----------------------------------------------------
-    def screen_size(self) -> tuple[int, int]:
+    def pin_monitor(self) -> bool:
+        """Put the pill on the monitor it was last dragged on, or the first one if that is unplugged."""
         display = Gdk.Display.get_default()
-        gdkwin = self.get_window()
-        monitor = (display.get_monitor_at_window(gdkwin) if gdkwin else None) or display.get_primary_monitor() \
-            or display.get_monitor(0)
-        geo = monitor.get_geometry()
+        monitors = [display.get_monitor(i) for i in range(display.get_n_monitors())]
+        if not monitors:
+            return False
+        saved = self.placement.monitor if self.placement else load_placement(0).monitor
+        monitor = monitors[pick_monitor(saved, [monitor_name(m) for m in monitors])]
+        if monitor is self.monitor:
+            return False
+        self.monitor = monitor
+        if self.placement is None:
+            self.placement = load_placement(monitor.get_geometry().width)
+        if self.layer:
+            GtkLayerShell.set_monitor(self, monitor)
+        self._margins = None
+        self.reposition()
+        return False
+
+    def screen_size(self) -> tuple[int, int]:
+        geo = self.monitor.get_geometry()
         return geo.width, geo.height
 
     def reposition(self) -> bool:
+        if self.monitor is None or self.placement is None:
+            return False
         screen_w, screen_h = self.screen_size()
-        if self.placement is None:
-            self.placement = load_placement(screen_w)
         width, height = self.get_size()
         margins = self.placement.margins(width, height, screen_w, screen_h)
         if margins != self._margins:
@@ -474,6 +493,7 @@ class Pill(Gtk.Window):
         if drag is None or ev.button != 1:
             return False
         if drag[2] and self.placement is not None:
+            self.placement = self.placement.on_monitor(monitor_name(self.monitor))
             save_placement(self.placement)
             return True
         if not self.entry.get_visible():
@@ -794,6 +814,10 @@ class Pill(Gtk.Window):
                 cr.set_source_rgba(1, 1, 1, 0.85)
                 cr.fill()
         return False
+
+
+def monitor_name(monitor) -> str:
+    return f"{monitor.get_manufacturer() or ''} {monitor.get_model() or ''}".strip()
 
 
 # ---------------------------------------------------------------------------
