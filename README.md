@@ -51,7 +51,13 @@ Not working? `incanta doctor` tells you what's missing and how to fix it.
 | **Answer a question** | Click Yes or No on the card, or say it |
 | **Stop everything** | Press **Super+Escape** (or Escape twice) |
 
-Set up the hotkeys in your compositor. For Hyprland:
+The installer sets up the hotkeys for you. Hold **Super+Space** to talk and press
+**Super+Shift+Space** for the text box. Any time later, `incanta setup hotkeys` writes
+them again (Hyprland, Sway and GNOME are done automatically; on KDE and X11 it prints
+the commands to bind). On GNOME the talk key is a tap-to-talk toggle, since GNOME
+custom shortcuts have no key-release event.
+
+For reference, the Hyprland binds that get written are:
 
 ```ini
 bind  = SUPER, space, exec, incanta ptt start                   # hold to talk

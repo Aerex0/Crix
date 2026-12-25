@@ -25,8 +25,8 @@ These are the current gaps. Each one is a good place to start.
 |---|---|
 | **Desktops** | Used every day only on Hyprland (Arch). The Sway, GNOME, KDE and X11 adapters have unit tests but little real use, so expect rough edges there. |
 | **GNOME** | GNOME has no layer-shell, so the orb is an ordinary window there. Listing and focusing windows needs the [Window Calls](https://extensions.gnome.org/extension/4724/window-calls/) extension. |
-| **Hotkeys** | Push-to-talk and the text box hotkey are not bound automatically. Users add them to their compositor config by hand. |
-| **Wayland input** | Typing and clicking go through `ydotool`, which needs the `input` group and logging out once after install. |
+| **Hotkeys** | `incanta setup hotkeys` writes the binds for Hyprland, Sway and GNOME, and prints them for KDE and X11 (no config file we can safely extend there yet), so those users still bind them by hand. On GNOME the talk key is a tap-to-talk toggle, because GNOME custom shortcuts fire only on key press. |
+| **Wayland input** | Typing and clicking go through `ydotool`, which needs the `input` group. Linux grants group memberships only at login, so after install you must log out and back in once: programs already running keep their old group list until then, which is why typing fails until you re-login. |
 | **Internet** | The models run on Sarvam, so Incanta needs a connection and a `SARVAM_API_KEY`. There's no offline mode. |
 | **Language** | Speech recognition uses English Whisper models and the Kokoro voice is English. Other languages work only by changing `[voice.stt] model` by hand. |
 | **Speech without a GPU** | On CPU, Incanta uses the smaller `base.en` Whisper model, which is slower and mishears more names. |
@@ -40,12 +40,10 @@ In rough order of impact:
 
 1. **CI:** a GitHub Actions workflow that runs `uv run pytest` and `bash -n install.sh` on every pull request.
 2. **Ruff config:** pick the rule set in `pyproject.toml`, then clear the backlog one module per pull request.
-3. **Hotkey setup:** a new `incanta setup hotkeys` command that writes the binds for Hyprland, Sway and KDE, and print them for
-   the rest.
-4. **Desktop testing:** run Incanta day to day on GNOME, KDE or Sway and fix what breaks. Bug reports from
+3. **Desktop testing:** run Incanta day to day on GNOME, KDE or Sway and fix what breaks. Bug reports from
    these desktops are very welcome.
-5. **More languages:** pick a multilingual Whisper model and a matching voice from the user's locale.
-6. **Packages:** an AUR release, a `.deb` and an `.rpm`, so users don't need the curl installer.
+4. **More languages:** pick a multilingual Whisper model and a matching voice from the user's locale.
+5. **Packages:** an AUR release, a `.deb` and an `.rpm`, so users don't need the curl installer.
 
 ## Set up
 
