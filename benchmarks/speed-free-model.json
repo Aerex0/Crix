@@ -1,7 +1,7 @@
 {
  "label": "free-model",
- "title": "With a free hosted model's timing",
- "note": "The stand-in model waits 1200 ms before its first token and then writes 80 tokens a second, chosen to resemble a free model on OpenRouter; speech to text and the first audio use times typical of faster-whisper on a small GPU and Kokoro. Instant and compound commands never wait for the model.",
+ "title": "With a slower hosted model's timing",
+ "note": "The stand-in model waits 1200 ms before its first token and then writes 80 tokens a second, chosen to resemble a slower hosted model; speech to text and the first audio use times typical of faster-whisper on a small GPU and Kokoro. Instant and compound commands never wait for the model.",
  "command": "incanta bench speed --runs 20",
  "date": "2026-12-21",
  "machine": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz, Linux 7.3.9-1-cachyos, Python 3.12.13",
