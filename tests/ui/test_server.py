@@ -239,3 +239,18 @@ async def test_confirm_answers_the_countdown_by_id(tmp_state):
     finally:
         BROKER.cancel_all()
         await client.close()
+
+
+async def test_ui_action_reaches_the_overlay(tmp_state):
+    client = await make_client(Fake())
+    seen = []
+    unsubscribe = BUS.subscribe(lambda ev: seen.append(ev.data.get("action")), {"ui"})
+    try:
+        r = await client.post("/api/ui", json={"action": "open_input"})
+        assert (await r.json())["ok"] is True
+        r = await client.post("/api/ui", json={"action": "format_disk"})
+        assert r.status == 400
+        assert seen == ["open_input"]
+    finally:
+        unsubscribe()
+        await client.close()
