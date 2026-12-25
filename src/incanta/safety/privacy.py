@@ -13,8 +13,8 @@ Four guards, all applied before anything reaches a model:
   may show only that app's window. Anything else fails closed: ``prepare_frame``
   raises ``PrivacyBlocked`` rather than sending a wider picture.
 * **Consent.** The first time a frame would go to a hosted provider, the user is
-  asked once, naming who receives it ("Your screen goes to OpenRouter → Google").
-  Local providers (Ollama, anything on localhost) never ask. Answers are kept in
+  asked once, naming who receives it ("Your screen goes to Sarvam").
+  Endpoints on this computer or the local network never ask. Answers are kept in
   ``<state_dir>/privacy.json``; ``incanta privacy`` shows or resets them.
 """
 
@@ -327,29 +327,15 @@ def guard_frame(ctx: Any, frame: Any) -> Any:
 # Consent
 # ---------------------------------------------------------------------------
 
-PROVIDER_NAMES = {
-    "openrouter": "OpenRouter", "opencode": "OpenCode Zen", "opencode-go": "OpenCode Go", "gemini": "Google",
-    "groq": "Groq", "openai": "OpenAI", "anthropic": "Anthropic", "deepseek": "DeepSeek", "mistral": "Mistral",
-    "ollama": "Ollama (this computer)", "custom": "a custom endpoint",
-}
-VENDOR_NAMES = {
-    "google": "Google", "meta-llama": "Meta", "meta": "Meta", "openai": "OpenAI", "anthropic": "Anthropic",
-    "mistralai": "Mistral", "deepseek": "DeepSeek", "qwen": "Alibaba (Qwen)", "z-ai": "Zhipu (GLM)",
-    "zhipu": "Zhipu (GLM)", "moonshotai": "Moonshot (Kimi)", "x-ai": "xAI", "nvidia": "NVIDIA",
-    "microsoft": "Microsoft", "cohere": "Cohere", "amazon": "Amazon", "minimax": "MiniMax", "baidu": "Baidu",
-    "tencent": "Tencent", "nousresearch": "Nous Research", "thudm": "Zhipu (GLM)", "ai21": "AI21",
-}
-LOCAL_PROVIDERS = {"ollama", "lmstudio", "llamacpp", "llama.cpp", "vllm-local", "local"}
+PROVIDER_NAMES = {"sarvam": "Sarvam"}
 
 
 def is_local(provider: str, base_url: str = "") -> bool:
     """True when frames stay on this machine (or the private network)."""
-    if (provider or "").lower() in LOCAL_PROVIDERS and not base_url:
-        return True
     host = urlparse(base_url).hostname if base_url else None
     if not host:
-        return (provider or "").lower() in LOCAL_PROVIDERS
-    if host in ("localhost",) or host.endswith(".local") or host.endswith(".localhost"):
+        return False
+    if host == "localhost" or host.endswith(".local") or host.endswith(".localhost"):
         return True
     try:
         ip = ipaddress.ip_address(host)
@@ -358,26 +344,14 @@ def is_local(provider: str, base_url: str = "") -> bool:
     return ip.is_loopback or ip.is_private or ip.is_link_local
 
 
-ROUTERS = {"openrouter", "opencode", "opencode-go", "custom"}
-
-
 def provider_label(provider: str, model: str = "") -> str:
-    """Who receives the frame: "OpenRouter → Google" for a router passing it
-    on to the model's maker, just "Groq" for a provider hosting the model itself."""
-    prov_id = (provider or "").lower()
-    prov = PROVIDER_NAMES.get(prov_id, provider or "an unknown provider")
-    vendor = model.split("/", 1)[0].lower() if "/" in (model or "") else ""
-    who = VENDOR_NAMES.get(vendor, vendor)
-    if prov_id in ROUTERS and who and who != prov:
-        return f"{prov} → {who}"
-    return prov
+    """Who receives the frame, e.g. "Sarvam"."""
+    return PROVIDER_NAMES.get((provider or "").lower(), provider or "an unknown provider")
 
 
 def consent_key(provider: str, model: str = "") -> str:
-    """One answer per receiver: per provider, and per model maker behind a router."""
-    routed = (provider or "").lower() in ROUTERS
-    vendor = model.split("/", 1)[0].lower() if routed and "/" in (model or "") else ""
-    return f"{(provider or '?').lower()}:{vendor}" if vendor else (provider or "?").lower()
+    """One answer per receiving provider."""
+    return (provider or "?").lower()
 
 
 def consent_path() -> Path:
@@ -472,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("show", help="list screen-sharing answers (default)")
     r = sub.add_parser("reset", help="forget answers so Incanta asks again")
-    r.add_argument("provider", nargs="?", help="only this provider (e.g. openrouter)")
+    r.add_argument("provider", nargs="?", help="only this provider (e.g. sarvam)")
     ns = p.parse_args(argv or [])
     if ns.cmd == "reset":
         n = reset_consent(ns.provider)
