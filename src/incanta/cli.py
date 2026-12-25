@@ -35,6 +35,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "service": ("incanta.service", "run in the background: install | status | stop | logs"),
     "mcp": ("incanta.integrations.mcp_server", "expose Incanta tools over MCP"),
     "doctor": ("incanta.doctor", "check the setup and suggest fixes"),
+    "setup": ("incanta.setup", "one-time setup: hotkeys | models"),
     "bench": ("incanta.bench", "run the IncantaBench task suite"),
     "capture": ("incanta.perception.capture.cli", "screen frames: probe, grant once, measure"),
     "replay": ("incanta.core.clock", "latency timeline of a recorded session"),
