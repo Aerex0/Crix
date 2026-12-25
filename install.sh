@@ -20,6 +20,8 @@ DRY=0
 SYSTEM=1
 VOICE=1
 REPO=""
+LOGOUT_NEEDED=0
+HOTKEYS_DONE=0
 
 if [[ -t 1 ]]; then
   B=$'\033[1m'; D=$'\033[2m'; R=$'\033[31m'; G=$'\033[32m'; Y=$'\033[33m'; M=$'\033[35m'; C=$'\033[36m'; N=$'\033[0m'
@@ -228,7 +230,7 @@ setup_input() {
         as_root udevadm control --reload-rules || true
         as_root udevadm trigger --name-match=uinput || true
       fi
-      [[ $in_group -eq 1 ]] || warn "log out and back in once so typing works"
+      [[ $in_group -eq 1 ]] || { warn "log out and back in once so typing works: Linux only grants group memberships at login, so this session cannot type or click until then"; LOGOUT_NEEDED=1; }
     fi
   else
     ok "access to /dev/uinput"
@@ -291,12 +293,31 @@ setup_service() {
   if [[ $VOICE -eq 1 ]]; then run "$INCANTA" service install; else run "$INCANTA" service install --no-mic; fi
 }
 
+download_voice_models() {
+  [[ $VOICE -eq 1 ]] || return
+  step "Voice models"
+  run "$INCANTA" setup models || warn "voice models will download on first use instead; run \`incanta setup models\` when back online"
+}
+
+setup_hotkeys() {
+  step "Hotkeys"
+  ask "Set up hotkeys: hold Super+Space to talk, Super+Shift+Space for the text box?" y || { warn "skipped; run \`incanta setup hotkeys\` any time"; return; }
+  if [[ $DRY -eq 1 ]]; then
+    run "$INCANTA" setup hotkeys
+  elif "$INCANTA" setup hotkeys; then
+    HOTKEYS_DONE=1
+  else
+    warn "could not write those hotkeys for this desktop; the lines are printed above"
+  fi
+}
+
 hotkey_tips() {
+  [[ $HOTKEYS_DONE -eq 1 ]] && { printf '  Hotkeys are set: hold Super+Space to talk, Super+Shift+Space for the text box.\n'; return; }
   if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-    printf '  Set a push-to-talk key: see "Hotkeys" in the README.\n'
+    printf '  Set a push-to-talk key: run %sincanta setup hotkeys%s.\n' "$C" "$N"
     return
   fi
-  printf '  Add these to your Hyprland config:\n'
+  printf '  Add these to your Hyprland config (or run %sincanta setup hotkeys%s):\n' "$C" "$N"
   printf '    %sbind  = SUPER, space, exec, incanta ptt start%s\n' "$C" "$N"
   printf '    %sbindr = SUPER, space, exec, incanta ptt stop%s\n' "$C" "$N"
   printf '    %sbind  = SUPER SHIFT, space, exec, incanta overlay --open-input%s\n' "$C" "$N"
@@ -317,12 +338,18 @@ main() {
   [[ $SYSTEM -eq 1 ]] && setup_input
   setup_accessibility
   setup_config "$dir"
+  download_voice_models
+  setup_hotkeys
   setup_service
 
   step "Check"
   if [[ $DRY -eq 1 ]]; then run "$INCANTA" doctor --offline; else "$INCANTA" doctor --offline || true; fi
 
   printf '\n%s%sDone.%s The orb is at the top of your screen: hover to type, or hold your push-to-talk key.\n' "$G" "$B" "$N"
+  if [[ $LOGOUT_NEEDED -eq 1 ]]; then
+    printf '  %sOne thing first: log out and back in once. Linux grants the input group at login only,%s\n' "$Y" "$N"
+    printf '  %suntil then Incanta cannot type or click.%s\n' "$Y" "$N"
+  fi
   hotkey_tips
   printf '  Stop anything Incanta is doing with %sSuper+Escape%s.\n' "$C" "$N"
 }
