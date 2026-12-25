@@ -49,7 +49,7 @@ def build_command(
     *,
     python: str,
     token: str | None = None,
-    size: int = 26,
+    size: int = 56,
     width: int = 460,
     idle_opacity: float = 0.55,
     card_seconds: float = 12.0,
@@ -99,7 +99,7 @@ def spawn(url: str | None = None, token: str | None = None) -> subprocess.Popen 
         url or f"http://127.0.0.1:{s['_port']}",
         python=py,
         token=token or s.get("_token"),
-        size=int(s.get("size", 26)),
+        size=int(s.get("size", 56)),
         width=int(s.get("width", 460)),
         idle_opacity=float(s.get("idle_opacity", 0.55)),
         card_seconds=float(s.get("card_seconds", 12.0)),
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--url", default=f"http://127.0.0.1:{s.get('_port', 7777)}", help="Incanta server (started by `incanta run` or `incanta serve`)")
     p.add_argument("--token", default=s.get("_token"))
     p.add_argument("--open-input", action="store_true", help="open the running pill's text box, for a hotkey")
-    p.add_argument("--size", type=int, default=int(s.get("size", 26)))
+    p.add_argument("--size", type=int, default=int(s.get("size", 56)))
     p.add_argument("--width", type=int, default=int(s.get("width", 460)))
     p.add_argument("--idle-opacity", type=float, default=float(s.get("idle_opacity", 0.55)))
     p.add_argument("--card-seconds", type=float, default=float(s.get("card_seconds", 12.0)))

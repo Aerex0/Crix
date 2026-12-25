@@ -565,7 +565,7 @@ token = ""             # fixed token for LAN mode; empty = random per run (print
 [ui.overlay]
 enabled = true         # `incanta run` starts the floating pill (drag it anywhere; it remembers where)
 python = ""            # interpreter with PyGObject + GTK 3 (default: /usr/bin/python3); env INCANTA_OVERLAY_PYTHON
-size = 26              # orb diameter, px
+size = 56              # orb diameter, px
 width = 460            # card width, px
 idle_opacity = 0.55    # orb opacity while idle
 card_seconds = 12      # how long reply cards stay (they stay while hovered); 0 = until closed

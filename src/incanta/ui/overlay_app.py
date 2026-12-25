@@ -68,24 +68,25 @@ RISK_COL = ["#34d399", "#60a5fa", "#f59e0b", "#f43f5e"]
 
 CSS = b"""
 window, .root { background: transparent; }
-.pill { border-radius: 999px; padding: 2px; }
-.pill.expanded {
-  background-color: rgba(16, 16, 26, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  padding: 2px 8px 2px 2px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.40);
+.status {
+  background-color: rgba(252, 248, 252, 0.94);
+  border-radius: 999px;
+  padding: 4px 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
 }
-.pill-label { color: #ecebf5; font-size: 13px; font-weight: 600; }
-entry.pill-entry {
-  background-color: rgba(255, 255, 255, 0.07); color: #ffffff; caret-color: #a78bfa;
-  border: none; border-radius: 999px; padding: 4px 12px; box-shadow: none; font-size: 13px;
-}
+.status.with-stop { padding: 3px 4px 3px 14px; }
+.status-label { color: #3a2d4d; font-size: 13px; font-weight: 600; }
 button.stop {
-  min-width: 24px; min-height: 24px; padding: 0; border-radius: 999px; border: none;
+  min-width: 22px; min-height: 22px; padding: 0; border-radius: 999px; border: none;
   background-image: none; box-shadow: none; text-shadow: none;
-  background-color: rgba(255, 255, 255, 0.12); color: #ffffff; font-size: 10px;
+  background-color: #2b2140; color: #ffffff; font-size: 9px;
 }
 button.stop:hover { background-color: #e11d48; }
+entry.ask {
+  background-color: rgba(252, 248, 252, 0.96); color: #2b2140; caret-color: #8b5cf6;
+  border: none; border-radius: 999px; padding: 6px 16px; font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
 .card {
   background-color: rgba(246, 245, 250, 0.97);
   border-radius: 16px;
@@ -334,18 +335,20 @@ class Pill(Gtk.Window):
         self.pill_box.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK
                                  | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
                                  | Gdk.EventMask.POINTER_MOTION_MASK)
-        self.row = Gtk.Box(spacing=8)
-        self.row.get_style_context().add_class("pill")
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.row.set_halign(Gtk.Align.CENTER)
         self.orb = Gtk.DrawingArea()
+        self.orb.set_halign(Gtk.Align.CENTER)
         pad = int(self.size * 0.5)
         self.orb.set_size_request(self.size + pad, self.size + pad)
         self.orb.connect("draw", self.on_draw_orb)
         self.label = Gtk.Label(label="", xalign=0)
-        self.label.get_style_context().add_class("pill-label")
+        self.label.get_style_context().add_class("status-label")
         self.label.set_ellipsize(Pango.EllipsizeMode.END)
         self.label.set_max_width_chars(46)
         self.entry = Gtk.Entry()
-        self.entry.get_style_context().add_class("pill-entry")
+        self.entry.get_style_context().add_class("ask")
+        self.entry.set_halign(Gtk.Align.CENTER)
         self.entry.set_placeholder_text("Ask Incanta…")
         self.entry.set_width_chars(34)
         self.entry.connect("activate", self.on_submit)
@@ -355,7 +358,13 @@ class Pill(Gtk.Window):
         self.stop_btn.get_style_context().add_class("stop")
         self.stop_btn.set_tooltip_text("Stop")
         self.stop_btn.connect("clicked", lambda *_: self.interrupt())
-        for widget in (self.orb, self.label, self.entry, self.stop_btn):
+        self.stop_btn.set_valign(Gtk.Align.CENTER)
+        self.status = Gtk.Box(spacing=8)
+        self.status.get_style_context().add_class("status")
+        self.status.set_halign(Gtk.Align.CENTER)
+        self.status.pack_start(self.label, False, False, 0)
+        self.status.pack_start(self.stop_btn, False, False, 0)
+        for widget in (self.orb, self.status, self.entry):
             self.row.pack_start(widget, False, False, 0)
         self.pill_box.add(self.row)
         self.pill_box.connect("enter-notify-event", self.on_enter)
@@ -496,7 +505,7 @@ class Pill(Gtk.Window):
         if not text:
             return
         self.history.append(text)
-        post(self.args.url, self.args.token, "/api/say", {"text": text})
+        self.send("/api/say", {"text": text})
         self.close_input()
         self.show_in_pill(f"“{_ellipsize(text, 60)}”")
 
@@ -514,8 +523,12 @@ class Pill(Gtk.Window):
             return True
         return False
 
+    def send(self, path: str, body: dict) -> None:
+        if not self.args.demo:  # the demo must never act on a running Incanta
+            post(self.args.url, self.args.token, path, body)
+
     def interrupt(self) -> None:
-        post(self.args.url, self.args.token, "/api/interrupt", {})
+        self.send("/api/interrupt", {})
 
     # -- pill text and state ---------------------------------------------
     def show_in_pill(self, text: str, hold: bool = False) -> None:
@@ -539,8 +552,9 @@ class Pill(Gtk.Window):
         self.label.set_text(text)
         self.label.set_visible(bool(text) and not (typing and not is_busy(self.state)))
         self.stop_btn.set_visible(is_busy(self.state))
-        expanded = typing or self.label.get_visible() or self.stop_btn.get_visible()
-        (self.row.get_style_context().add_class if expanded else self.row.get_style_context().remove_class)("expanded")
+        self.status.set_visible(self.label.get_visible() or self.stop_btn.get_visible())
+        with_stop = self.status.get_style_context()
+        (with_stop.add_class if self.stop_btn.get_visible() else with_stop.remove_class)("with-stop")
         self.resize(1, 1)
         self.orb.queue_draw()
 
@@ -615,7 +629,7 @@ class Pill(Gtk.Window):
             self.remove_card(self.confirm_card)
 
     def answer(self, approved: bool) -> None:
-        post(self.args.url, self.args.token, "/api/confirm", {"approved": approved, "id": self.confirm_id})
+        self.send("/api/confirm", {"approved": approved, "id": self.confirm_id})
         self.hide_confirm()
 
     # -- events ------------------------------------------------------------
@@ -1023,11 +1037,15 @@ class CompanionLayer:
         if self.model.apply(ev, time.monotonic()):
             self.redraw()
 
+    def send(self, path: str, body: dict) -> None:
+        if not self.args.demo:  # the demo must never act on a running Incanta
+            post(self.args.url, self.args.token, path, body)
+
     def answer(self, approved: bool) -> None:
         body: dict = {"approved": approved, "how": "now" if approved else "cancel"}
         if self.model.countdown is not None and self.model.countdown.id:
             body["id"] = self.model.countdown.id  # answer this countdown, not whatever is oldest
-        post(self.args.url, self.args.token, "/api/confirm", body)
+        self.send("/api/confirm", body)
         self.model.countdown = None
         self.redraw()
 
@@ -1061,7 +1079,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Incanta floating pill")
     p.add_argument("--url", default="http://127.0.0.1:7777")
     p.add_argument("--token", default=None)
-    p.add_argument("--size", type=int, default=26, help="orb diameter in px")
+    p.add_argument("--size", type=int, default=56, help="orb diameter in px")
     p.add_argument("--width", type=int, default=460, help="card width in px")
     p.add_argument("--idle-opacity", type=float, default=0.55)
     p.add_argument("--card-seconds", type=float, default=12.0, help="how long a card stays; 0 = until closed")
@@ -1087,9 +1105,9 @@ def run_demo(win: Pill) -> None:
         (2.6, {"kind": "companion_move", "x": 640, "y": 420, "label": "Downloads"}),
         (3.4, {"kind": "ink", "op": "circle", "x": 900, "y": 420, "r": 40, "label": "this one"}),
         (4.0, {"kind": "ink", "op": "arrow", "x": 640, "y": 600, "x2": 880, "y2": 450}),
-        (4.6, {"kind": "confirm_countdown", "id": "c0", "prompt": "Pressing Send", "seconds": 3}),
+        (4.6, {"kind": "confirm_countdown", "id": "c0", "prompt": "Demo: pressing Send", "seconds": 3}),
         (8.2, {"kind": "ink", "op": "clear"}),
-        (8.4, {"kind": "confirm", "id": "c1", "prompt": "rm -rf ~/Downloads/old-isos", "risk": 3}),
+        (8.4, {"kind": "confirm", "id": "c1", "prompt": "Demo question: empty the trash?", "risk": 3}),
     ]
     win.on_status(True)
     for delay, ev in script:
