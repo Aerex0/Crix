@@ -356,7 +356,7 @@ def test_screen_mode_uses_the_main_model_unless_a_screen_model_is_configured(reg
     sections: dict = {}
     monkeypatch.setattr(agent_module, "get_config", lambda: SimpleNamespace(section=lambda name: sections.get(name, {}), get=lambda k, d=None: d))
     assert IncantaAgent(ctx, registry, llm=main).screen_llm is main
-    sections["llm.screen"] = {"provider": "gemini"}
+    sections["llm.screen"] = {"model": "glm5.3-flash"}
     assert IncantaAgent(ctx, registry, llm=main).screen_llm is screen
 
 

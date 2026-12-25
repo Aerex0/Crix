@@ -522,7 +522,7 @@ class IncantaAgent:
 
         if isinstance(e, AllModelsFailed):
             if any("429" in m or "RateLimit" in m for _, m in e.errors):
-                return "The free models are rate limited right now. Try again in a minute."
+                return "The models are rate limited right now. Try again in a minute."
             return "I can't reach a language model right now. Run incanta doctor to check the setup."
         return "Sorry, something went wrong on my side."
 

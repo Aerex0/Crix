@@ -144,8 +144,8 @@ def test_yes_no(text, expected):
 
 
 def test_config_dotted():
-    c = Config({"llm": {"provider": "ollama", "vision": {"model": "x"}}})
-    assert c.get("llm.provider") == "ollama"
+    c = Config({"llm": {"model": "sarvam-105b", "vision": {"model": "x"}}})
+    assert c.get("llm.model") == "sarvam-105b"
     assert c.get("llm.vision.model") == "x"
     assert c.get("llm.missing", 5) == 5
     c.set("a.b", 1)

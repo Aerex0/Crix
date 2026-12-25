@@ -8,7 +8,7 @@
     incanta config           show the resolved configuration
     incanta serve | overlay | mcp | doctor | bench | undo | skills | privacy
 
-Global flags (anywhere on the line): --provider, --model, --mode, --dry-run, -v.
+Global flags (anywhere on the line): --model, --mode, --dry-run, -v.
 Subcommands live in other modules and expose ``main(argv) -> int``.
 """
 
@@ -31,7 +31,6 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "run": ("incanta.voice.runtime", "start the voice assistant (default)"),
     "chat": ("", "text chat in the terminal"),
     "do": ("", 'run one command, e.g. incanta do "mute"'),
-    "models": ("incanta.brain.models", "list or pick LLM models"),
     "serve": ("incanta.ui.server", "web dashboard and phone remote"),
     "overlay": ("incanta.ui.overlay", "floating status orb"),
     "service": ("incanta.service", "run in the background: install | status | stop | logs"),
@@ -62,8 +61,7 @@ def _global_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-h", "--help", action="store_true")
     p.add_argument("--version", action="store_true")
-    p.add_argument("--provider", help="LLM provider (opencode, opencode-go, openrouter, gemini, ollama, ...)")
-    p.add_argument("--model", help='LLM model id, or "auto"')
+    p.add_argument("--model", help="Sarvam model id")
     p.add_argument("--mode", choices=["careful", "normal", "trusted"], help="safety mode")
     p.add_argument("--dry-run", action="store_true", help="describe actions instead of doing them")
     p.add_argument("-v", "--verbose", action="count", default=0)
@@ -74,10 +72,6 @@ def _apply_globals(ns: argparse.Namespace) -> None:
     from incanta.config import get_config
 
     cfg = get_config()
-    if ns.provider:
-        cfg.set("llm.provider", ns.provider)
-        if not ns.model:
-            cfg.set("llm.model", "")
     if ns.model:
         cfg.set("llm.model", ns.model)
     if ns.mode:
@@ -439,7 +433,7 @@ def cmd_config(argv: list[str]) -> int:
     for role in ("main", "vision", "fast"):
         s = resolve_settings(role)
         llm[role] = {"provider": s.provider, "model": s.model, "base_url": s.base_url,
-                     "api_key": "set" if s.api_key != "not-needed" else "none", "fallbacks": s.fallbacks}
+                     "api_key": "set" if s.api_key != "missing" else "none", "fallbacks": s.fallbacks}
     info = {
         "config_file": str(cfg.path) if cfg.path else f"(none; create {CONFIG_DIR / 'config.toml'})",
         "data_dir": str(cfg.data_dir), "cache_dir": str(cfg.cache_dir), "state_dir": str(cfg.state_dir),

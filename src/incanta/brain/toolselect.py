@@ -1,7 +1,7 @@
 """Pick which tools the LLM sees on each request.
 
 Sending all ~130 tool schemas costs ~10k tokens per request: slow everywhere and
-over the per-minute token limit of free tiers like Groq. Instead each request
+over the provider's per-minute token limit. Instead each request
 gets a small core set, the categories the user's words point at, categories used
 in the last few turns, and a ``load_tools`` tool to pull in anything else.
 
