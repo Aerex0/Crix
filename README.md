@@ -8,7 +8,7 @@ Incanta is an open-source AI assistant for the Linux desktop. Say what you want,
 and Incanta opens apps, arranges windows, changes settings, finds files and clicks through any app for you.
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)
 ![Wayland](https://img.shields.io/badge/Wayland%20%2B%20X11-ready-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Status](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 
@@ -28,23 +28,18 @@ and Incanta opens apps, arranges windows, changes settings, finds files and clic
 - **It stays out of the way.** No terminal, no app window. A small orb at the top of your screen shows when it's listening, thinking or working.
 - **It's careful.** It asks when a request is unclear, confirms before anything risky, and sends deleted files to the trash.
 - **You can stop it instantly.** Press Super+Escape, or touch your mouse, and it stops.
-- **Your choice of model.** Use a free cloud model, your own API key, or run fully offline with Ollama. Speech runs on your computer.
+- **Your voice stays on your computer.** Speech recognition and the voice run locally. Only the text of your request goes to the model.
 
 ## Install
 
 ```bash
-git clone https://github.com/Aerex0/Incanta.git && cd Incanta
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/Aerex0/Incanta/main/install.sh | bash
 ```
 
-Add a model key to `~/.config/incanta/.env` (OpenRouter, OpenCode, Gemini or Sarvam), or skip it and use Ollama offline.
-Then start Incanta in the background. It comes back every time you log in:
+The installer sets everything up and asks for your [Sarvam](https://dashboard.sarvam.ai) API key, the only key
+Incanta needs. When it finishes, the orb is at the top of your screen and Incanta starts every time you log in.
 
-```bash
-uv run incanta service install
-```
-
-Not working? `uv run incanta doctor` tells you what's missing and how to fix it.
+Not working? `incanta doctor` tells you what's missing and how to fix it.
 
 ## How to use it
 
@@ -64,7 +59,7 @@ bindr = SUPER, space, exec, incanta ptt stop
 bind  = SUPER SHIFT, space, exec, incanta overlay --open-input   # open the text box
 ```
 
-Prefer a terminal? `uv run incanta chat`, or `uv run incanta do "mute and lock the screen"`.
+Prefer a terminal? `incanta chat`, or `incanta do "mute and lock the screen"`.
 
 ## What it can do
 
@@ -99,15 +94,18 @@ All settings live in `~/.config/incanta/config.toml`; [`config.example.toml`](co
 
 ## Works on
 
-Hyprland, Sway, GNOME, KDE Plasma and X11. Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), `ydotool`,
-and `grim` on Wayland. An NVIDIA GPU makes speech recognition faster but isn't required.
+Hyprland, Sway, GNOME, KDE Plasma and X11, on Arch, Debian/Ubuntu, Fedora and openSUSE. The installer brings
+everything else. An NVIDIA GPU makes speech recognition faster but isn't required.
+
+Models: `sarvam-105b` thinks, `sarvam-105b-conversations` handles quick replies and `glm5.3-flash` looks at your
+screen, all through Sarvam. Change them in `[llm]` in the settings.
 
 ## Contributing
 
-Incanta is young and there's plenty to build: support for more desktops, new skills, and better app control.
-Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Bug reports and ideas are welcome in
+Incanta is young and there's plenty to build: better support for more desktops, new skills, and smarter app
+control. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing, known limitations and where help is needed most. Bug reports and ideas are welcome in
 [Issues](https://github.com/Aerex0/Incanta/issues).
 
 ## License
 
-[MIT](LICENSE)
+[Apache 2.0](LICENSE). If you ship Incanta or build on it, keep the [NOTICE](NOTICE) file so the project is credited.
