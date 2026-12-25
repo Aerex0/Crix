@@ -21,7 +21,10 @@ import logging
 import os
 import signal
 import sys
+import uuid
 from typing import Any
+
+from incanta.core.shutdown import exit_now_if_stuck, run_bounded
 
 # command → (module, help). Module "" means handled here.
 COMMANDS: dict[str, tuple[str, str]] = {
@@ -31,6 +34,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "models": ("incanta.brain.models", "list or pick LLM models"),
     "serve": ("incanta.ui.server", "web dashboard and phone remote"),
     "overlay": ("incanta.ui.overlay", "floating status orb"),
+    "service": ("incanta.service", "run in the background: install | status | stop | logs"),
     "mcp": ("incanta.integrations.mcp_server", "expose Incanta tools over MCP"),
     "doctor": ("incanta.doctor", "check the setup and suggest fixes"),
     "bench": ("incanta.bench", "run the IncantaBench task suite"),
@@ -109,12 +113,15 @@ def main(argv: list[str] | None = None) -> int:
     local = {"chat": cmd_chat, "do": cmd_do, "tools": cmd_tools, "config": cmd_config}
     try:
         if not module:
-            return local[cmd](rest)
-        if module == "incanta.skills.cli":
-            rest = [cmd, *rest]  # skills.cli takes the group name first
-        return _run_module(cmd, module, rest)
+            code = local[cmd](rest)
+        else:
+            if module == "incanta.skills.cli":
+                rest = [cmd, *rest]  # skills.cli takes the group name first
+            code = _run_module(cmd, module, rest)
     except KeyboardInterrupt:
-        return 130
+        code = 130
+    exit_now_if_stuck(code)
+    return code
 
 
 def _run_module(cmd: str, module: str, argv: list[str]) -> int:
@@ -133,7 +140,7 @@ def _run_module(cmd: str, module: str, argv: list[str]) -> int:
         return 1
     result = entry(argv)
     if asyncio.iscoroutine(result):
-        result = asyncio.run(result)
+        result = run_bounded(result)
     return int(result or 0)
 
 
@@ -256,6 +263,7 @@ def _make_agent(console: Any, lines: StdinLines | None, assume: bool | None) -> 
 
 
 async def _print_turn(console: Any, agent: Any, text: str) -> None:
+    agent.ctx.state["turn_id"] = "c" + uuid.uuid4().hex[:12]
     first = True
     async for chunk in agent.run_turn(text):
         prefix = "[bold green]incanta[/] " if first else ""
@@ -272,7 +280,7 @@ def cmd_chat(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="incanta chat", description="Text chat with Incanta. Ctrl+C interrupts a reply; Ctrl+D quits.")
     p.add_argument("--yes", action="store_true", help="approve every confirmation (careful!)")
     args = p.parse_args(argv)
-    return asyncio.run(_chat(args.yes))
+    return run_bounded(_chat(args.yes))
 
 
 def _start_session(agent: Any) -> Any:
@@ -352,7 +360,7 @@ def cmd_do(argv: list[str]) -> int:
     p.add_argument("--yes", action="store_true", help="approve confirmations without asking")
     p.add_argument("--quiet", "-q", action="store_true", help="only print the reply")
     args = p.parse_args(argv)
-    return asyncio.run(_do(" ".join(args.text), args.yes, args.quiet))
+    return run_bounded(_do(" ".join(args.text), args.yes, args.quiet))
 
 
 async def _do(text: str, assume_yes: bool, quiet: bool) -> int:

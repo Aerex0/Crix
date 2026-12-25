@@ -1,11 +1,11 @@
 """LLM access through any OpenAI-compatible endpoint, free models first.
 
 One client covers: OpenCode Zen / Go, OpenRouter, Ollama, llama.cpp server,
-LM Studio, vLLM (local) and OpenAI, Gemini, Anthropic, Groq, DeepSeek, Mistral.
+LM Studio, vLLM (local) and OpenAI, Gemini, Anthropic, Groq, DeepSeek, Mistral, Sarvam.
 
 Config:
     [llm]
-    provider = "auto"        # auto | opencode | opencode-go | openrouter | gemini | ollama | openai | anthropic | groq | custom
+    provider = "auto"        # auto | opencode | opencode-go | openrouter | gemini | ollama | openai | anthropic | groq | sarvam | custom
     model = "auto"           # "auto" = best free tool-calling model (see incanta.brain.models); "" = preset default
     base_url = ""            # only for custom / overriding
     api_key_env = ""         # env var holding the key (default per provider)
@@ -72,10 +72,11 @@ PROVIDERS: dict[str, Provider] = {
     "anthropic": Provider("anthropic", "https://api.anthropic.com/v1/", "ANTHROPIC_API_KEY", "claude-haiku-4-5", "claude-haiku-4-5", "claude-haiku-4-5"),
     "deepseek": Provider("deepseek", "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", "deepseek-chat", "deepseek-chat", "deepseek-chat"),
     "mistral": Provider("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY", "mistral-medium-latest", "pixtral-large-latest", "mistral-small-latest"),
+    "sarvam": Provider("sarvam", "https://api.sarvam.ai/v2", "SARVAM_API_KEY", "sarvam-105b", "gemma4", "sarvam-105b-conversations"),
 }
 
 # Order used by provider = "auto": first one whose key is present wins, else ollama.
-AUTO_ORDER = ["openrouter", "groq", "gemini", "opencode-go", "opencode", "anthropic", "openai", "deepseek", "mistral"]
+AUTO_ORDER = ["openrouter", "groq", "gemini", "opencode-go", "opencode", "anthropic", "openai", "deepseek", "mistral", "sarvam"]
 
 
 def detect_provider() -> str:
