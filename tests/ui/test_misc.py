@@ -164,8 +164,8 @@ def test_doctor_survives_crashing_check(monkeypatch):
 def test_overlay_command_and_syntax():
     from incanta.ui import overlay
 
-    cmd = overlay.build_command("http://127.0.0.1:7777", python="/usr/bin/python3", token="t", corner="bottom-left")
-    assert cmd[1].endswith("overlay_app.py") and "--token" in cmd and "bottom-left" in cmd
+    cmd = overlay.build_command("http://127.0.0.1:7777", python="/usr/bin/python3", token="t", card_seconds=5)
+    assert cmd[1].endswith("overlay_app.py") and "--token" in cmd and cmd[cmd.index("--card-seconds") + 1] == "5"
     py_compile.compile(str(overlay.APP), doraise=True)  # gi not needed to compile
 
 
@@ -184,3 +184,9 @@ def test_packaging_files_exist():
         assert (ROOT / "packaging" / f).is_file()
     unit = (ROOT / "packaging" / "incanta.service").read_text()
     assert "incanta run" in unit and "Restart=on-failure" in unit and "graphical-session.target" in unit
+
+
+def test_open_input_reports_when_incanta_is_not_running():
+    from incanta.ui import overlay
+
+    assert overlay.open_input("http://127.0.0.1:9") is False
