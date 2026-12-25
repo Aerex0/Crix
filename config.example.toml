@@ -563,13 +563,13 @@ token = ""             # fixed token for LAN mode; empty = random per run (print
 # (webm/opus needs ffmpeg; 16-bit WAV works without it) and uses incanta.voice.stt.
 
 [ui.overlay]
-enabled = true         # `incanta run` may spawn the orb via incanta.ui.overlay.spawn()
+enabled = true         # `incanta run` starts the floating pill (drag it anywhere; it remembers where)
 python = ""            # interpreter with PyGObject + GTK 3 (default: /usr/bin/python3); env INCANTA_OVERLAY_PYTHON
-corner = "top-right"   # top-right | top-left | bottom-right | bottom-left
-margin = 18            # px from the screen edges
-size = 56              # orb diameter, px
-width = 300            # speech bubble width, px
-idle_opacity = 0.55    # orb opacity while idle (it is click-through when idle)
+size = 26              # orb diameter, px
+width = 460            # card width, px
+idle_opacity = 0.55    # orb opacity while idle
+card_seconds = 12      # how long reply cards stay (they stay while hovered); 0 = until closed
+# Hotkey for the text box: bind `incanta overlay --open-input` in your compositor, e.g. Super+Space.
 companion = true       # companion cursor, guide ink and countdown pill (full-screen, click-through)
 
 [telemetry]
