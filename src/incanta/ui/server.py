@@ -425,6 +425,18 @@ async def api_confirm(request: web.Request) -> web.Response:
     return web.json_response({"ok": _do_confirm(bool(data.get("approved")), data.get("id"), data.get("how"))})
 
 
+UI_ACTIONS = {"open_input"}
+
+
+async def api_ui(request: web.Request) -> web.Response:
+    """Ask the overlay to do something, e.g. open its text box from a hotkey."""
+    action = str((await _json_body(request)).get("action", ""))
+    if action not in UI_ACTIONS:
+        return web.json_response({"ok": False, "error": f"unknown action {action!r}"}, status=400)
+    BUS.emit("ui", action=action)
+    return web.json_response({"ok": True})
+
+
 async def api_interrupt(request: web.Request) -> web.Response:
     await _do_interrupt(request.app)
     return web.json_response({"ok": True})
@@ -526,6 +538,7 @@ def make_app(submit: SubmitFn, interrupt: InterruptFn | None = None, *, token: s
     app.router.add_post("/api/say", api_say)
     app.router.add_post("/api/confirm", api_confirm)
     app.router.add_post("/api/interrupt", api_interrupt)
+    app.router.add_post("/api/ui", api_ui)
     app.router.add_post("/api/audio", api_audio)
     return app
 
