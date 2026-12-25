@@ -58,3 +58,15 @@ def test_candidates_cache_and_fallback(monkeypatch):
 
 def test_candidates_for_catalogue_less_provider():
     assert candidates("gemini")[0] == "gemini-flash-lite-latest"
+
+
+@pytest.mark.parametrize("model, sees", [
+    ("gemma4", True),
+    ("glm5.3-flash", True),
+    ("deepseekv4.1-flash-1214", True),
+    ("sarvam-105b", False),
+    ("glm5.3", False),
+])
+def test_vision_guess_knows_sarvam_model_names(monkeypatch, model, sees):
+    monkeypatch.setattr(models, "_VISION_CACHE", {})
+    assert models.supports_vision("sarvam", model) is sees
