@@ -481,9 +481,13 @@ class Pill(Gtk.Window):
         if self.drag is None or self.placement is None:
             return False
         dx, dy = ev.x - self.drag[0], ev.y - self.drag[1]
-        if not self.drag[2] and abs(dx) < self.DRAG_THRESHOLD and abs(dy) < self.DRAG_THRESHOLD:
-            return False
-        self.drag[2] = 1.0
+        if not self.drag[2]:
+            if abs(dx) < self.DRAG_THRESHOLD and abs(dy) < self.DRAG_THRESHOLD:
+                return False
+            self.drag[2] = 1.0
+            self.cancel_collapse()
+            # Hiding the text box would shrink the window, and the compositor then ends the drag.
+            self.ask_ring.set_opacity(0.0)
         self.placement = self.placement.moved(dx, dy)
         self.reposition()
         return True
@@ -492,6 +496,10 @@ class Pill(Gtk.Window):
         drag, self.drag = self.drag, None
         if drag is None or ev.button != 1:
             return False
+        if drag[2]:
+            self.ask_ring.set_opacity(1.0)
+            if not self.entry.get_text():
+                self.close_input()
         if drag[2] and self.placement is not None:
             self.placement = self.placement.on_monitor(monitor_name(self.monitor))
             save_placement(self.placement)
@@ -502,12 +510,12 @@ class Pill(Gtk.Window):
 
     def on_enter(self, _w, _ev) -> bool:
         self.cancel_collapse()
-        if not self.entry.get_visible():
+        if self.drag is None and not self.entry.get_visible():
             self.open_input(grab=False)
         return False
 
     def on_leave(self, _w, ev) -> bool:
-        if ev.detail != Gdk.NotifyType.INFERIOR:
+        if ev.detail != Gdk.NotifyType.INFERIOR and self.drag is None:
             self.schedule_collapse()
         return False
 
