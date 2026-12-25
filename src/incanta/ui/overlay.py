@@ -1,25 +1,28 @@
-"""`incanta overlay`: launch the GTK orb under the system Python.
+"""`incanta overlay`: launch the floating pill (GTK) under the system Python.
 
-The orb needs PyGObject + GTK 3 (+ gtk-layer-shell), which usually live in the
+The pill needs PyGObject + GTK 3 (+ gtk-layer-shell), which usually live in the
 distro Python rather than Incanta's venv, so it runs as a separate process
 (``overlay_app.py``, stdlib + gi only) that follows the dashboard server's
 ``/events`` stream. Runtimes can call :func:`spawn` to start it alongside.
 
-Config (``[ui.overlay]``): enabled, python, corner, margin, size, width, idle_opacity,
+Config (``[ui.overlay]``): enabled, python, size, width, idle_opacity, card_seconds,
 companion (the full-screen companion cursor, guide ink and countdown pill; on by default).
+
+``incanta overlay --open-input`` asks the running pill to open its text box (bind it to a hotkey).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 APP = Path(__file__).with_name("overlay_app.py")
-CORNERS = ["top-right", "top-left", "bottom-right", "bottom-left"]
 
 
 def find_python(preferred: str | None = None) -> str | None:
@@ -46,18 +49,29 @@ def build_command(
     *,
     python: str,
     token: str | None = None,
-    corner: str = "top-right",
-    margin: int = 18,
-    size: int = 56,
-    width: int = 300,
+    size: int = 26,
+    width: int = 460,
     idle_opacity: float = 0.55,
+    card_seconds: float = 12.0,
     extra: list[str] | None = None,
 ) -> list[str]:
-    cmd = [python, str(APP), "--url", url, "--corner", corner, "--margin", str(margin), "--size", str(size),
-           "--width", str(width), "--idle-opacity", str(idle_opacity)]
+    cmd = [python, str(APP), "--url", url, "--size", str(size), "--width", str(width),
+           "--idle-opacity", str(idle_opacity), "--card-seconds", str(card_seconds)]
     if token:
         cmd += ["--token", token]
     return cmd + list(extra or [])
+
+
+def open_input(url: str, token: str | None = None) -> bool:
+    """Ask the running pill to open its text box with keyboard focus."""
+    target = url.rstrip("/") + "/api/ui" + (f"?token={token}" if token else "")
+    request = urllib.request.Request(target, data=json.dumps({"action": "open_input"}).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=3) as response:
+            return response.status == 200
+    except OSError:
+        return False
 
 
 def _settings() -> dict:
@@ -85,11 +99,10 @@ def spawn(url: str | None = None, token: str | None = None) -> subprocess.Popen 
         url or f"http://127.0.0.1:{s['_port']}",
         python=py,
         token=token or s.get("_token"),
-        corner=s.get("corner", "top-right"),
-        margin=int(s.get("margin", 18)),
-        size=int(s.get("size", 56)),
-        width=int(s.get("width", 300)),
+        size=int(s.get("size", 26)),
+        width=int(s.get("width", 460)),
         idle_opacity=float(s.get("idle_opacity", 0.55)),
+        card_seconds=float(s.get("card_seconds", 12.0)),
         extra=[] if s.get("companion", True) else ["--no-companion"],
     )
     return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, start_new_session=True)
@@ -97,20 +110,25 @@ def spawn(url: str | None = None, token: str | None = None) -> subprocess.Popen 
 
 def main(argv: list[str] | None = None) -> int:
     s = _settings()
-    p = argparse.ArgumentParser(prog="incanta overlay", description="Floating orb that shows what Incanta hears, thinks and does.")
+    p = argparse.ArgumentParser(prog="incanta overlay", description="Floating pill that shows what Incanta hears, thinks and does.")
     p.add_argument("--url", default=f"http://127.0.0.1:{s.get('_port', 7777)}", help="Incanta server (started by `incanta run` or `incanta serve`)")
     p.add_argument("--token", default=s.get("_token"))
-    p.add_argument("--corner", choices=CORNERS, default=s.get("corner", "top-right"))
-    p.add_argument("--margin", type=int, default=int(s.get("margin", 18)))
-    p.add_argument("--size", type=int, default=int(s.get("size", 56)))
-    p.add_argument("--width", type=int, default=int(s.get("width", 300)))
+    p.add_argument("--open-input", action="store_true", help="open the running pill's text box, for a hotkey")
+    p.add_argument("--size", type=int, default=int(s.get("size", 26)))
+    p.add_argument("--width", type=int, default=int(s.get("width", 460)))
     p.add_argument("--idle-opacity", type=float, default=float(s.get("idle_opacity", 0.55)))
+    p.add_argument("--card-seconds", type=float, default=float(s.get("card_seconds", 12.0)))
     p.add_argument("--python", default=s.get("python"), help="interpreter with PyGObject (default /usr/bin/python3)")
     p.add_argument("--no-layer-shell", action="store_true", help="use a normal keep-above window")
     p.add_argument("--demo", action="store_true", help="play a demo sequence without a server")
     p.add_argument("--no-companion", action="store_true", default=s.get("companion", True) is False,
-                   help="only the orb: no companion cursor, ink or countdown pill")
+                   help="only the pill: no companion cursor, ink or countdown pill")
     args = p.parse_args(argv)
+    if args.open_input:
+        if open_input(args.url, args.token):
+            return 0
+        print("Incanta is not running; start it with `incanta service start`.", file=sys.stderr)
+        return 1
 
     py = find_python(args.python)
     if py is None:
@@ -124,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     extra = (["--no-layer-shell"] if args.no_layer_shell else []) + (["--demo"] if args.demo else []) \
         + (["--no-companion"] if args.no_companion else [])
-    cmd = build_command(args.url, python=py, token=args.token, corner=args.corner, margin=args.margin, size=args.size,
-                        width=args.width, idle_opacity=args.idle_opacity, extra=extra)
+    cmd = build_command(args.url, python=py, token=args.token, size=args.size, width=args.width,
+                        idle_opacity=args.idle_opacity, card_seconds=args.card_seconds, extra=extra)
     os.execv(cmd[0], cmd)
     return 0  # pragma: no cover
