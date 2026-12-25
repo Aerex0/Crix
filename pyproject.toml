@@ -46,11 +46,8 @@ browser = [
 ocr = [
     "pytesseract>=0.3.13",
 ]
-search = [
-    "tavily-python>=0.7",
-]
 all = [
-    "incanta[voice,wakeword,browser,ocr,search]",
+    "incanta[voice,wakeword,browser,ocr]",
 ]
 
 [project.scripts]
