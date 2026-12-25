@@ -285,6 +285,7 @@ class Overlay(Gtk.Window):
 
         self.connect("draw", self.on_draw_bg)
         self.connect("size-allocate", lambda *_: self.update_input_region())
+        self.connect("map", lambda *_: self.update_input_region(force=True))
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
         for w in (self.said_lbl, self.step_lbl, self.reply_lbl, self.prompt_lbl, self.btns):
@@ -314,14 +315,14 @@ class Overlay(Gtk.Window):
         self.move(x, y)
         return False
 
-    def update_input_region(self) -> None:
+    def update_input_region(self, force: bool = False) -> None:
         gdkwin = self.get_window()
         if gdkwin is None:
             return
         interactive = self.confirm_id is not None or self.state not in ("idle", "offline")
         alloc = self.get_allocation()
         key = (interactive, alloc.width, alloc.height)
-        if key == getattr(self, "_region_key", None):
+        if key == getattr(self, "_region_key", None) and not force:
             return
         self._region_key = key
         if interactive:
@@ -329,6 +330,7 @@ class Overlay(Gtk.Window):
         else:
             region = cairo.Region()  # empty input region = click-through
         gdkwin.input_shape_combine_region(region, 0, 0)
+        self.queue_draw()  # Wayland sends the new input region with the next frame
 
     # -- state ---------------------------------------------------------
     def set_state(self, state: str) -> None:
@@ -613,7 +615,8 @@ class CompanionWindow(Gtk.Window):
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("draw", self.on_draw)
         self.connect("button-press-event", self.on_click)
-        self.connect("realize", lambda *_: self.update_input_region(force=True))
+        for signal in ("realize", "map", "size-allocate"):
+            self.connect(signal, lambda *_: self.update_input_region(force=True))
         self.show_all()
 
     def update_input_region(self, force: bool = False) -> None:
@@ -626,6 +629,7 @@ class CompanionWindow(Gtk.Window):
         self._region_key = rects
         region = cairo.Region([cairo.RectangleInt(*r) for r in rects]) if rects else cairo.Region()
         gdkwin.input_shape_combine_region(region, 0, 0)  # empty region = click-through
+        self.queue_draw()  # Wayland sends the new input region with the next frame
 
     def on_click(self, _w, ev) -> bool:
         pill = self.layer.model.pill_layout(self.monitor)
