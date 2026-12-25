@@ -201,3 +201,9 @@ async def test_submit_from_ui_runs_turn():
     await rt.submit("open firefox")
     await wait_for(lambda: agent.turns == ["open firefox"])
     await wait_for(lambda: rt.state is State.LISTENING)  # follow-up window
+
+
+def test_no_mic_flag_is_accepted():
+    from incanta.voice.runtime import _parse
+
+    assert _parse(["--no-mic"]).no_mic is True
