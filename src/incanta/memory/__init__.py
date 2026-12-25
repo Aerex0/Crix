@@ -1,4 +1,4 @@
-"""Long-term memory: Markdown facts + daily notes, BM25/embedding recall.
+"""Long-term memory: Markdown facts + daily notes, BM25 recall.
 
     from incanta.memory import get_store, context_snippet, summarize_session
     prompt += context_snippet()                 # capped facts for the system prompt

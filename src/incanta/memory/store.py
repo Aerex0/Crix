@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from incanta.memory.retrieval import BM25, EmbeddingIndex, embeddings_enabled
+from incanta.memory.retrieval import BM25
 
 log = logging.getLogger("incanta.memory")
 
@@ -168,12 +168,6 @@ class MemoryStore:
         bm = BM25(docs).scores(query)
         top = max(bm) or 1.0
         scores = [s / top for s in bm]
-        if embeddings_enabled():
-            try:
-                emb = await EmbeddingIndex(self.root / ".embeddings.json").scores(query, docs)
-                scores = [0.5 * b + 0.5 * max(0.0, (e - 0.2) / 0.8) for b, e in zip(scores, emb)]
-            except Exception as ex:  # noqa: BLE001
-                log.info("embedding search unavailable (%s); BM25 only", ex)
         ranked = sorted(zip(entries, scores), key=lambda x: -x[1])
         return [(e, s) for e, s in ranked[:k] if s > 0.05]
 
