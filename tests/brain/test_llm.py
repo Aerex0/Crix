@@ -4,7 +4,15 @@ import httpx
 import openai
 import pytest
 
-from incanta.brain.llm import AllModelsFailed, LLMClient, LLMSettings, Target, build_targets, split_fallback
+from incanta.brain.llm import (
+    PROVIDERS,
+    AllModelsFailed,
+    LLMClient,
+    LLMSettings,
+    Target,
+    build_targets,
+    split_fallback,
+)
 
 
 def settings(**kw):
@@ -85,9 +93,17 @@ def test_build_targets_orders_and_dedupes():
     assert keys == ["openrouter:m1", "openrouter:m2", "gemini:gemini-flash-latest", "openrouter:m3"]
 
 
+def test_sarvam_preset_uses_a_vision_model_for_screenshots():
+    preset = PROVIDERS["sarvam"]
+    assert preset.base_url == "https://api.sarvam.ai/v2"
+    assert preset.key_env == "SARVAM_API_KEY"
+    assert preset.default_model == "sarvam-105b"
+    assert preset.default_vision_model == "gemma4"
+
+
 def test_cross_provider_fallback_uses_other_keys(monkeypatch):
     for env in ("OPENCODE_API_KEY", "OPENROUTER_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY",
-                "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY"):
+                "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "SARVAM_API_KEY"):
         monkeypatch.delenv(env, raising=False)
     monkeypatch.setenv("GOOGLE_API_KEY", "g")
     s = settings(provider="opencode", cross_provider_fallback=True)
