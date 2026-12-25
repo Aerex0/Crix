@@ -12,8 +12,6 @@ experiments
 WAKEWORD.md
 plan.md
 incanta.log
-/crix-capabilities.md
-/crix.log
 ydotool.txt
 
 # Local assistant memory
@@ -25,10 +23,8 @@ ydotool.txt
 models/*.onnx
 
 # Local planning / notes (kept on disk, not published)
-PROJECT.md
 ROADMAP.md
 docs/ARCHITECTURE.md
-incanta-capabilities.md
 
 # Test / tool caches
 .pytest_cache/
