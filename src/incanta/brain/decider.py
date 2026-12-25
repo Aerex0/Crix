@@ -14,16 +14,13 @@ about, and for "does the user want to stop?" a heuristic yes always wins
 
 Backends:
   heuristic   offline rules, no network (default)
-  ollama      a small local model through Ollama's /api/chat with a JSON schema
-  llm         any configured provider (``brain.llm``) asked for a JSON object
+  llm         the fast Sarvam model (``brain.llm``) asked for a JSON object
 
 Config:
     [decider]
-    backend = "heuristic"        # heuristic | ollama | llm
+    backend = "heuristic"        # heuristic | llm
     timeout_ms = 400             # model budget; the heuristic answers after that
     trust_heuristics_above = 0.9 # skip the model when the rules are this sure
-    ollama_url = "http://127.0.0.1:11434"
-    ollama_model = "qwen2.5:0.5b"
     llm_role = "fast"            # which [llm.*] role the llm backend uses
 """
 
@@ -283,15 +280,6 @@ _SYSTEM = (
 )
 
 
-def _schema(q: Question) -> dict[str, Any]:
-    answer: dict[str, Any] = {"type": "boolean"} if q.kind == YES_NO else {"type": "string", "enum": list(q.options)}
-    return {
-        "type": "object",
-        "properties": {"answer": answer, "confidence": {"type": "number", "minimum": 0, "maximum": 1}},
-        "required": ["answer", "confidence"],
-    }
-
-
 def build_prompt(q: Question) -> str:
     """Compact prompt: the question, the material, a little context, the answer shape."""
     ctx = {k: v for k, v in q.context.items() if isinstance(v, (str, int, float, bool)) and v != ""}
@@ -332,40 +320,8 @@ def parse_answer(raw: str, q: Question, backend: str) -> Verdict | None:
     return Verdict(ans, max(0.0, min(conf, 1.0)), backend, str(data.get("reason", ""))[:120])
 
 
-class OllamaBackend:
-    """A small local model through Ollama, constrained by a JSON schema."""
-
-    name = "ollama"
-
-    def __init__(self, url: str = "http://127.0.0.1:11434", model: str = "qwen2.5:0.5b", client: Any = None) -> None:
-        self.url = url.rstrip("/") + "/api/chat"
-        self.model = model
-        self._client = client
-
-    def _http(self) -> Any:
-        if self._client is None:
-            import httpx
-
-            self._client = httpx.AsyncClient(timeout=5.0)
-        return self._client
-
-    async def judge(self, q: Question) -> Verdict | None:
-        body = {
-            "model": self.model,
-            "stream": False,
-            "format": _schema(q),
-            "options": {"temperature": 0, "num_predict": 40},
-            "keep_alive": "30m",
-            "messages": [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": build_prompt(q)}],
-        }
-        resp = await self._http().post(self.url, json=body)
-        resp.raise_for_status()
-        content = (resp.json().get("message") or {}).get("content", "")
-        return parse_answer(content, q, self.name)
-
-
 class LLMBackend:
-    """Any configured provider, asked for a JSON object (OpenAI-compatible ``response_format``)."""
+    """The configured model, asked for a JSON object (OpenAI-compatible ``response_format``)."""
 
     name = "llm"
 
@@ -473,10 +429,7 @@ def build_decider(cfg: Any = None) -> Decider:
     timeout = float(cfg.get("decider.timeout_ms", 400)) / 1000
     trust = float(cfg.get("decider.trust_heuristics_above", 0.9))
     backend: Backend | None = None
-    if kind == "ollama":
-        backend = OllamaBackend(str(cfg.get("decider.ollama_url", "http://127.0.0.1:11434")),
-                                str(cfg.get("decider.ollama_model", "qwen2.5:0.5b")))
-    elif kind in ("llm", "structured", "provider"):
+    if kind in ("llm", "structured", "provider"):
         backend = LLMBackend(role=str(cfg.get("decider.llm_role", "fast")))
     elif kind not in ("heuristic", "heuristics", "local", "none", "off"):
         log.warning("unknown decider backend %r; using heuristics", kind)
