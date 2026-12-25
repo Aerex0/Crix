@@ -1112,6 +1112,12 @@ async def _amain(args: argparse.Namespace) -> int:
             loop.add_signal_handler(sig, lambda c=cmd: asyncio.ensure_future(rt.control(c)))
         except (NotImplementedError, RuntimeError):
             pass
+    main_task = asyncio.current_task()
+    try:
+        if main_task is not None:
+            loop.add_signal_handler(signal.SIGTERM, main_task.cancel)
+    except (NotImplementedError, RuntimeError):
+        pass
     try:
         if args.no_mic:
             print("Ready: type to Incanta from the orb.", flush=True)
@@ -1131,6 +1137,8 @@ async def _amain(args: argparse.Namespace) -> int:
             hint = {"none": "push-to-talk: `incanta ptt`"}.get(wake_name, 'say "Hey Incanta"')
             print(f"Ready — {hint} (wake engine: {wake_name}).", flush=True)
             await rt.run_audio()
+    except asyncio.CancelledError:
+        log.info("stopping")
     finally:
         rt.stop()
         if switch is not None:
