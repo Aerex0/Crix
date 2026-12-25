@@ -34,6 +34,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "models": ("incanta.brain.models", "list or pick LLM models"),
     "serve": ("incanta.ui.server", "web dashboard and phone remote"),
     "overlay": ("incanta.ui.overlay", "floating status orb"),
+    "service": ("incanta.service", "run in the background: install | status | stop | logs"),
     "mcp": ("incanta.integrations.mcp_server", "expose Incanta tools over MCP"),
     "doctor": ("incanta.doctor", "check the setup and suggest fixes"),
     "bench": ("incanta.bench", "run the IncantaBench task suite"),
