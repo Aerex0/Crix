@@ -82,10 +82,16 @@ button.stop {
   background-color: #2b2140; color: #ffffff; font-size: 9px;
 }
 button.stop:hover { background-color: #e11d48; }
+.ask-ring {
+  background-image: linear-gradient(120deg, #a88cff, #6b5cf2 45%, #22ccee);
+  border-radius: 999px;
+  padding: 2px;
+  box-shadow: 0 6px 20px rgba(107, 92, 242, 0.35);
+}
 entry.ask {
-  background-color: rgba(252, 248, 252, 0.96); color: #2b2140; caret-color: #8b5cf6;
-  border: none; border-radius: 999px; padding: 6px 16px; font-size: 13px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  background-color: #f7f3ff; background-image: none; color: #3b2c63; caret-color: #6b5cf2;
+  border: none; border-radius: 999px; box-shadow: none;
+  padding: 3px 14px; min-height: 22px; font-size: 12.5px; font-weight: 500;
 }
 .card {
   background-color: rgba(246, 245, 250, 0.97);
@@ -349,8 +355,8 @@ class Pill(Gtk.Window):
         self.entry = Gtk.Entry()
         self.entry.get_style_context().add_class("ask")
         self.entry.set_halign(Gtk.Align.CENTER)
-        self.entry.set_placeholder_text("Ask Incanta…")
-        self.entry.set_width_chars(34)
+        self.entry.set_placeholder_text("✦ ask me anything…")
+        self.entry.set_width_chars(22)
         self.entry.connect("activate", self.on_submit)
         self.entry.connect("key-press-event", self.on_entry_key)
         self.entry.connect("focus-out-event", lambda *_: self.schedule_collapse() or False)
@@ -364,14 +370,27 @@ class Pill(Gtk.Window):
         self.status.set_halign(Gtk.Align.CENTER)
         self.status.pack_start(self.label, False, False, 0)
         self.status.pack_start(self.stop_btn, False, False, 0)
-        for widget in (self.orb, self.status, self.entry):
+        self.ask_ring = Gtk.Box()
+        self.ask_ring.get_style_context().add_class("ask-ring")
+        self.ask_ring.set_halign(Gtk.Align.CENTER)
+        self.ask_ring.add(self.entry)
+        self.entry.connect("show", lambda *_: self.ask_ring.show())
+        self.entry.connect("hide", lambda *_: self.ask_ring.hide())
+        for widget in (self.orb, self.status, self.ask_ring):
             self.row.pack_start(widget, False, False, 0)
         self.pill_box.add(self.row)
-        self.pill_box.connect("enter-notify-event", self.on_enter)
-        self.pill_box.connect("leave-notify-event", self.on_leave)
-        self.pill_box.connect("button-press-event", self.on_press)
-        self.pill_box.connect("motion-notify-event", self.on_motion)
-        self.pill_box.connect("button-release-event", self.on_release)
+        # Hover events are not passed from a child widget to its parent, so each
+        # part of the pill that has its own window listens for them itself.
+        self.orb.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK
+                            | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                            | Gdk.EventMask.POINTER_MOTION_MASK)
+        for widget in (self.pill_box, self.orb, self.entry, self.stop_btn):
+            widget.connect("enter-notify-event", self.on_enter)
+            widget.connect("leave-notify-event", self.on_leave)
+        for widget in (self.pill_box, self.orb):
+            widget.connect("button-press-event", self.on_press)
+            widget.connect("motion-notify-event", self.on_motion)
+            widget.connect("button-release-event", self.on_release)
         root.pack_start(self.pill_box, False, False, 0)
 
         self.cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -384,6 +403,7 @@ class Pill(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
         self.entry.hide()
+        self.ask_ring.hide()
         self.set_state("offline")
         GLib.idle_add(self.reposition)
         self.tick_id = GLib.timeout_add(33, self.tick)
@@ -434,6 +454,7 @@ class Pill(Gtk.Window):
     def on_press(self, _w, ev) -> bool:
         if ev.button == 1:
             self.drag = [ev.x, ev.y, 0.0]
+            return True
         return False
 
     def on_motion(self, _w, ev) -> bool:
@@ -456,7 +477,7 @@ class Pill(Gtk.Window):
             return True
         if not self.entry.get_visible():
             self.open_input(grab=True)
-        return False
+        return True
 
     def on_enter(self, _w, _ev) -> bool:
         self.cancel_collapse()
