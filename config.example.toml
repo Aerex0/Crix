@@ -34,10 +34,10 @@
 [llm]
 # auto = first provider whose key is set, in this order:
 #   opencode (OPENCODE_API_KEY), openrouter (OPENROUTER_API_KEY), gemini (GOOGLE_API_KEY),
-#   groq, anthropic, openai, deepseek, mistral; else ollama (local, offline).
+#   groq, anthropic, openai, deepseek, mistral, sarvam; else ollama (local, offline).
 # Presets: opencode (Zen, https://opencode.ai/inference/openai/v1)
 #          opencode-go (Go subscription, https://opencode.ai/inference/go/openai/v1)
-#          openrouter, gemini, groq, ollama, openai, anthropic, deepseek, mistral, custom
+#          openrouter, gemini, groq, ollama, openai, anthropic, deepseek, mistral, sarvam, custom
 provider = "auto"
 # "auto" = best free, tool-calling, chat-completions model from the provider's /models list
 # (opencode, opencode-go, openrouter, ollama). "" = the preset's default. Or a model id.
