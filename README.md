@@ -14,7 +14,9 @@ and Incanta opens apps, arranges windows, changes settings, finds files and clic
 
 </div>
 
-![Incanta demo: open Firefox and Dolphin side by side by voice](assets/demo.mp4)
+<video controls playsinline width="100%" poster="https://cdn.jsdelivr.net/gh/Aerex0/Incanta@main/assets/demo-thumbnail.jpg" src="https://cdn.jsdelivr.net/gh/Aerex0/Incanta@main/assets/demo.mp4">
+  Your browser doesn't support embedded video. <a href="assets/demo.mp4">Download the 74-second demo</a>.
+</video>
 
 *74-second demo — launch apps side by side, move a PDF to another workspace, and follow a link from the page, all by voice.*
 
