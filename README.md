@@ -14,9 +14,9 @@ and Incanta opens apps, arranges windows, changes settings, finds files and clic
 
 </div>
 
-[![Incanta demo: open Firefox and Dolphin side by side by voice](assets/demo-thumbnail.jpg)](assets/demo.mp4)
+![Incanta demo: open Firefox and Dolphin side by side by voice](assets/demo.mp4)
 
-**▶ [Watch the 74-second demo](assets/demo.mp4)** — launch apps side by side, move a PDF to another workspace, and follow a link from the page, all by voice.
+*74-second demo — launch apps side by side, move a PDF to another workspace, and follow a link from the page, all by voice.*
 
 ```text
 "Put Firefox on the left and my terminal on the right."
